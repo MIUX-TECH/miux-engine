@@ -20,13 +20,14 @@ export async function generateOutfitConcepts(
   sceneCount: number,
   chaosLevel: number,
   narrationStyle: string,
-  backImage?: UploadedImage | null
+  backImage?: UploadedImage | null,
+  isWearable?: boolean
 ): Promise<AnalysisResponse> {
   const { baseUrl, model } = getClientAiConfig();
   const res = await fetch(`${API_BASE}/analyze-outfit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ apiKey, base64, mimeType, modelType, sceneCount, chaosLevel, narrationStyle, backImage, baseUrl, model }),
+    body: JSON.stringify({ apiKey, base64, mimeType, modelType, sceneCount, chaosLevel, narrationStyle, backImage, baseUrl, model, isWearable }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
