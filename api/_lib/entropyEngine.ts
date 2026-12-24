@@ -1202,3 +1202,289 @@ export const mapModelToStyleKey = (modelSelection: string): string => {
 
     return 'TIKTOK_GIRL';
 };
+
+// === 7. P1: TAGGING METADATA + SAMPLING TERKONDISI ===
+// Entri pool tidak diubah teksnya. Tag dimensi disimpulkan terpusat dari kata
+// kunci (heuristik terdokumentasi di tabel di bawah) agar maintainable:
+// entri baru otomatis tertag; entri ambigu bisa ditambah aturan eksplisit di
+// ENTRY_TAG_OVERRIDES. Dimensi: keluarga setting, waktu, formalitas,
+// indoor/outdoor. Sampling terkondisi memakai tag ini: elemen berikutnya
+// diundi dari subset kompatibel dengan jangkar (lokasi/look bergantian).
+// Chaos mengatur kelonggaran: 1-3 ketat, 4-5 longgar untuk suasana/waktu/
+// formalitas (chaos kreatif), konflik fisik/logika dilarang semua level.
+
+export type TimeTag = 'morning' | 'day' | 'golden' | 'night';
+export type FormalityTag = 'formal' | 'casual' | 'sporty' | 'edgy';
+
+export interface EntryTags {
+    settings: string[];      // keluarga setting tersirat, [] = netral
+    times: TimeTag[];        // waktu tersirat, [] = netral
+    formality: FormalityTag | null;
+    indoor: boolean | null;  // true indoor, false outdoor, null netral
+    constrained: boolean;    // lokasi sangat spesifik (hospital/server/dll)
+}
+
+const SETTING_RULES: { family: string; re: RegExp }[] = [
+    { family: 'bedroom', re: /\bbed(room|head)?\b|rotting in bed|unmade bed|messy room|vanity|bedside/i },
+    { family: 'bathroom', re: /bathroom|shower|toilet|foggy mirror|skincare routine|club bathroom/i },
+    { family: 'library', re: /library|study session|piles of books|reading amphitheater|exam season/i },
+    { family: 'kitchen', re: /kitchen|cooking/i },
+    { family: 'gym', re: /\bgym\b|pilates|workout|runner|running|marathon|hyrox|crossfit|calisthenics|padel|tennis court|futsal|stadium|climbing|bouldering|cyclist|fitness|athletic|sport hijab|post-workout|training ground|track & field|sprinter/i },
+    { family: 'office', re: /office cubicle|office floor|co-?working|glass skyscraper|high-rise office|scbd pedestrian|office look/i }, // persona kantor (consultant/lawyer/dll) bukan kebutuhan setting: orang kantoran di kafe/jalan itu wajar, diatur lewat formalitas
+    { family: 'cafe', re: /cafe|coffee|brunch|matcha|bakery|roastery|izakaya|diner|warkop|kaki lima|food stall|food court|pecel|kuliner|fast food|restaurant|coffee shop|espresso|americano|latte/i },
+    { family: 'club', re: /\bclub\b|neon|rave|\bgig\b|concert|festival|karaoke|arcade|bowling|dive bar|afterparty|live music|basement (stage|venue)|party|nightclub/i },
+    { family: 'transit', re: /\bmrt\b|train|subway|\bbus\b|station|platform|commuter|transit|escalator|airport|flight cabin|car interior|rideshare|backseat|taxi|turnstile|handrail|busway/i },
+    { family: 'market', re: /market|thrift|pasar|supermarket|convenience store|alfamart|boutique|\bmall\b|storefront|display window|warehouse|record (fair|shop|store)|cassette (shop|listening)|vinyl (digger|cafe|listening|pressing)|antique|shop stall|kiosk|mezzanine|aisle/i },
+    { family: 'gallery', re: /gallery|museum|art gallery|exhibition|cinema|bioskop|theater|theatre/i },
+    { family: 'studio', re: /studio|workshop|ceramics|pottery|darkroom|tattoo|motorcycle workshop|rehearsal|soundcheck|green room|vinyl pressing/i },
+    { family: 'home', re: /\bhome\b|porch|villa|apartment|balcony|terrace|residential|drying rack|courtyard|garden background|botanical garden/i },
+    { family: 'rooftop', re: /rooftop|skyline|infinity pool|pool deck|beach|seaside|coastal|cabana|promenade|harbor|pier/i },
+    { family: 'street', re: /street|alley|sidewalk|crossing|pedestrian|overpass|parking|gas station|skatepark|\bplaza\b|underpass|flyover|cobblestone|wet pavement|traffic lights/i },
+    { family: 'laundry', re: /laundry|laundromat/i },
+    { family: 'mirror', re: /elevator mirror|mirror selfie|fitting room|bathroom mirror|gym mirror|photobooth|photobox/i },
+    { family: 'stair', re: /staircase|stairwell|stairs|balcony rail/i },
+    { family: 'seated', re: /cafe chair|cafe railing|seated|bench|booth|table \(pov\)|seating|foyer|lounge|steps seating|amphitheater/i },
+];
+
+const CONSTRAINED_LOCATION_RE = /hospital|server room|aquarium|flight cabin|atm vestibule|motel|gas station|tattoo studio|vinyl pressing|warn(et|et bilik)|internet warnet/i;
+
+// Override eksplisit untuk entri ambigu (substring label -> tag parsial).
+const ENTRY_TAG_OVERRIDES: { match: string; settings?: string[]; times?: TimeTag[] }[] = [
+    { match: 'Rotting in bed', settings: ['bedroom', 'home'], times: ['morning'] },
+    { match: 'Library study session', settings: ['library'] },
+    { match: 'Pilates aesthetic', settings: ['gym', 'studio'] },
+    { match: 'Instant Sport Hijab', settings: ['gym'] },
+    { match: 'Elevator mirror selfie angle', settings: ['mirror', 'transit'] },
+    { match: 'High-angle staircase', settings: ['stair'] },
+    { match: 'Seated conversational', settings: ['seated', 'cafe'] },
+    { match: 'Leaning casually against subway handrail', settings: ['transit'] },
+    { match: 'Resting elbow on cafe railing', settings: ['cafe', 'seated'] },
+    { match: 'Sitting casually on a cafe chair', settings: ['cafe', 'seated'] },
+];
+
+const inferTimes = (text: string): TimeTag[] => {
+    const t = text.toLowerCase();
+    const times: TimeTag[] = [];
+    if (/morning|brunch|sunrise|early|breakfast/.test(t)) times.push('morning');
+    if (/golden hour|sunset|dusk/.test(t)) times.push('golden');
+    if (/night|midnight|3 am|2 am|late night|neon|dark bg|pitch black|club|rave|afterparty|flash/.test(t)) times.push('night');
+    if (/sunlit|daylight|sunny|lunch|afternoon|midday|bright lobby|natural sunlight|window light/.test(t)) times.push('day');
+    return times;
+};
+
+const inferFormality = (text: string): FormalityTag | null => {
+    const t = text.toLowerCase();
+    if (/formal|elegant|luxury|old money|quiet luxury|kondangan|evening event|country club|upscale|high-end|corporate|scbd|consultant|lawyer/.test(t)) return 'formal';
+    if (/gym|pilates|runner|running|workout|athletic|sport|marathon|crossfit|hyrox|padel|futsal|sprinter|cyclist/.test(t)) return 'sporty';
+    if (/grunge|sleaze|punk|rave|club|tattoo|skater|underground|dive bar|gig|mosh|alt-fashion|indie sleaze/.test(t)) return 'edgy';
+    return null;
+};
+
+const inferIndoor = (text: string): boolean | null => {
+    const t = text.toLowerCase();
+    if (/rooftop|street|alley|sidewalk|promenade|beach|seaside|parking|overpass|skatepark|garden|outdoor|pier|harbor|festival ground|running track|basketball|balcony|terrace|crossing/.test(t)) return false;
+    if (/interior|room|cafe|library|office|gym mirror|elevator|bathroom|bedroom|gallery|studio|workshop|mall|store|aisle|booth|foyer|lounge|cabin|carriage|platform|concourse|basement|laundromat|arcade|cinema/.test(t)) return true;
+    return null;
+};
+
+const tagCache = new Map<string, EntryTags>();
+export const inferEntryTags = (text: string): EntryTags => {
+    const cached = tagCache.get(text);
+    if (cached) return cached;
+    const tags = inferEntryTagsUncached(text);
+    if (tagCache.size > 5000) tagCache.clear();
+    tagCache.set(text, tags);
+    return tags;
+};
+
+const inferEntryTagsUncached = (text: string): EntryTags => {
+    const settings = new Set<string>();
+    for (const rule of SETTING_RULES) if (rule.re.test(text)) settings.add(rule.family);
+    let times = inferTimes(text);
+    for (const o of ENTRY_TAG_OVERRIDES) {
+        if (text.includes(o.match)) {
+            if (o.settings) o.settings.forEach(s => settings.add(s));
+            if (o.times) times = o.times;
+        }
+    }
+    return {
+        settings: [...settings],
+        times,
+        formality: inferFormality(text),
+        indoor: inferIndoor(text),
+        constrained: CONSTRAINED_LOCATION_RE.test(text),
+    };
+};
+
+export const locationTags = (loc: WeightedLocation): EntryTags =>
+    inferEntryTags(`${loc.name} ${loc.desc} ${loc.vibe} ${loc.lighting || ''}`);
+
+// Keluarga setting yang konfliknya fisik/logika: dilarang semua level chaos.
+const PHYSICAL_HARD_FAMILIES = new Set(['bedroom', 'bathroom', 'library', 'kitchen', 'mirror', 'stair']);
+
+export interface Compatibility { hard: boolean; multiplier: number; reasons: string[] }
+
+// Skor kompatibilitas satu entri (look/aktivitas/angle/imperfection) terhadap lokasi.
+export const compatibilityWithLocation = (entryText: string, loc: WeightedLocation, chaosLevel: number): Compatibility => {
+    const e = inferEntryTags(entryText);
+    const l = locationTags(loc);
+    const reasons: string[] = [];
+    let multiplier = 1;
+    let hard = false;
+
+    if (e.settings.length > 0) {
+        const overlap = e.settings.filter(s => l.settings.includes(s));
+        if (overlap.length > 0) {
+            multiplier *= 1.4; // cocok: dorong secukupnya, netral tetap hidup demi variasi
+        } else if (l.settings.length === 0) {
+            multiplier *= 0.5; // lokasi netral: boleh, sedikit diredam
+        } else {
+            const physical = e.settings.some(s => PHYSICAL_HARD_FAMILIES.has(s));
+            if (physical || chaosLevel <= 3) { hard = true; reasons.push(`setting ${e.settings.join('/')} vs lokasi ${l.settings.join('/')}`); }
+            else multiplier *= chaosLevel === 4 ? 0.08 : 0.2; // chaos kreatif: langka, bukan mustahil
+        }
+        if (l.constrained && overlap.length === 0) {
+            if (chaosLevel <= 3) { hard = true; reasons.push('lokasi constrained vs setting spesifik'); }
+            else multiplier *= 0.05;
+        }
+    }
+
+    // Waktu: suasana, boleh liar di chaos tinggi.
+    if (e.times.length > 0 && l.times.length > 0) {
+        const timeOverlap = e.times.some(t => l.times.includes(t));
+        const dayish = (ts: TimeTag[]) => ts.some(t => t === 'morning' || t === 'day' || t === 'golden');
+        if (timeOverlap) multiplier *= 1.5;
+        else if ((e.times.includes('night') && dayish(l.times)) || (dayish(e.times) && l.times.includes('night'))) {
+            multiplier *= chaosLevel <= 2 ? 0.03 : chaosLevel === 3 ? 0.08 : chaosLevel === 4 ? 0.35 : 0.6;
+            reasons.push('waktu bertabrakan');
+        }
+    }
+
+    // Formalitas: suasana.
+    if (e.formality && l.formality && e.formality !== l.formality) {
+        const clash = (e.formality === 'formal' && (l.formality === 'edgy' || l.formality === 'sporty'))
+            || (e.formality === 'sporty' && l.formality === 'formal')
+            || (e.formality === 'edgy' && l.formality === 'formal');
+        if (clash) multiplier *= chaosLevel <= 3 ? 0.15 : 0.5;
+    }
+
+    if (e.indoor !== null && l.indoor !== null && e.indoor !== l.indoor) {
+        multiplier *= chaosLevel <= 3 ? 0.3 : 0.7;
+    }
+
+    return { hard, multiplier, reasons };
+};
+
+// Undi berbobot dengan multiplier kompatibilitas diterapkan setelah
+// penyesuaian chaos (inversi bobot chaos 4-5 tidak boleh membalik penalti).
+const pickWithMultiplier = <T extends { weight: number; label?: string; name?: string }>(
+    entries: { item: T; multiplier: number }[], chaosLevel: number, recentPicks: Set<string>
+): T => {
+    const adjusted = entries.map(({ item, multiplier }) => {
+        let w = item.weight;
+        if (chaosLevel > 3) {
+            const ci = chaosLevel - 3;
+            w = item.weight * (1 - ci * 0.25) + (9 - item.weight) * (ci * 0.75);
+        } else if (chaosLevel < 3) {
+            const ci = 3 - chaosLevel;
+            w = Math.max(0.2, item.weight * (1 + ci * 0.4) - (8 - item.weight) * (ci * 0.8));
+        }
+        const id = item.label || item.name || '';
+        if (id && recentPicks.has(id)) w *= 0.1;
+        return { item, weight: Math.max(0.01, w * multiplier) };
+    });
+    const total = adjusted.reduce((sum, e) => sum + e.weight, 0);
+    let r = Math.random() * total;
+    for (const e of adjusted) {
+        if (r < e.weight) {
+            const id = e.item.label || e.item.name || '';
+            if (id) {
+                recentPicks.add(id);
+                if (recentPicks.size > 30) {
+                    const first = recentPicks.values().next().value;
+                    if (first) recentPicks.delete(first);
+                }
+            }
+            return e.item;
+        }
+        r -= e.weight;
+    }
+    return adjusted[0].item;
+};
+
+// Undi entri pool terkondisi lokasi jangkar. Hard-conflict dibuang;
+// pelonggaran bertingkat bila subset terlalu sempit (<3 entri).
+export const pickConditioned = (
+    pool: WeightedItem[], chaosLevel: number, recentPicks: Set<string>, loc: WeightedLocation | null
+): WeightedItem => {
+    if (!loc || pool.length === 0) return pickWeightedRandom(pool, chaosLevel, true, recentPicks);
+    const scored = pool.map(item => ({ item, c: compatibilityWithLocation(item.label, loc, chaosLevel) }));
+    let candidates = scored.filter(s => !s.c.hard);
+    if (candidates.length < 3) candidates = scored; // pelonggaran darurat, validasi tetap menjaga
+    return pickWithMultiplier(candidates.map(s => ({ item: s.item, multiplier: s.c.multiplier })), chaosLevel, recentPicks);
+};
+
+// Undi lokasi terkondisi look jangkar (simetris: skor look terhadap tiap lokasi).
+export const pickLocationConditioned = (
+    pool: WeightedLocation[], chaosLevel: number, recentPicks: Set<string>, lookLabel: string | null
+): WeightedLocation => {
+    if (!lookLabel || pool.length === 0) return pickWeightedRandom(pool, chaosLevel, true, recentPicks);
+    const scored = pool.map(loc => ({ loc, c: compatibilityWithLocation(lookLabel, loc, chaosLevel) }));
+    let candidates = scored.filter(s => !s.c.hard);
+    if (candidates.length < 5) candidates = scored;
+    return pickWithMultiplier(candidates.map(s => ({ item: s.loc, multiplier: s.c.multiplier })), chaosLevel, recentPicks);
+};
+
+export interface ConceptParts {
+    look?: string;
+    location: WeightedLocation;
+    activity?: string;
+    angle?: string;
+    imperfections?: string[];
+    allowBack?: boolean;
+}
+
+// Validasi pasca-rakit: daftar konflik keras yang masih lolos sampling.
+export const findHardConflicts = (parts: ConceptParts, chaosLevel: number): { dimension: string; reason: string }[] => {
+    const out: { dimension: string; reason: string }[] = [];
+    const check = (dimension: string, text?: string) => {
+        if (!text) return;
+        const c = compatibilityWithLocation(text, parts.location, chaosLevel);
+        // Di validasi, konflik fisik selalu keras walau chaos tinggi.
+        const e = inferEntryTags(text);
+        const l = locationTags(parts.location);
+        const physicalDisjoint = e.settings.some(s => PHYSICAL_HARD_FAMILIES.has(s))
+            && l.settings.length > 0 && !e.settings.some(s => l.settings.includes(s));
+        if (c.hard || physicalDisjoint) out.push({ dimension, reason: c.reasons.join('; ') || 'konflik fisik' });
+    };
+    check('look', parts.look);
+    check('activity', parts.activity);
+    check('angle', parts.angle);
+    (parts.imperfections || []).forEach((imp, i) => check(`imperfection${i}`, imp));
+    if (!parts.allowBack && parts.angle && isBackFacingEntry(parts.angle)) {
+        out.push({ dimension: 'angle', reason: 'angle belakang vs perspective lock' });
+    }
+    return out;
+};
+
+// Jangkar bergantian lokasi/look. Bila pool look archetype sempit (mis.
+// CORPORATE_SCBD: semua look berkonteks kantor) dan lokasi jangkar tidak
+// menyisakan >=3 look kompatibel, jangkar dibalik: look diundi dulu lalu
+// lokasi terkondisi look — bukan memaksa look konflik.
+export const pickLookAndLocation = (
+    stylePool: WeightedItem[], locationPool: WeightedLocation[],
+    chaosLevel: number, recentPicks: Set<string>, conceptNum: number
+): { look: WeightedItem; location: WeightedLocation } => {
+    if (conceptNum % 2 === 0) {
+        const look = pickWeightedRandom(stylePool, chaosLevel, true, recentPicks);
+        const location = pickLocationConditioned(locationPool, chaosLevel, recentPicks, look.label);
+        return { look, location };
+    }
+    const location = pickWeightedRandom(locationPool, chaosLevel, true, recentPicks);
+    const compatible = stylePool.filter(item => !compatibilityWithLocation(item.label, location, chaosLevel).hard);
+    if (compatible.length >= 3) {
+        return { look: pickConditioned(stylePool, chaosLevel, recentPicks, location), location };
+    }
+    const look = pickWeightedRandom(stylePool, chaosLevel, true, recentPicks);
+    return { look, location: pickLocationConditioned(locationPool, chaosLevel, recentPicks, look.label) };
+};

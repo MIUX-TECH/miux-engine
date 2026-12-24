@@ -23,7 +23,11 @@ import {
     POOL_CAMERA_ANGLE,
     POOL_CAMERA_ANGLE_FACELESS,
     POOL_VIDEO_ARTIFACTS,
-    mapModelToStyleKey
+    mapModelToStyleKey,
+    pickConditioned,
+    pickLocationConditioned,
+    findHardConflicts,
+    pickLookAndLocation
 } from "./entropyEngine.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
@@ -694,20 +698,31 @@ export const generateOutfitConcepts = async (
             promptBlock: string;
         }
 
+        // P1: validasi pasca-rakit + resample terbatas dimensi yang konflik keras.
+        const validateAndResample = (
+            getParts: () => { look?: string; location: any; activity?: string; angle?: string; imperfections?: string[] },
+            resample: (dimension: string) => void) => {
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const conflicts = findHardConflicts({ ...getParts(), allowBack: !!backImage }, chaosLevel);
+                if (conflicts.length === 0) return;
+                [...new Set(conflicts.map(c => c.dimension))].forEach(resample);
+            }
+        };
+
         const sampleConceptEntropy = (conceptNum: number): ConceptEntropy => {
             const videoArtifacts = pickWeightedRandom(POOL_VIDEO_ARTIFACTS, videoChaosLevel);
-            const coreCameraAngle = pickWeightedRandom(getCameraAnglePool(isFacelessBody, !!backImage), chaosLevel, true, recentPicks);
+            let coreCameraAngle = pickWeightedRandom(getCameraAnglePool(isFacelessBody, !!backImage), chaosLevel, true, recentPicks);
 
             if (isProductOnly) {
                 const coreHand = pickWeightedRandom(getHandPoolForModel(modelType || ""), chaosLevel, true, recentPicks);
-                const coreActivity = pickWeightedRandom(getHandActivityPool(isWearable), chaosLevel, true, recentPicks);
                 const coreLocation = pickWeightedRandom(POOL_HAND_LOCATION, chaosLevel, true, recentPicks);
+                const coreActivity = pickConditioned(getHandActivityPool(isWearable), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
                 const overlayImperfections: string[] = [];
-                if (chaosLevel >= 3) overlayImperfections.push(pickWeightedRandom(POOL_HAND_IMPERFECTION, chaosLevel, true, recentPicks).label);
-                if (chaosLevel >= 4) overlayImperfections.push(pickWeightedRandom(POOL_HAND_IMPERFECTION, chaosLevel, true, recentPicks).label);
-                if (chaosLevel === 5) overlayImperfections.push(pickWeightedRandom(POOL_HAND_IMPERFECTION, chaosLevel, true, recentPicks).label);
+                if (chaosLevel >= 3) overlayImperfections.push(pickConditioned(POOL_HAND_IMPERFECTION, chaosLevel, recentPicks, coreLocation).label);
+                if (chaosLevel >= 4) overlayImperfections.push(pickConditioned(POOL_HAND_IMPERFECTION, chaosLevel, recentPicks, coreLocation).label);
+                if (chaosLevel === 5) overlayImperfections.push(pickConditioned(POOL_HAND_IMPERFECTION, chaosLevel, recentPicks, coreLocation).label);
 
                 const promptBlock = `
             >>> KONSEP ${conceptNum} VISUAL LOCK (POOL KHUSUS KONSEP ${conceptNum}) <<<
@@ -722,15 +737,24 @@ export const generateOutfitConcepts = async (
                 return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock };
             } else if (isFacelessBody) {
                 const styleKey = mapModelToStyleKey(modelType);
-                const coreFraming = pickWeightedRandom(getStylePool(styleKey, !!backImage), chaosLevel, true, recentPicks);
-                const coreLocation = pickWeightedRandom(POOL_HUMAN_LOCATION, chaosLevel, true, recentPicks);
-                const coreActivity = pickWeightedRandom(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, true, recentPicks);
+                const { look: coreFraming0, location: coreLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
+                let coreFraming = coreFraming0;
+                let coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
                 const overlayImperfections: string[] = [];
-                if (chaosLevel >= 2) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
-                if (chaosLevel >= 4) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
-                if (chaosLevel === 5) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
+                if (chaosLevel >= 2) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
+                if (chaosLevel >= 4) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
+                if (chaosLevel === 5) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
+                coreCameraAngle = pickConditioned(getCameraAnglePool(true, !!backImage), chaosLevel, recentPicks, coreLocation);
+                validateAndResample(
+                    () => ({ look: coreFraming.label, location: coreLocation, activity: coreActivity.label, angle: coreCameraAngle.label, imperfections: overlayImperfections }),
+                    (dim) => {
+                        if (dim === 'look') coreFraming = pickConditioned(getStylePool(styleKey, !!backImage), chaosLevel, recentPicks, coreLocation);
+                        else if (dim === 'activity') coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, recentPicks, coreLocation);
+                        else if (dim === 'angle') coreCameraAngle = pickConditioned(getCameraAnglePool(true, !!backImage), chaosLevel, recentPicks, coreLocation);
+                        else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label; }
+                    });
 
                 const promptBlock = `
             >>> KONSEP ${conceptNum} VISUAL LOCK (POOL KHUSUS KONSEP ${conceptNum}) <<<
@@ -746,15 +770,24 @@ export const generateOutfitConcepts = async (
                 return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock };
             } else {
                 const styleKey = mapModelToStyleKey(modelType);
-                const coreLook = pickWeightedRandom(getStylePool(styleKey, !!backImage), chaosLevel, true, recentPicks);
-                const coreLocation = pickWeightedRandom(POOL_HUMAN_LOCATION, chaosLevel, true, recentPicks);
-                const coreActivity = pickWeightedRandom(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, true, recentPicks);
+                const { look: coreLook0, location: coreLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
+                let coreLook = coreLook0;
+                let coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
                 const overlayImperfections: string[] = [];
-                if (chaosLevel >= 2) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
-                if (chaosLevel >= 4) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
-                if (chaosLevel === 5) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
+                if (chaosLevel >= 2) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
+                if (chaosLevel >= 4) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
+                if (chaosLevel === 5) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
+                coreCameraAngle = pickConditioned(getCameraAnglePool(false, !!backImage), chaosLevel, recentPicks, coreLocation);
+                validateAndResample(
+                    () => ({ look: coreLook.label, location: coreLocation, activity: coreActivity.label, angle: coreCameraAngle.label, imperfections: overlayImperfections }),
+                    (dim) => {
+                        if (dim === 'look') coreLook = pickConditioned(getStylePool(styleKey, !!backImage), chaosLevel, recentPicks, coreLocation);
+                        else if (dim === 'activity') coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, recentPicks, coreLocation);
+                        else if (dim === 'angle') coreCameraAngle = pickConditioned(getCameraAnglePool(false, !!backImage), chaosLevel, recentPicks, coreLocation);
+                        else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label; }
+                    });
 
                 const promptBlock = `
             >>> KONSEP ${conceptNum} VISUAL LOCK (POOL KHUSUS KONSEP ${conceptNum}) <<<
@@ -1046,9 +1079,9 @@ export const regenerateSingleConcept = async (
 
         if (isProductOnly) {
              const hand = pickWeightedRandom(getHandPoolForModel(modelType || ""), chaosLevel, true, recentPicks);
-             const activity = pickWeightedRandom(getHandActivityPool(options.isWearable), chaosLevel, true, recentPicks);
              const location = pickWeightedRandom(POOL_HAND_LOCATION, chaosLevel, true, recentPicks);
-             const flaw = pickWeightedRandom(POOL_HAND_IMPERFECTION, chaosLevel, true, recentPicks);
+             const activity = pickConditioned(getHandActivityPool(options.isWearable), chaosLevel, recentPicks, location);
+             const flaw = pickConditioned(POOL_HAND_IMPERFECTION, chaosLevel, recentPicks, location);
              selectedLocationDesc = `${location.name} ${location.desc}`;
              
              specificPrompt = `
@@ -1092,10 +1125,9 @@ export const regenerateSingleConcept = async (
         } else if (isFacelessBody) {
              const styleKey = mapModelToStyleKey(modelType);
              
-             const selectedFraming = pickWeightedRandom(getStylePool(styleKey, !!backImage), chaosLevel, true, recentPicks);
-             const selectedLocation = pickWeightedRandom(POOL_HUMAN_LOCATION, chaosLevel, true, recentPicks);
-             const selectedActivity = pickWeightedRandom(getHumanActivityPool(options.isWearable ?? true, !!backImage), chaosLevel, true, recentPicks);
-             const selectedImperfection = pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, true, recentPicks);
+             const { look: selectedFraming, location: selectedLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, 2);
+             const selectedActivity = pickConditioned(getHumanActivityPool(options.isWearable ?? true, !!backImage), chaosLevel, recentPicks, selectedLocation);
+             const selectedImperfection = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, recentPicks, selectedLocation);
              selectedLocationDesc = `${selectedLocation.name} ${selectedLocation.desc}`;
 
              specificPrompt = `
@@ -1140,10 +1172,9 @@ export const regenerateSingleConcept = async (
         } else {
              const styleKey = mapModelToStyleKey(modelType);
 
-             const selectedStyle = pickWeightedRandom(getStylePool(styleKey, !!backImage), chaosLevel, true, recentPicks);
-             const selectedLocation = pickWeightedRandom(POOL_HUMAN_LOCATION, chaosLevel, true, recentPicks);
-             const selectedActivity = pickWeightedRandom(getHumanActivityPool(options.isWearable ?? true, !!backImage), chaosLevel, true, recentPicks);
-             const selectedImperfection = pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, true, recentPicks);
+             const { look: selectedStyle, location: selectedLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, 2);
+             const selectedActivity = pickConditioned(getHumanActivityPool(options.isWearable ?? true, !!backImage), chaosLevel, recentPicks, selectedLocation);
+             const selectedImperfection = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, recentPicks, selectedLocation);
              selectedLocationDesc = `${selectedLocation.name} ${selectedLocation.desc}`;
 
              specificPrompt = `
