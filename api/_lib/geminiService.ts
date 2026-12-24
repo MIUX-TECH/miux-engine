@@ -10,6 +10,8 @@ import {
     getHandActivityPool,
     getHumanActivityPool,
     getCameraAnglePool,
+    getStylePool,
+    getHumanImperfectionPool,
     POOL_HAND_ACTIVITY,
     POOL_HAND_LOCATION,
     POOL_HAND_IMPERFECTION,
@@ -251,7 +253,13 @@ NEGATIVE PROMPT:
 ${VIDEO_NEGATIVE_PROMPT}`.trim();
 };
 
-export const sanitizeHashtags = (raw: any): string[] => {
+// P0: hashtag guard per archetype. Hashtag hijab hanya untuk archetype hijab,
+// ejaan marketplace dinormalisasi, duplikat dibuang.
+const HASHTAG_SPELLING_FIXES: Record<string, string> = {
+    shoppeehaul: 'shopeehaul', shoppehaul: 'shopeehaul', shopehaul: 'shopeehaul',
+    tiktokshophaul: 'tiktokshop', racunshopeehaul: 'racunshopee',
+};
+export const sanitizeHashtags = (raw: any, modelType?: string): string[] => {
     if (!raw) return [];
     let tags: string[] = [];
     if (Array.isArray(raw)) {
@@ -259,14 +267,25 @@ export const sanitizeHashtags = (raw: any): string[] => {
     } else if (typeof raw === 'string') {
         tags = raw.split(/[\s,]+/);
     }
+    const styleKey = modelType ? mapModelToStyleKey(modelType) : '';
+    const isHijab = styleKey.startsWith('HIJAB');
+    const seen = new Set<string>();
     return tags
-        .map(t => String(t).trim().replace(/^#+/, ''))
-        .filter(t => t.length > 0);
+        .map(t => String(t).trim().replace(/^#+/, '').replace(/[^a-zA-Z0-9_]/g, ''))
+        .map(t => HASHTAG_SPELLING_FIXES[t.toLowerCase()] || t)
+        .filter(t => {
+            if (t.length === 0) return false;
+            if (!isHijab && /hijab/i.test(t)) return false;
+            const key = t.toLowerCase();
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
 };
 
-export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3): UGCConcept => {
+export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string): UGCConcept => {
   if (!concept || !Array.isArray(concept.scenes)) {
-      return concept ? { ...concept, hashtags: sanitizeHashtags(concept.hashtags) } : { title: "", strategy: "", viralCaption: "", hashtags: [], scenes: [] };
+      return concept ? { ...concept, hashtags: sanitizeHashtags(concept.hashtags, modelType) } : { title: "", strategy: "", viralCaption: "", hashtags: [], scenes: [] };
   }
 
   const processedScenes = concept.scenes.map((scene: any) => {
@@ -307,7 +326,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
   });
   return {
       ...concept,
-      hashtags: sanitizeHashtags(concept.hashtags),
+      hashtags: sanitizeHashtags(concept.hashtags, modelType),
       scenes: processedScenes
   };
 };
@@ -641,7 +660,8 @@ export const generateOutfitConcepts = async (
     narrationStyle: string = 'monolog',
     backImage?: UploadedImage | null,
     baseUrl?: string,
-    preferredModel?: string
+    preferredModel?: string,
+    isWearable?: boolean
 ): Promise<AnalysisResponse> => {
     try {
         const recentPicks = new Set<string>();
@@ -676,11 +696,11 @@ export const generateOutfitConcepts = async (
 
         const sampleConceptEntropy = (conceptNum: number): ConceptEntropy => {
             const videoArtifacts = pickWeightedRandom(POOL_VIDEO_ARTIFACTS, videoChaosLevel);
-            const coreCameraAngle = pickWeightedRandom(getCameraAnglePool(isFacelessBody), chaosLevel, true, recentPicks);
+            const coreCameraAngle = pickWeightedRandom(getCameraAnglePool(isFacelessBody, !!backImage), chaosLevel, true, recentPicks);
 
             if (isProductOnly) {
                 const coreHand = pickWeightedRandom(getHandPoolForModel(modelType || ""), chaosLevel, true, recentPicks);
-                const coreActivity = pickWeightedRandom(getHandActivityPool(), chaosLevel, true, recentPicks);
+                const coreActivity = pickWeightedRandom(getHandActivityPool(isWearable), chaosLevel, true, recentPicks);
                 const coreLocation = pickWeightedRandom(POOL_HAND_LOCATION, chaosLevel, true, recentPicks);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
@@ -702,16 +722,15 @@ export const generateOutfitConcepts = async (
                 return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock };
             } else if (isFacelessBody) {
                 const styleKey = mapModelToStyleKey(modelType);
-                const variations = HUMAN_STYLE_POOLS[styleKey] || HUMAN_STYLE_POOLS['FACELESS_BODY'];
-                const coreFraming = pickWeightedRandom(variations, chaosLevel, true, recentPicks);
+                const coreFraming = pickWeightedRandom(getStylePool(styleKey, !!backImage), chaosLevel, true, recentPicks);
                 const coreLocation = pickWeightedRandom(POOL_HUMAN_LOCATION, chaosLevel, true, recentPicks);
-                const coreActivity = pickWeightedRandom(getHumanActivityPool(true), chaosLevel, true, recentPicks);
+                const coreActivity = pickWeightedRandom(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, true, recentPicks);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
                 const overlayImperfections: string[] = [];
-                if (chaosLevel >= 2) overlayImperfections.push(pickWeightedRandom(POOL_HUMAN_IMPERFECTION, chaosLevel, true, recentPicks).label);
-                if (chaosLevel >= 4) overlayImperfections.push(pickWeightedRandom(POOL_HUMAN_IMPERFECTION, chaosLevel, true, recentPicks).label);
-                if (chaosLevel === 5) overlayImperfections.push(pickWeightedRandom(POOL_HUMAN_IMPERFECTION, chaosLevel, true, recentPicks).label);
+                if (chaosLevel >= 2) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
+                if (chaosLevel >= 4) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
+                if (chaosLevel === 5) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
 
                 const promptBlock = `
             >>> KONSEP ${conceptNum} VISUAL LOCK (POOL KHUSUS KONSEP ${conceptNum}) <<<
@@ -727,16 +746,15 @@ export const generateOutfitConcepts = async (
                 return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock };
             } else {
                 const styleKey = mapModelToStyleKey(modelType);
-                const variations = HUMAN_STYLE_POOLS[styleKey] || HUMAN_STYLE_POOLS['TIKTOK_GIRL'];
-                const coreLook = pickWeightedRandom(variations, chaosLevel, true, recentPicks);
+                const coreLook = pickWeightedRandom(getStylePool(styleKey, !!backImage), chaosLevel, true, recentPicks);
                 const coreLocation = pickWeightedRandom(POOL_HUMAN_LOCATION, chaosLevel, true, recentPicks);
-                const coreActivity = pickWeightedRandom(getHumanActivityPool(true), chaosLevel, true, recentPicks);
+                const coreActivity = pickWeightedRandom(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, true, recentPicks);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
                 const overlayImperfections: string[] = [];
-                if (chaosLevel >= 2) overlayImperfections.push(pickWeightedRandom(POOL_HUMAN_IMPERFECTION, chaosLevel, true, recentPicks).label);
-                if (chaosLevel >= 4) overlayImperfections.push(pickWeightedRandom(POOL_HUMAN_IMPERFECTION, chaosLevel, true, recentPicks).label);
-                if (chaosLevel === 5) overlayImperfections.push(pickWeightedRandom(POOL_HUMAN_IMPERFECTION, chaosLevel, true, recentPicks).label);
+                if (chaosLevel >= 2) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
+                if (chaosLevel >= 4) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
+                if (chaosLevel === 5) overlayImperfections.push(pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, true, recentPicks).label);
 
                 const promptBlock = `
             >>> KONSEP ${conceptNum} VISUAL LOCK (POOL KHUSUS KONSEP ${conceptNum}) <<<
@@ -984,7 +1002,7 @@ export const generateOutfitConcepts = async (
         // Pass each concept's respective selectedLocationDesc and videoArtifacts to processConcept
         data.concepts = data.concepts.map((c, idx) => {
             const entropy = conceptEntropies[idx] || conceptEntropies[0];
-            return processConcept(c, options, entropy.videoArtifacts.label, entropy.selectedLocationDesc, videoChaosLevel);
+            return processConcept(c, options, entropy.videoArtifacts.label, entropy.selectedLocationDesc, videoChaosLevel, modelType);
         });
 
         return data;
@@ -1023,12 +1041,12 @@ export const regenerateSingleConcept = async (
         const lowerType = modelType.toLowerCase();
         const isProductOnly = lowerType.includes('review') || lowerType.includes('hands');
         const isFacelessBody = lowerType.includes('faceless') || lowerType.includes('body only');
-        const coreCameraAngle = pickWeightedRandom(getCameraAnglePool(isFacelessBody), chaosLevel, true, recentPicks);
+        const coreCameraAngle = pickWeightedRandom(getCameraAnglePool(isFacelessBody, !!backImage), chaosLevel, true, recentPicks);
         const voicePersona = getVoicePersonaPrompt(options.narrationStyle || 'monolog');
 
         if (isProductOnly) {
              const hand = pickWeightedRandom(getHandPoolForModel(modelType || ""), chaosLevel, true, recentPicks);
-             const activity = pickWeightedRandom(getHandActivityPool(), chaosLevel, true, recentPicks);
+             const activity = pickWeightedRandom(getHandActivityPool(options.isWearable), chaosLevel, true, recentPicks);
              const location = pickWeightedRandom(POOL_HAND_LOCATION, chaosLevel, true, recentPicks);
              const flaw = pickWeightedRandom(POOL_HAND_IMPERFECTION, chaosLevel, true, recentPicks);
              selectedLocationDesc = `${location.name} ${location.desc}`;
@@ -1073,12 +1091,11 @@ export const regenerateSingleConcept = async (
              `;
         } else if (isFacelessBody) {
              const styleKey = mapModelToStyleKey(modelType);
-             const variations = HUMAN_STYLE_POOLS[styleKey] || HUMAN_STYLE_POOLS['FACELESS_BODY'];
              
-             const selectedFraming = pickWeightedRandom(variations, chaosLevel, true, recentPicks);
+             const selectedFraming = pickWeightedRandom(getStylePool(styleKey, !!backImage), chaosLevel, true, recentPicks);
              const selectedLocation = pickWeightedRandom(POOL_HUMAN_LOCATION, chaosLevel, true, recentPicks);
-             const selectedActivity = pickWeightedRandom(getHumanActivityPool(true), chaosLevel, true, recentPicks);
-             const selectedImperfection = pickWeightedRandom(POOL_HUMAN_IMPERFECTION, chaosLevel, true, recentPicks);
+             const selectedActivity = pickWeightedRandom(getHumanActivityPool(options.isWearable ?? true, !!backImage), chaosLevel, true, recentPicks);
+             const selectedImperfection = pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, true, recentPicks);
              selectedLocationDesc = `${selectedLocation.name} ${selectedLocation.desc}`;
 
              specificPrompt = `
@@ -1122,12 +1139,11 @@ export const regenerateSingleConcept = async (
              `;
         } else {
              const styleKey = mapModelToStyleKey(modelType);
-             const variations = HUMAN_STYLE_POOLS[styleKey] || HUMAN_STYLE_POOLS['TIKTOK_GIRL'];
 
-             const selectedStyle = pickWeightedRandom(variations, chaosLevel, true, recentPicks);
+             const selectedStyle = pickWeightedRandom(getStylePool(styleKey, !!backImage), chaosLevel, true, recentPicks);
              const selectedLocation = pickWeightedRandom(POOL_HUMAN_LOCATION, chaosLevel, true, recentPicks);
-             const selectedActivity = pickWeightedRandom(getHumanActivityPool(true), chaosLevel, true, recentPicks);
-             const selectedImperfection = pickWeightedRandom(POOL_HUMAN_IMPERFECTION, chaosLevel, true, recentPicks);
+             const selectedActivity = pickWeightedRandom(getHumanActivityPool(options.isWearable ?? true, !!backImage), chaosLevel, true, recentPicks);
+             const selectedImperfection = pickWeightedRandom(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, true, recentPicks);
              selectedLocationDesc = `${selectedLocation.name} ${selectedLocation.desc}`;
 
              specificPrompt = `
@@ -1249,7 +1265,7 @@ export const regenerateSingleConcept = async (
 
     const parsed = safeJsonParse(response.text || "{}");
     const concept = (parsed.concepts && Array.isArray(parsed.concepts) && parsed.concepts[0]) ? parsed.concepts[0] : parsed;
-    return processConcept(concept, options, videoArtifacts.label, selectedLocationDesc, videoChaosLevel);
+    return processConcept(concept, options, videoArtifacts.label, selectedLocationDesc, videoChaosLevel, modelType);
 
   } catch (error) {
     throw error;

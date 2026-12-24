@@ -6,7 +6,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const { apiKey, base64, mimeType, modelType, sceneCount, chaosLevel, narrationStyle, backImage, baseUrl, model } = req.body;
+    const { apiKey, base64, mimeType, modelType, sceneCount, chaosLevel, narrationStyle, backImage, baseUrl, model, isWearable } = req.body;
 
     if (!base64) return res.status(400).json({ error: 'Missing base64 image data' });
 
@@ -20,7 +20,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       narrationStyle || 'monolog',
       backImage || null,
       baseUrl,
-      model
+      model,
+      typeof isWearable === 'boolean' ? isWearable : undefined
     );
 
     res.json(result);

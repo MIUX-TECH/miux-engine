@@ -288,11 +288,22 @@ export const POOL_HAND_ACTIVITY_PACKAGING = toWeighted([...RAW_HAND_ACTIVITY_PAC
 export const POOL_HAND_ACTIVITY_UNIVERSAL = toWeighted(RAW_HAND_ACTIVITY_UNIVERSAL);
 export const POOL_HAND_ACTIVITY = toWeighted(RAW_HAND_ACTIVITY);
 
+// P0: partisi Plan B harus benar-benar dipilih. Konteks produk tidak diketahui
+// (undefined) memakai pool universal saja — bukan pool gabungan wearable+packaging
+// yang membuat aktivitas serum terundi untuk hoodie dan sebaliknya.
 export const getHandActivityPool = (isWearable?: boolean): WeightedItem[] => {
     if (isWearable === true) return POOL_HAND_ACTIVITY_WEARABLE;
     if (isWearable === false) return POOL_HAND_ACTIVITY_PACKAGING;
-    return POOL_HAND_ACTIVITY;
+    return POOL_HAND_ACTIVITY_UNIVERSAL;
 };
+
+// P0: entri yang menampilkan sisi belakang subjek. Melawan perspective lock
+// frontal di prompt utama; hanya boleh terundi bila ada foto belakang
+// (active_reference 'back' memang tersedia).
+const BACK_FACING_RE = /camera behind|behind-the-shoulder|rear upper-back|rear angle|back-of-neck|mid-back|back fabric|rear print|rear garment|back graphic|walking away/i;
+export const isBackFacingEntry = (label: string): boolean => BACK_FACING_RE.test(label);
+const withoutBackFacing = (pool: WeightedItem[], allowBack: boolean): WeightedItem[] =>
+    allowBack ? pool : pool.filter(item => !isBackFacingEntry(item.label));
 
 const RAW_HAND_LOCATIONS = [
     { name: "MESSY BEDROOM DUVET", desc: "Crumpled white bed sheets, casual.", lighting: "Phone torch light (Close up, raw flash)", vibe: "Lazy Morning", weight: 8 },
@@ -466,8 +477,14 @@ const RAW_CAMERA_ANGLES_FACELESS = [
 ];
 export const POOL_CAMERA_ANGLE_FACELESS = toWeighted(RAW_CAMERA_ANGLES_FACELESS);
 
-export const getCameraAnglePool = (isFaceless: boolean = false): WeightedItem[] => {
-    return isFaceless ? POOL_CAMERA_ANGLE_FACELESS : POOL_CAMERA_ANGLE;
+export const getCameraAnglePool = (isFaceless: boolean = false, allowBack: boolean = false): WeightedItem[] => {
+    return withoutBackFacing(isFaceless ? POOL_CAMERA_ANGLE_FACELESS : POOL_CAMERA_ANGLE, allowBack);
+};
+
+// P0: pool look/framing per archetype, entri belakang disaring kecuali ada foto belakang.
+export const getStylePool = (styleKey: string, allowBack: boolean = false): WeightedItem[] => {
+    const pool = HUMAN_STYLE_POOLS[styleKey] || HUMAN_STYLE_POOLS['TIKTOK_GIRL'];
+    return withoutBackFacing(pool, allowBack);
 };
 
 // PLAN E: Talent Personas sanitized of clashing outerwear so user's product remains primary
@@ -949,9 +966,12 @@ export const POOL_HUMAN_ACTIVITY_WEARABLE = toWeighted([...RAW_HUMAN_ACTIVITY_WE
 export const POOL_HUMAN_ACTIVITY_UNIVERSAL = toWeighted(RAW_HUMAN_ACTIVITY_UNIVERSAL);
 export const POOL_HUMAN_ACTIVITY = toWeighted(RAW_HUMAN_ACTIVITY);
 
-export const getHumanActivityPool = (isWearable?: boolean): WeightedItem[] => {
-    if (isWearable === false) return POOL_HUMAN_ACTIVITY_UNIVERSAL;
-    return POOL_HUMAN_ACTIVITY_WEARABLE;
+// P0: sama seperti hands-only — konteks tidak diketahui memakai universal,
+// non-wearable tidak lagi dipaksa aktivitas wearable, entri belakang disaring
+// kecuali ada foto belakang.
+export const getHumanActivityPool = (isWearable?: boolean, allowBack: boolean = false): WeightedItem[] => {
+    const pool = isWearable === true ? POOL_HUMAN_ACTIVITY_WEARABLE : POOL_HUMAN_ACTIVITY_UNIVERSAL;
+    return withoutBackFacing(pool, allowBack);
 };
 
 const RAW_HUMAN_IMPERFECTION = [
@@ -1007,6 +1027,39 @@ const RAW_HUMAN_IMPERFECTION = [
     "Dynamic motion blur on swinging keychain or bag strap"
 ];
 export const POOL_HUMAN_IMPERFECTION = toWeighted(RAW_HUMAN_IMPERFECTION);
+
+// P0: partisi imperfection per archetype + latar ruangan.
+// - Faceless (neck-down): imperfection wajah & rambut tidak masuk akal.
+// - Hijab: imperfection rambut/bra tidak masuk akal.
+// - Imperfection latar ruangan hanya boleh di lokasi yang memang punya
+//   ruangan/kasur/meja/cermin itu.
+const FACE_IMPERFECTION_RE = /red-eye|mascara|acne patch|oily t-zone|double chin|food stain|chapped lips|foundation separating|uneven eyeliner|eyes half|mouth slightly|flash glare on glasses|overexposed forehead|cut off top of head|focus missed|pupils|eyelash on cheek|freckles on nose|blush on cheeks|sheen on cheekbones|laughter lines|birthmark|moisture sheen on temples|lip gloss/i;
+const HAIR_IMPERFECTION_RE = /flyaway|hair stuck|bra strap|baby hairs/i;
+const ROOM_BACKGROUND_RULES: { entry: RegExp; location: RegExp }[] = [
+    { entry: /unmade bed|messy room/i, location: /bedroom|motel|hotel|capsule/i },
+    { entry: /cluttered desk/i, location: /office|cubicle|warnet|bedroom/i },
+    { entry: /dirty mirror/i, location: /mirror|bathroom|elevator|fitting|gym/i },
+];
+
+export interface ImperfectionContext {
+    styleKey?: string;
+    locationName?: string;
+}
+
+export const getHumanImperfectionPool = (ctx: ImperfectionContext = {}): WeightedItem[] => {
+    const styleKey = ctx.styleKey || '';
+    const isFaceless = styleKey === 'FACELESS_BODY';
+    const isHijab = styleKey.startsWith('HIJAB');
+    const locationName = ctx.locationName || '';
+    return POOL_HUMAN_IMPERFECTION.filter(item => {
+        if (isFaceless && (FACE_IMPERFECTION_RE.test(item.label) || HAIR_IMPERFECTION_RE.test(item.label))) return false;
+        if (isHijab && HAIR_IMPERFECTION_RE.test(item.label)) return false;
+        for (const rule of ROOM_BACKGROUND_RULES) {
+            if (rule.entry.test(item.label) && !rule.location.test(locationName)) return false;
+        }
+        return true;
+    });
+};
 
 // === 5. VIDEO GENERATION POOLS ===
 
@@ -1083,11 +1136,13 @@ export const resolveCameraMotion = (locationDesc: string, chaosLevel: number): {
     const isDark = desc.includes('night') || desc.includes('dark') || desc.includes('dim') || desc.includes('basement') || desc.includes('club') || desc.includes('neon') || desc.includes('black') || desc.includes('fluorescent');
 
     // Modern AI video models handle low-light motion cleanly; we scale motion organically with chaosLevel
+    // P0: gerakan mengikuti dari belakang melawan perspective lock frontal.
+    const frontOnly = (pool: WeightedItem[]) => pool.filter(item => !/behind|back perspective/i.test(item.label));
     const useCinematic = Math.random() > 0.45;
     if (useCinematic) {
-        return { label: pickWeightedRandom(POOL_CAMERA_CINEMATIC, chaosLevel).label, isCinematic: true };
+        return { label: pickWeightedRandom(frontOnly(POOL_CAMERA_CINEMATIC), chaosLevel).label, isCinematic: true };
     } else {
-        return { label: pickWeightedRandom(POOL_CAMERA_AMATEUR, chaosLevel).label, isCinematic: false };
+        return { label: pickWeightedRandom(frontOnly(POOL_CAMERA_AMATEUR), chaosLevel).label, isCinematic: false };
     }
 };
 

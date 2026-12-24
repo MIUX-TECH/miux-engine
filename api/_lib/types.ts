@@ -35,6 +35,7 @@ export interface GenerationOptions {
   narrationMode: GenerationMode;
   narrationStyle: NarrationStyle;
   sceneCount: number;
+  isWearable?: boolean; // P0: konteks partisi aktivitas (wearable vs packaging)
 }
 
 export interface ProductStrategy {
