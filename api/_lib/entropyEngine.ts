@@ -318,7 +318,6 @@ const RAW_HAND_LOCATIONS = [
     { name: "BEACH SAND", desc: "Textured sand, bright and sunny.", lighting: "Harsh midday sun (Deep dark shadows, lens flare)", vibe: "Summer", weight: 2 },
     { name: "LAUNDROMAT", desc: "Washing machine top spinning.", lighting: "Overcast daylight through storefront window (Soft, flat)", vibe: "Chore", weight: 2 },
     { name: "NEON ALLEYWAY", desc: "Wet asphalt road, gritty.", lighting: "Neon rim light (Pink/Cyan) with dark shadows", vibe: "Gritty", weight: 4 },
-    { name: "VINTAGE CAR INTERIOR", desc: "Leather steering wheel background.", lighting: "Chiaroscuro (High contrast, deep shadows, single soft light)", vibe: "Wealth", weight: 2 },
     { name: "CLUB TABLE", desc: "Sticky table, dim crowded background.", lighting: "Club laser lights with motion-blurred flash", vibe: "Nightlife", weight: 2 },
     { name: "SUBWAY SEAT", desc: "Plastic seat pattern, hand strap.", lighting: "Flickering train fluorescent light (Cool and clinical)", vibe: "Commute", weight: 4 },
     { name: "LAPTOP KEYBOARD", desc: "Dusty keys, trackpad, dark room.", lighting: "Harsh blue screen glow (Underexposed background)", vibe: "Late Night", weight: 6 },
@@ -368,7 +367,7 @@ const RAW_HAND_IMPERFECTION = [
     "Grainy ISO noise", "Lens flare from flash",
     "Smudge on camera lens", "Crooked horizon line",
     "Cluttered background objects", "Messy cables in background",
-    "Unmade bed in background", "Trash bin visible in corner",
+    "Unmade bed in background",
     "Dirty fingernails (Slight)", "Chipped table paint",
     "Water droplets on lens", "Reflection of photographer in bottle",
     "Shadow of phone visible", "Uneven lighting",
@@ -396,8 +395,6 @@ export const POOL_HAND_IMPERFECTION = toWeighted(RAW_HAND_IMPERFECTION);
 const RAW_LIGHTING_STYLES = [
     "Harsh direct flash (Paparazzi style, high contrast, red-eye)",
     "Soft diffused window light (Golden hour, warm, flattering)",
-    "Moody neon glow (Cyberpunk vibe, red/blue/purple rim light)",
-    "Fluorescent overhead (Convenience store/office, slightly green tint, unflattering)",
     "Dim ambient room light (Only illuminated by phone screen/TV glow)",
     "Overcast daylight (Flat, soft shadows, moody grey tones)",
     "Chiaroscuro (High contrast, deep shadows, single soft light source)",
@@ -408,11 +405,15 @@ const RAW_LIGHTING_STYLES = [
     "Sunset backlight (Silhouette effect, warm lens flare)",
     "Harsh midday sun (Deep dark shadows under eyes and chin)",
     "Club laser lights (Chaotic, colorful streaks, motion blur)",
-    "Fridge light glow (Cool white, illuminating face in dark room)",
     "Photobox booth light (Bright, even, slightly washed out)",
     "Direct smartphone torch flash (Close-up, raw shadow dropoff, authentic UGC)",
+    "Minimarket fluorescent spill onto wet pavement at night",
+    "Warung warm bulb with steam haze",
+    "Tropical midday sun through campus trees, dappled hard shadows",
+    "Rainy overcast soft light, reflective wet ground",
+    "Concert gate dusk mix of sky glow and venue floodlight",
+    "Kos room window daylight mixed with warm desk lamp",
     "Bistro patio fairy lights (Warm scattered bokeh dots in dark background)",
-    "Underground subway train tube lights (Cool clinical white, motion blur through window)",
     "Soft early morning blue hour daylight (Muted peaceful tones, gentle gradients)"
 ];
 export const POOL_LIGHTING_STYLES = toWeighted(RAW_LIGHTING_STYLES);
@@ -424,7 +425,6 @@ const RAW_CAMERA_ANGLES = [
     "Eye-level handheld snapshot (Direct, intimate, conversational eye-contact)",
     "Chest-level candid POV (Natural everyday distance, authentic social media feel)",
     "Slight low angle upward tilt (Empowering silhouette, elongating outfit lines)",
-    "Over-the-shoulder POV perspective (Looking at garment details and texture)",
     "Dutch angle (Subtle 10-degree tilted frame, dynamic spontaneous snapshot)",
     "Waist-level lookbook framing (Cropped at chin, emphasizing garment drape and fit)",
     "Close-up macro framing (Focus on fabric weave, texture, and hardware details)",
@@ -435,12 +435,19 @@ const RAW_CAMERA_ANGLES = [
     "0.5x Ultra-wide low-ground angle (Viral TikTok footwear-up perspective, dramatic elongated silhouette)",
     "Elevator mirror selfie angle (Direct camera flash bouncing off reflective interior, full outfit visible)",
     "Direct point-and-shoot camera flash eye-level (Crisp paparazzi-style snapshot with sharp shadow drop)",
+    "0.5x ultrawide mirror selfie, full outfit, room corners slightly distorted",
+    "Photo-dump frame, candid mid-laugh, imperfect framing, friend cropped at edge",
+    "POV looking down at outfit while walking, sneakers and shopping bag visible",
+    "Friend-taken candid from two steps away, subject not looking at camera",
+    "Fitting-room mirror selfie, hangers behind, phone at chest height",
+    "Seated across-table POV, drink in foreground, outfit centered",
+    "Staircase seated full-body, shot from one step below",
+    "Queue-line candid, barriers leading line, subject three-quarter",
     "High-angle 45-degree selfie perspective (Held slightly above forehead, capturing collarline and shoulders)",
     "Hip-level candid walking snapshot (Street-style photographer walking alongside subject, natural stride)",
     "Low-angle knee-height upward shot (Ground-hugging angle creating an imposing fashion silhouette)",
     "Three-quarter full-length lookbook angle (Clean vertical framing capturing footwear up to head in balance)",
     "Intimate bust-level three-quarter crop (Intimate framing from chest to chin emphasizing fabric and face)",
-    "Over-the-shoulder glance angle (Camera behind model's shoulder capturing back fabric and side profile)",
     "Dutch angle 15-degree spontaneous grab (Edgy fanzine snapshot framing, dynamic kinetic energy)",
     "Candid doorway / pillar frame peek (Natural architectural foreground framing subject casually)",
     "High-angle staircase bird's eye look-down (Camera looking down from stairs or balcony at subject below)",
@@ -457,7 +464,6 @@ const RAW_CAMERA_ANGLES_FACELESS = [
     "Slight low angle upward tilt (Empowering silhouette, elongating outfit lines, chin cropped)",
     "Close-up macro framing (Focus on fabric weave, texture, and hardware details)",
     "Hip-level low-angle snap (Street style candid, catching ground texture and walking motion)",
-    "Over-the-shoulder POV perspective (Looking at garment details and texture)",
     "Three-quarter dynamic candid angle (Torso caught mid-turn, natural fit perspective, no face)",
     "Dutch angle waist framing (Subtle 10-degree tilted frame, dynamic spontaneous outfit snapshot)",
     "Direct front-on torso snapshot (Amateur point-and-shoot camera framing focused on garment fit)",
@@ -501,6 +507,9 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Ponytail with scrunchie. Vibe: Gym rat, sweaty glow, redness on face, sporty.",
         "Hair: Bleached eyebrows. Vibe: High fashion amateur, weird angle, fish-eye lens effect.",
         "Hair: Ribbon braids. Vibe: Balletcore, sitting comfortably on floor, soft expression.",
+        "Hair: Long layered hair with curtain bangs. Vibe: soft douyin blush, glossy lip tint, small shoulder bag.",
+        "Hair: Messy claw-clip bun, loose baby hairs. Vibe: humid tropical afternoon, oversized tee energy.",
+        "Hair: Long natural layers, minimal styling. Vibe: cewek bumi earth-tone palette, cream olive warm brown, relaxed layers.",
         "Hair: Wet hair look. Vibe: Fresh out of shower, skincare routine, dewy natural skin.",
         "Hair: Messy layers with butterfly clips. Vibe: 2000s revival, colorful beads, candid energy.",
         "Hair: Half-up half-down. Vibe: Library study session, stress acne, piles of books.",
@@ -510,12 +519,12 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Bandana over hair. Vibe: Bad hair day, sunglasses on head, cool attitude.",
         "Hair: Pigtails with baby hairs. Vibe: Playful, eating chips, candid direct flash.",
         "Hair: Messy top knot. Vibe: Exam season, dark circles, energy drink in hand.",
-        "Hair: Soft layered wolf cut with curtain bangs. Vibe: Viral GRWM, bedroom vanity mirror, wired earphones, candid head tilt.",
+        "Hair: Soft layered wolf cut with curtain bangs. Vibe: Viral GRWM, wired earphones, candid head tilt.",
         "Hair: Tousled effortless bedhead bob. Vibe: Casual lip balm check, wired earbuds, laughing mid-sentence.",
         "Hair: Voluminous 90s blowout with dynamic side sweep. Vibe: Vintage thrift haul, tortoise sunglasses, confident candid strut.",
         "Hair: Bubble braided pigtails with elastic bands. Vibe: Y2K street style, disposable camera flash."
     ]),
-    'OPPA_KOREA': toWeighted([
+    'KOREAN_SOFTBOY': toWeighted([
         "Hair: Long Wolf Cut (Mullet) covering neck. Vibe: Edgy Rocker, eyebrow slit, piercings.",
         "Hair: Two-block cut with messy bangs (Comma hair). Vibe: Soft Boyfriend, thick frame glasses, relaxed coffee shop.",
         "Hair: Slightly wet look, brushed back. Vibe: Late night, flash photography, candid side profile.",
@@ -528,7 +537,7 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Cap worn backwards. Vibe: Street dancer, clean retro sneakers, natural swagger.",
         "Hair: Ribbed beanie pushed back. Vibe: Street date, iced Americano in hand, silver rings, casual stance.",
         "Hair: Spiky messy hair. Vibe: 90s retro protagonist, band aid on nose.",
-        "Hair: Wet hair towel dry. Vibe: Bathroom selfie, foggy mirror, post-shower fresh.",
+        "Hair: Wet hair towel dry. Vibe: Post-shower fresh, damp hair, clean relaxed look.",
         "Hair: Slicked side part. Vibe: Evening event attendee, loosening collar button, relaxed tired charm.",
         "Hair: Shaggy layers. Vibe: Indie band member, guitar case, moody ambient light.",
         "Hair: Pink dyed hair. Vibe: Punk pop, colorful beads, urban playground at night.",
@@ -539,7 +548,7 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Clean high taper fade with natural textured top. Vibe: High-fashion streetwear, tactical crossbody sling, matte black sunglasses."
     ]),
     'HIJAB_MUSLIMAH': toWeighted([
-        "Style: Syar'i Layering (Pastel). Vibe: Feminine, botanical garden background, soft natural light.",
+        "Style: Syar'i Layering (Pastel). Vibe: Feminine, soft natural light, gentle candid smile.",
         "Style: Hijab Segi Empat (Clean). Vibe: Office look, minimalist lanyard, holding coffee, candid motion blur.",
         "Style: Crisp Malaysian Bawal Clean Curve in Dusty Rose. Vibe: Modest aesthetic event, dainty wristwatch, soft warm flash.",
         "Style: Flowy Soft Chiffon Hijab in Warm Sand. Vibe: Modest lifestyle creator, natural morning window light, delicate pearl brooch.",
@@ -547,21 +556,25 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Style: Instant Sport Hijab. Vibe: Post-workout, sweaty glow, red face, natural.",
         "Style: Pashmina Silk (Flowy). Vibe: Kondangan guest, elegant drape, flash photography, texture focus.",
         "Style: Simple Bergo (Daily). Vibe: Casual home setting, holding groceries, natural sunlight.",
+        "Style: Soft pashmina loosely draped, modest layered outfit. Vibe: bukber with friends, natural makeup.",
+        "Style: Sports hijab with long-sleeve top. Vibe: after padel session, water bottle in hand.",
         "Style: Draped Voile Bawal (Earth Tone). Vibe: Modest luxury aesthetic, minimalist jewelry, soft natural courtyard lighting, graceful candid turn.",
         "Style: Layered Chiffon Pashmina (Clean Tucked) in Espresso. Vibe: Modern creative professional, minimalist leather shoulder bag, bright lobby lighting.",
-        "Style: Syar'i Layered Crepe in Dusty Mauve. Vibe: Feminine botanical garden walk, soft dappled morning sunlight, tranquil atmosphere.",
+        "Style: Syar'i Layered Crepe in Dusty Mauve. Vibe: Feminine morning walk, soft dappled sunlight, tranquil atmosphere.",
         "Style: Neat Segi Empat Paris Premium in Sand. Vibe: Aesthetic weekend brunch, pearl hairpins on hijab side, candid smile.",
         "Style: Flowy Satin Silk Hijab in Champagne. Vibe: Formal evening event guest, dainty gold necklace, direct flash elegance.",
         "Style: Textured Crinkle Shawl draped loosely over shoulder. Vibe: Pottery studio date, warm earthy tones, natural sidelight."
     ]),
     'HIJAB_CREATOR': toWeighted([
-        "Style: Loose Pashmina (Meleyot). Vibe: Gen Z aesthetic, wired headphones around neck, messy room.",
+        "Style: Loose Pashmina (Meleyot). Vibe: Gen Z aesthetic, wired headphones around neck, candid energy.",
         "Style: Turban & Big Earrings. Vibe: Edgy fashion, sunglasses, night street flash.",
         "Style: Sleek Inner Ninja with baseball cap. Vibe: Modern urban streetwear, cool attitude, city night background.",
         "Style: Pashmina Crinkle (Messy). Vibe: Cafe hangout, earth tones, laughing covering mouth.",
         "Style: Printed Scarf (Satin). Vibe: Brunch date, radiant sunlight reflection, cheerful energy.",
         "Style: Draped Denim-Hue Hijab. Vibe: Casual street, canvas tote bag, walking motion.",
         "Style: Monochrome Dark Pashmina. Vibe: Minimalist, aesthetic concrete wall background, shadow play.",
+        "Style: Pashmina meleyot with claw clip over hijab. Vibe: kos GRWM, wired earphones, photo dump energy.",
+        "Style: Segi empat clean with oversized shirt layer. Vibe: thrift market hunting, canvas tote.",
         "Style: Textured Matte Black Pashmina with silver ring accents. Vibe: Grunge street aesthetic, chunky silver chains, neon alleyway lighting.",
         "Style: Loose Pashmina Meleyot in Espresso Brown. Vibe: Gen Z coffee shop check, wired silver headphones, candid laugh, iced latte in hand.",
         "Style: Turban Wrap with Chunky Gold Hoop Earrings. Vibe: High-fashion editorial street, vintage sunglasses, night flash.",
@@ -579,6 +592,8 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Short athletic buzz fade. Vibe: Futsal aftermath, refreshing with water, athletic glow.",
         "Hair: Casual relaxed bedhead. Vibe: Morning coffee on open porch, warm ceramic mug, relaxed candid smile.",
         "Hair: Messy natural fringe. Vibe: Urban transit stop, compact nylon crossbody sling, earphones plugged in.",
+        "Hair: Short textured crop, slightly sweaty forehead. Vibe: ojol passenger, helmet in hand, sling bag in front.",
+        "Hair: Middle-part curtain, tote on shoulder. Vibe: KRL commuter, earbuds, transport card in hand.",
         "Hair: Damp tousled hair catching light. Vibe: Sheltering from tropical drizzle under cafe awning, compact umbrella in hand.",
         "Hair: Clean low taper fade with natural top. Vibe: Creative studio designer, holding rolled architectural prints, rugged field watch.",
         "Hair: Duckbill mask pulled down to chin. Vibe: Commuter train platform, tired evening eyes, phone in hand.",
@@ -589,17 +604,17 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Short messy textured styling. Vibe: Skate plaza bench, loose vintage washed denim, canvas tote beside feet.",
         "Hair: Sleek low chignon bun with silver hairpin. Vibe: Cultural heritage district stroll, retro film camera around neck."
     ]),
-    'CHINDO_ELEGANT': toWeighted([
+    'ELEGANT_POLISHED': toWeighted([
         "Hair: Silky smooth center-parted blowout. Vibe: Old Money luxury, Senopati cafe, clean gold jewelry, subtle natural glow.",
         "Hair: Polished neat low bun with claw clip. Vibe: High-end PIK aesthetic, matcha latte on marble table, pearl earrings.",
-        "Hair: Gentle salon blowout with curtain bangs. Vibe: Upscale hotel lobby, understated designer handbag, candid glancing away.",
+        "Hair: Gentle salon blowout with curtain bangs. Vibe: Understated designer handbag, candid glancing away, polished calm.",
         "Hair: Sleek straight hair tucked behind ears. Vibe: Sunday brunch date, dainty wristwatch, effortlessly wealthy aura.",
         "Hair: Sleek glass-shine straight hair with center part. Vibe: Art gallery opening, subtle pearl earrings, dainty Cartier watch.",
         "Hair: Relaxed waves with tortoiseshell sunglasses on head. Vibe: Valet waiting area, iced Americano in hand.",
         "Hair: Soft textured updo with face tendrils. Vibe: Rooftop lounge sunset, glass of sparkling water, golden hour glow.",
         "Hair: Polished low ponytail with velvet ribbon. Vibe: High-end transit aesthetic, structured leather tote, immaculate grooming.",
         "Hair: Sun-kissed natural wavy hair. Vibe: Beach club cabana, iced sparkling beverage, effortless coastal charm.",
-        "Hair: Clean side-swept blow dry. Vibe: Country club terrace, tennis court backdrop, clean quiet luxury.",
+        "Hair: Clean side-swept blow dry. Vibe: Clean quiet luxury, tennis-inspired whites, relaxed polish.",
         "Hair: Soft Hollywood waves swept over one shoulder. Vibe: Upscale dining lounge, candlelight reflection, minimalist diamond pendant.",
         "Hair: Relaxed morning bedhead with silk scrunchie. Vibe: Modern architectural villa porch, reading a magazine, serene morning air."
     ]),
@@ -609,7 +624,10 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Effortless blowout with soft tucked ends. Vibe: Pilates aesthetic, holding green juice, bare fresh skin.",
         "Hair: Sleek low ponytail with middle part. Vibe: Minimalist chic, brushed up soap brows, delicate gold hoops.",
         "Hair: Damp-looking brushed back waves. Vibe: Post-shower skincare routine, dewy cheekbones, clean natural skin.",
-        "Hair: Neat half-up twist with tortoiseshell clip. Vibe: Clean aesthetic bedroom, subtle gold necklace, minimal makeup.",
+        "Hair: Neat half-up twist with tortoiseshell clip. Vibe: Subtle gold necklace, minimal makeup, fresh clean finish.",
+        "Hair: Low ponytail, latte makeup warm brown tones. Vibe: fresh after morning skincare, lip oil.",
+        "Hair: Butterfly layers blowout. Vibe: clean campus look, tote bag, iced matcha.",
+        "Hair: Sleek straight hair, silver accessories. Vibe: cewek mamba all-black styling, chunky sneakers.",
         "Hair: Smooth brushed-back bob tucked behind ears. Vibe: Architectural cafe, glass water bottle, fresh manicured nude nails.",
         "Hair: Natural airy texture with parted curtain bangs. Vibe: Morning sunlight in kitchen, warm mug, relaxed mood.",
         "Hair: Sleek high braided ponytail with gelled baby hairs. Vibe: Athleisure chic, clean white sneakers, focused candid look.",
@@ -627,6 +645,9 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Dip-dyed neon pink tips on dark bob. Vibe: Tokyo Shibuya street snapshot, layered silver chains, disposable camera look.",
         "Hair: Space buns with glitter gel parting on dark Asian hair. Vibe: Asian rave afterparty, oversized graphic streetwear, raw flash.",
         "Hair: Voluminous teased layers with trucker hat on Asian model. Vibe: 2004 nostalgia, low-slung denim, retro digital watch.",
+        "Hair: Choppy layers with star clips. Vibe: post-concert flash photo dump, smudged eyeliner, wristband.",
+        "Hair: Bleached money piece, dark roots. Vibe: minimarket 2 AM, energy drink, direct flash.",
+        "Hair: Playful twin braids with colorful clips. Vibe: cewek kue playful color-blocking, balanced with white basics.",
         "Hair: Asymmetrical choppy bob with zig-zag clips on Asian face. Vibe: Mall photobooth session, lip gloss wand in hand, high contrast flash.",
         "Hair: Slick spiky anime-inspired updo with two front antenna strands. Vibe: Harajuku cyber street, mini digital camera in hand, candid night flash.",
         "Hair: Jet black hair with bleached skunk-stripe bangs. Vibe: Jakarta Y2K alt girl, silver belly chain over low-rise cargo, direct flash.",
@@ -638,7 +659,7 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Bleached honey blonde bob with dark root contrast. Vibe: Early 2000s Asian pop idol, silver hoop earrings, street photobox snapshot.",
         "Hair: High braided ponytail with metallic tinsel threads woven in. Vibe: Cyberpunk club lounge, silver choker, candid side profile.",
         "Hair: Spiky textured pixie cut with frosted tips. Vibe: 2002 Asian boyband look, chunky silver thumb ring, raw flash photography.",
-        "Hair: Two messy low buns with loose curly tendrils. Vibe: Y2K bedroom mirror selfie, digital cybercam flash, casual stance.",
+        "Hair: Two messy low buns with loose curly tendrils. Vibe: Digital cybercam flash, casual stance, Y2K mirror-check energy.",
         "Hair: Straight dark hair with red dip-dyed underlayer. Vibe: Indonesian underground skate park, layered ball chains, relaxed smirk.",
         "Hair: Choppy boyish crop with wispy fringe. Vibe: 90s/00s Tokyo street fashion magazine scan, tinted yellow lenses, natural skin pores.",
         "Hair: Wavy high half-ponytail with silver star clips. Vibe: Retro dance arcade game mat, sweat glow, candid laughing glance.",
@@ -653,6 +674,8 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Framing: Low angle looking from waist up to collarbone (no face). Vibe: Editorial fit check, structured garment lines, minimalist setting.",
         "Framing: Side-profile torso framing showing garment silhouette from the side. Vibe: Clean profile fit-check, showcasing sleeve length and drop.",
         "Framing: Chest-to-hip front angle with one thumb hooked into pocket. Vibe: Casual lifestyle lookbook, showing garment stretch and posture.",
+        "Framing: Mirror selfie neck-down, phone at waist. Vibe: kos room GRWM, outfit check.",
+        "Framing: Seated lap crop at warung bench. Vibe: plastic stool, drink in hand, hem drape.",
         "Framing: Back-of-neck down to mid-back crop. Vibe: Showing rear garment design, back print detail, and shoulder seam construction.",
         "Framing: 45-degree angled lookbook framing, cropped at collarbone. Vibe: High-end apparel lookbook, showing fabric sheen and stitching.",
         "Framing: Chest-down square crop centered on fabric weave and chest design. Vibe: High-conversion affiliate review, clean standing posture, hands resting at sides.",
@@ -679,6 +702,8 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Elegant half-up hair with minimal clip. Vibe: High-rise office floor, lanyard draped over shoulder, holding tablet, floor-to-ceiling glass view.",
         "Hair: Textured French crop, neatly styled. Vibe: Fin-tech professional, minimalist wrist cuff, grab-and-go espresso, lunch break rush.",
         "Hair: Glossy smooth blowout with curtain bangs. Vibe: Corporate PR specialist, tailored high-waist slacks, delicate necklace, modern co-working space.",
+        "Hair: Neat low bun, latte makeup. Vibe: payday lunch break, shopping bag, glass lobby.",
+        "Hair: Tapered side part, matte finish. Vibe: after-work minimarket run, lanyard tucked in pocket.",
         "Hair: Tidy side-swept fringe with clean neckline. Vibe: Senior product manager, black minimalist backpack, walking briskly past glass towers.",
         "Hair: Sleek bun secured with tortoiseshell pin. Vibe: Architectural consultant, holding coffee cup, crisp neutral slacks, sunny atrium.",
         "Hair: Relaxed textured comb-over with clean temples. Vibe: SCBD creative director, modern minimalist watch, relaxed posture near escalator.",
@@ -692,6 +717,8 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Short textured crop with athletic headband. Vibe: Hyrox competitor, sports smartwatch, athletic wrist wraps, modern gym turf.",
         "Hair: Tight French boxer braids. Vibe: Outdoor calisthenics athlete, athletic sunglasses pushed on head, energetic posture, stadium stairs.",
         "Hair: Natural curly undercut with athletic headband. Vibe: Urban trail runner, sports energy gel in hand, sun-kissed skin, morning mist.",
+        "Hair: Braided ponytail, flushed cheeks. Vibe: CFD Sunday morning, coffee after run.",
+        "Hair: Messy bun, sports hijab option. Vibe: padel bench, racket and water bottle.",
         "Hair: Sleek low ponytail threaded through baseball cap. Vibe: Weekend running club, holding iced electrolyte drink, natural post-run glow.",
         "Hair: Tidy short crop with moisture sheen. Vibe: Functional fitness athlete, chalk on fingertips, athletic posture, outdoor training ground.",
         "Hair: Bubble ponytail with neon hair ties. Vibe: Track & field sprinter, athletic track surface, energetic smiling candid glance.",
@@ -707,6 +734,8 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Two low pigtail braids with colorful retro hair clips. Vibe: Pasar Santa antique collector, canvas messenger bag, artsy aesthetic.",
         "Hair: Relaxed 90s skater curtains with natural wave. Vibe: Jakarta vinyl cafe barista, worn-in sneakers, analog film camera in hand.",
         "Hair: Textured shag with bleached eyebrow accent. Vibe: Asian experimental indie artist, vintage silver rings, retro boombox background.",
+        "Hair: Shaggy layers, wire glasses. Vibe: Pasar Senen thrift mezzanine, holding vintage jacket.",
+        "Hair: French bob, film camera strap. Vibe: photobooth queue, direct flash.",
         "Hair: Choppy layered bob with beret on Asian face. Vibe: Indonesian independent zine publisher, canvas notebook, fountain pen ink on thumb.",
         "Hair: Disheveled rocker curls falling over forehead. Vibe: Asian analog audio engineer, studio headphones around neck, vintage cassette deck.",
         "Hair: Side-swept 80s layered cut with bandana. Vibe: Retro roller skate park, disposable camera flash, carefree energetic vibe.",
@@ -728,15 +757,17 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
     ]),
     'INDIE_SLEAZE_GRUNGE': toWeighted([
         "Hair: Disheveled tousled bedhead bob with smudged kohl eyeliner. Talent: East Asian indie sleaze girl. Vibe: 2010s Tumblr revival, candid direct flash, layered thin silver chains, relaxed smirk.",
-        "Hair: Messy textured wolf cut with sweaty fringe. Talent: Indonesian garage rock musician. Vibe: Basement gig green room, guitar pick between teeth, raw point-and-shoot flash.",
+        "Hair: Messy textured wolf cut with sweaty fringe. Talent: Indonesian garage rock musician. Vibe: After-show adrenaline, guitar pick between teeth, raw point-and-shoot flash.",
         "Hair: Choppy bleach-streaked Asian hair with grown-out dark roots. Talent: Asian alt-fashion creator. Vibe: Late night dive bar booth, smudged mascara, effortless cool.",
-        "Hair: Shaggy feathered layers with messy side fringe on dark hair. Talent: East Asian indie rocker. Vibe: Disposable camera candid, unmade bed, vintage silver rings, raw direct flash.",
+        "Hair: Shaggy feathered layers with messy side fringe on dark hair. Talent: East Asian indie rocker. Vibe: Disposable camera candid, vintage silver rings, raw direct flash.",
         "Hair: Jet black hair in loose messy ponytail with wispy flyaways. Talent: Indonesian underground artist. Vibe: Puddle reflection, wet pavement night flash, rebellious attitude.",
-        "Hair: Tousled curtain bangs with natural bedhead texture. Talent: Asian post-punk enthusiast. Vibe: Club smoking alley, candid flash, layered silver lockets, deadpan gaze.",
+        "Hair: Tousled curtain bangs with natural bedhead texture. Talent: Asian post-punk enthusiast. Vibe: Night alley candid flash, layered silver lockets, deadpan gaze.",
+        "Hair: Smudged eyeliner, flat humid hair. Vibe: after gig, sitting on minimarket curb, wristband.",
+        "Hair: Greasy bun, acne patch. Vibe: 2 AM warung kopi, plastic stool, flash.",
         "Hair: Asymmetrical choppy layers with faded burgundy tint. Talent: East Asian indie partygoer. Vibe: Photobooth flash burst, red plastic cup, playful candid wink.",
         "Hair: Slicked-back messy wet-look fringe. Talent: Indonesian indie frontman. Vibe: Post-stage adrenaline, mic cable over shoulder, sweat sheen catching flash.",
         "Hair: Bleached blonde Asian buzz cut with dark stubble. Talent: Asian streetwear model. Vibe: Gritty concrete underpass, raw paparazzi flash, bold nonchalant posture.",
-        "Hair: Loose crimped dark waves with smeared metallic eyeshadow. Talent: East Asian indie sleaze creator. Vibe: Hotel hallway carpet, wired headphones, high-contrast flash.",
+        "Hair: Loose crimped dark waves with smeared metallic eyeshadow. Talent: East Asian indie sleaze creator. Vibe: Wired headphones, high-contrast flash, late-night corridor energy.",
         "Hair: Natural textured mop with eyebrow slit. Talent: Asian alt-rock guitarist. Vibe: Rehearsal studio couch, tape on amplifier, direct flash snapshot.",
         "Hair: Choppy chin-length Asian bob with heavy blunt bangs. Talent: Indonesian indie zine editor. Vibe: Vinyl crates, smudged black eyeliner, candid cigarette-lighter flick.",
         "Hair: Tousled long Asian hair tied in half-knot with loose strands. Talent: East Asian urban creative. Vibe: Rooftop afterparty at 3 AM, cityscape bokeh, candid smile.",
@@ -766,24 +797,16 @@ const RAW_HUMAN_LOCATIONS = [
     { name: "FITTING ROOM", desc: "Curtain bg. Clothes pile.", lighting: "Unflattering overhead spotlight (Strong top-down shadows)", vibe: "Try-on", weight: 6 },
     { name: "LIBRARY STACKS", desc: "Rows of books, dust motes. Quiet.", lighting: "Soft diffused window light through dust (Warm, muted)", vibe: "Study", weight: 2 },
     { name: "LAUNDROMAT", desc: "Washing machine spinning blur. Tiled floor.", lighting: "Overcast daylight through storefront window (Soft, flat)", vibe: "Chore", weight: 2 },
-    { name: "COUNTRY CLUB LOUNGE", desc: "Leather armchairs. Old money.", lighting: "Warm tungsten (Cozy, dim, yellow-orange glow from a vintage lamp)", vibe: "Luxury", weight: 4 },
-    { name: "VINTAGE CAR INTERIOR", desc: "Wood paneling, leather steering wheel. Cinematic.", lighting: "Chiaroscuro (High contrast, deep shadows, single soft light)", vibe: "Wealth", weight: 2 },
     { name: "NEON ALLEYWAY", desc: "Puddles reflecting pink/cyan neon. Cyberpunk.", lighting: "Neon rim light (Pink/Cyan) with dark shadows", vibe: "Gritty", weight: 4 },
-    { name: "SERVER ROOM", desc: "Blinking server lights, dark corridor. Tech.", lighting: "Blinking LED indicators (Red/Blue/Green dots of light in pitch black)", vibe: "Cyber", weight: 2 },
-    { name: "DINGY MOTEL ROOM", desc: "Floral bedspread, CRT TV.", lighting: "Dim warm lamp with harsh camera flash", vibe: "Cinematic", weight: 3 },
-    { name: "HOSPITAL WAITING ROOM", desc: "Blue plastic chairs, sterile environment.", lighting: "Flickering cool white LED (Bleak, flat)", vibe: "Somber", weight: 1 },
     { name: "FAST FOOD BOOTH", desc: "Plastic table, half-eaten burger, neon signs.", lighting: "Harsh mixed lighting (Window daylight + neon glow)", vibe: "Late Night", weight: 4 },
     { name: "MUDDY FESTIVAL GROUND", desc: "Tents in background, muddy boots visible.", lighting: "Overcast grey sky, flat lighting", vibe: "Grunge", weight: 2 },
     { name: "CLUB BATHROOM", desc: "Graffiti on mirror, low light.", lighting: "Harsh neon pink/blue overhead, dirty mirror flash", vibe: "Night Out", weight: 5 },
-    { name: "AQUARIUM TUNNEL", desc: "Sharks swimming overhead, dark.", lighting: "Deep blue bioluminescent glow from tanks", vibe: "Surreal", weight: 2 },
     { name: "FLIGHT CABIN", desc: "Small oval window, sleeping passengers.", lighting: "Dim cabin lights with harsh reading light beam", vibe: "Travel", weight: 4 },
     { name: "BACKSEAT OF A RIDESHARE", desc: "Street lights moving past the window, blurry.", lighting: "Passing amber streetlights (Moving shadows)", vibe: "Late Night Transit", weight: 5 },
     { name: "NIGHT MARKET STALL", desc: "Smoke from grill, crowded background.", lighting: "Harsh bare incandescent bulb (Warm, high contrast)", vibe: "Street", weight: 4 },
-    { name: "ATM VESTIBULE", desc: "Glass doors, tiled floor, empty.", lighting: "Clinical fluorescent white (Cold, isolating)", vibe: "Liminal", weight: 3 },
     { name: "AIRPORT LUGGAGE CAROUSEL", desc: "Bags moving, weary travelers.", lighting: "High ceiling industrial lights (Flat, slightly green)", vibe: "Exhaustion", weight: 3 },
     { name: "THRIFT STORE RACK", desc: "Cluttered hangers, vintage clothes.", lighting: "Mismatched fluorescent tubes (Warm and cool mixed)", vibe: "Indie", weight: 4 },
     { name: "PHOTOBOOTH INTERIOR", desc: "Red curtain background, tight space.", lighting: "Direct frontal flash (Flat, highly flattering, blown out)", vibe: "Candid", weight: 5 },
-    { name: "SMOKING AREA ALLEY", desc: "Cigarette butts on ground, brick wall.", lighting: "Dim wall sconce (Shadowy, moody)", vibe: "Break Time", weight: 3 },
     { name: "GAS STATION PUMP", desc: "Car in background, pump handle.", lighting: "Overhead canopy LED (Bright, sterile, dark background)", vibe: "Roadtrip", weight: 4 },
     { name: "MALL FOOD COURT", desc: "Plastic trays, out of focus crowds.", lighting: "Diffused skylight mixed with neon store signs", vibe: "Casual", weight: 3 },
     { name: "MRT SUBWAY PLATFORM (MODERN)", desc: "Sleek sliding platform glass doors, yellow tactile paving, modern transit signage.", lighting: "Cool overhead recessed LED strips with crisp metallic reflections", vibe: "Modern Commute", weight: 6 },
@@ -825,27 +848,41 @@ const RAW_HUMAN_LOCATIONS = [
     { name: "PASAR SENEN THRIFT MEZZANINE", desc: "Overhead dense racks of vintage apparel, worn linoleum floor, industrial fans.", lighting: "Flickering warm fluorescent tube mixed with gritty shadow tones", vibe: "Thrift Hunter", weight: 8 },
     { name: "BLOK M UNDERGROUND PASSAGEWAY", desc: "Tiled pedestrian underpass, retro yellow directional signs, echoing footfalls.", lighting: "Low fluorescent ceiling strips casting long dynamic shadows", vibe: "Urban Underground", weight: 8 },
     { name: "HONG KONG STYLE NEON DINER (WARKOP VINTAGE)", desc: "Green and white mosaic tile counter, vintage condensed milk cans, steaming kettle.", lighting: "Amber neon sign reflection mixed with warm tungsten bulb", vibe: "Retro Cinematic", weight: 8 },
-    { name: "ROOFTOP RUKO WATER TANK AT DUSK", desc: "Corrugated water tank, tangled aerial wires, dusk skyline with purple-gold gradient.", lighting: "Warm golden hour backlight with stark silhouette and soft flash fill", vibe: "Candid Melancholy", weight: 6 },
     { name: "RETRO PHOTOBOX BOOTH (VINTAGE STICKER CAM)", desc: "Small enclosed booth, reflective silver curtain, coin slot glow.", lighting: "Direct frontal high-key flash (Blown out, ultra-flattering amateur point-and-shoot)", vibe: "Y2K Photobox", weight: 8 },
     { name: "SHIMOKITAZAWA STYLE CASSETTE LISTENING BAR", desc: "Dark mahogany counter, vintage tube amplifier glowing orange, headphones on hook.", lighting: "Warm dim amber spotlight on counter, deep moody room shadows", vibe: "Lo-Fi Audio", weight: 6 },
     { name: "CONCRETE SKATEPARK BOWL AT MIDNIGHT", desc: "Curved concrete bowl, street graffiti, skateboard resting on edge.", lighting: "Harsh mobile floodlight with deep high-contrast shadows", vibe: "Raw Street", weight: 6 },
-    { name: "SUBURBAN ALFAMART PARKING BENCH AT 2 AM", desc: "Bright red-and-blue neon convenience store glass, plastic chairs, iced tea cup.", lighting: "Intense cool white storefront fluorescent spilling onto pavement", vibe: "Late Night Hangout", weight: 8 },
+    { name: "MINIMARKET PARKING BENCH AT 2 AM", desc: "Bright convenience store glass, plastic chairs, iced tea cup.", lighting: "Intense cool white storefront fluorescent spilling onto pavement", vibe: "Late Night Hangout", weight: 8 },
     { name: "VINTAGE ARCADE GAME ROOM", desc: "Blinking neon joysticks, 90s dance arcade machine, CRT scanlines.", lighting: "Multi-colored flashing neon reflections (Magenta/Cyan) with dark ambient", vibe: "Cyber Arcade", weight: 6 },
     { name: "OLD APARTMENT STAIRWELL WITH BREEZEBLOCKS", desc: "Patterned concrete roster breeze blocks, peeling paint, afternoon shadows.", lighting: "Geometric patterns of hard tropical afternoon sunlight across walls", vibe: "Raw Nostalgia", weight: 6 },
     { name: "BANDUNG INDIE GIG BASEMENT VENUE", desc: "Brick walls covered in band stickers, damp concrete floor, guitar case resting.", lighting: "Deep crimson stage par-can light with harsh smartphone flash burst", vibe: "Indie Gig", weight: 6 },
     { name: "VINTAGE MOTOR SCOOTER ALLEY", desc: "Vintage Vespa parked against exposed red brick wall, potted tropical ferns.", lighting: "Late afternoon golden sunlight slicing through alley gap", vibe: "Retro Commute", weight: 6 },
-    { name: "KOTA TUA ROOFTOP ABANDONED BALCONY", desc: "Colonial balustrade, weathered mossy concrete, panoramic view of old town roofs.", lighting: "Soft overcast grey daylight with moody low-contrast tones", vibe: "Vintage Editorial", weight: 4 },
-    { name: "VINYL PRESSING & CUTTING ROOM", desc: "Industrial lacquer disc lathe machine, turntable platter, stacks of black vinyl.", lighting: "Warm industrial task lamp directly focused on hands and machinery", vibe: "Analog Maker", weight: 6 },
-    { name: "MIDNIGHT HIGHWAY OVERPASS FLYOVER", desc: "Chain-link safety fence, highway traffic light streaks below, city breeze.", lighting: "Streaking tungsten and halogen sodium lights from below with flash fill", vibe: "Midnight Drift", weight: 6 },
     { name: "ANTIQUE FURNITURE WAREHOUSE AISLE", desc: "Towering teak wardrobes, vintage brass clocks, dust particles catching light.", lighting: "Soft shafts of dusty sunlight through corrugated translucent roof panels", vibe: "Lost in Time", weight: 4 },
     { name: "RETRO BOWLING ALLEY LANE", desc: "Polished maple bowling lane reflections, neon score screens, vintage plastic seats.", lighting: "Overhead retro tube lighting with vibrant neon lane reflections", vibe: "Vintage Play", weight: 6 },
     { name: "NIGHT ROADSIDE PECEL LELE TENT", desc: "Hand-painted fabric banner with animal illustrations, folding timber tables, kerosene stove.", lighting: "Warm hanging incandescent bulb casting dramatic amber glow", vibe: "Authentic Local Night", weight: 8 },
     { name: "BUSWAY FEEDER SHELTER IN DRIZZLE", desc: "Perforated metal bench, rain streaks on Plexiglas shelter, wet asphalt reflections.", lighting: "Amber streetlamps refracting through raindrops on transparent screen", vibe: "Moody Transit", weight: 6 },
     { name: "OLD CINEMA FOYER (BIOSKOP RAKYAT)", desc: "Vintage movie poster lightboxes, worn terrazzo floor, brass ticket railing.", lighting: "Warm backlit marquee display mixed with dim vintage tungsten sconces", vibe: "Nostalgic Cinema", weight: 4 },
     { name: "RESIDENTIAL ROOFTOP DRYING RACK TERRACE", desc: "Clotheslines, painted concrete floor, distant neighborhood minarets and roofs.", lighting: "Early morning pale golden sun casting long soft shadows", vibe: "Intimate Home", weight: 8 },
-    { name: "UNDERGROUND TATTOO STUDIO WAITING BENCH", desc: "Flash sheet artwork framed on dark wood paneling, leather couch, sketchbook open.", lighting: "Warm vintage desk lamp with moody ambient shadows", vibe: "Alt Subculture", weight: 6 },
     { name: "24-HOUR COIN LAUNDROMAT AT MIDNIGHT", desc: "Row of illuminated drum doors, pastel plastic laundry baskets, tiled floor.", lighting: "Clean bright fluorescent interior contrasting with pitch-black night outside", vibe: "Midnight Realism", weight: 8 },
-    { name: "DUSK PIER BY HARBOR CANAL", desc: "Wooden mooring posts, calm brackish water reflecting dusk sky, distant cargo crane.", lighting: "Cool blue hour daylight fading into warm horizon twilight", vibe: "Coastal Raw", weight: 4 }
+    { name: "DUSK PIER BY HARBOR CANAL", desc: "Wooden mooring posts, calm brackish water reflecting dusk sky, distant cargo crane.", lighting: "Cool blue hour daylight fading into warm horizon twilight", vibe: "Coastal Raw", weight: 4 },
+    { name: "KOS BOARDING ROOM MIRROR (DAY)", desc: "Small boarding room, messy desk, polaroid wall, laundry chair, mirror selfie before going out.", lighting: "Window daylight mixed with warm desk lamp", vibe: "Kos GRWM", weight: 8 },
+    { name: "CAMPUS STAIRWELL BETWEEN CLASSES", desc: "Concrete campus stairs, tote bag, iced tea, students blurred behind.", lighting: "Bright daylight through open stairwell", vibe: "Campus Daily", weight: 7 },
+    { name: "KRL PLATFORM RUSH HOUR EDGE", desc: "Commuter platform edge, train arriving blur, tote held in front.", lighting: "Morning daylight mixed with station LEDs", vibe: "Commuter Rush", weight: 7 },
+    { name: "MINIMARKET AISLE LATE NIGHT", desc: "Bright shelves, holding iced coffee, empty aisle.", lighting: "Cool white fluorescent overhead", vibe: "Late Night Snack Run", weight: 8 },
+    { name: "WARUNG KOPI PLASTIC STOOL NIGHT", desc: "Small coffee stall, plastic stool, motorbike nearby.", lighting: "Warm bare bulb with steam haze", vibe: "Warung Night", weight: 8 },
+    { name: "CONCERT VENUE GATE AT DUSK", desc: "Queue barriers, wristband, sling bag, friends blurred.", lighting: "Dusk sky glow mixed with venue floodlight", vibe: "Concert Queue", weight: 6 },
+    { name: "POST-CONCERT MINIMARKET CURB", desc: "Sitting on curb after the show, wristband, tired happy, drink beside.", lighting: "Minimarket fluorescent spill onto pavement at night", vibe: "After Gig", weight: 6 },
+    { name: "RAINY MINIMARKET AWNING", desc: "Waiting under awning, wet pavement reflections, folded umbrella.", lighting: "Fluorescent spill on wet pavement at night", vibe: "Rainy Night", weight: 7 },
+    { name: "CFD SUNDAY MORNING BOULEVARD", desc: "Wide closed road, joggers passing, coffee after sport.", lighting: "Soft morning sunlight, long shadows", vibe: "Sunday Sport", weight: 6 },
+    { name: "TRADITIONAL MARKET MORNING AISLE", desc: "Colorful stalls, plastic bags, crowded aisle.", lighting: "Harsh morning light shafts through tarp gaps", vibe: "Market Morning", weight: 6 },
+    { name: "ANGKRINGAN NIGHT BENCH", desc: "Tarp stall, low bench, tea glasses, motorbikes parked.", lighting: "Warm hanging bulb, high contrast", vibe: "Angkringan Night", weight: 7 },
+    { name: "WARTEG LUNCH COUNTER", desc: "Glass display of dishes, plastic stool, midday crowd blurred.", lighting: "Bright midday daylight from open front", vibe: "Lunch Break", weight: 6 },
+    { name: "OJOL PICKUP POINT CURBSIDE", desc: "Waiting for online ojek, helmet in hand, phone in other hand.", lighting: "Late afternoon daylight, street shadows", vibe: "Pickup Wait", weight: 7 },
+    { name: "CAMPUS LIBRARY NUGAS TABLE", desc: "Laptop, tote, earbuds, books stacked, quiet table.", lighting: "Window daylight, soft and even", vibe: "Study Session", weight: 6 },
+    { name: "MALL FITTING ROOM QUEUE", desc: "Holding hangers, queue number in hand, retail racks behind.", lighting: "Bright retail overhead light", vibe: "Fitting Queue", weight: 6 },
+    { name: "PADEL COURT BENCH AFTER SESSION", desc: "Racket by bench, water bottle, messy ponytail, court glass behind.", lighting: "Crisp overhead court LEDs", vibe: "After Padel", weight: 6 },
+    { name: "BUKBER RESTAURANT TABLE RAMADAN", desc: "Iftar table, dates and iced tea, friends cropped at frame edge.", lighting: "Warm restaurant light at night", vibe: "Bukber", weight: 5 },
+    { name: "GRADUATION CAMPUS STEPS", desc: "Bouquet in hand, sitting on steps after ceremony, friends cropped.", lighting: "Bright daylight, soft shadows", vibe: "Graduation Day", weight: 5 }
+
 ];
 export const POOL_HUMAN_LOCATION: WeightedLocation[] = RAW_HUMAN_LOCATIONS;
 
@@ -854,34 +891,25 @@ export const RAW_HUMAN_ACTIVITY_WEARABLE = [
     // --- FIT & DRAPE REALISM ---
     "Hooking thumb casually into belt loop or pocket while shifting stance",
     "Adjusting garment collar or neckline while looking down casually",
-    "Adjusting front zipper or button closure halfway with relaxed finger motion",
     "Inspecting sleeve cuff texture absentmindedly while waiting",
     "Checking outfit reflection in a dark storefront glass window",
-    "Smoothing hemline of the garment while walking mid-stride",
     "Resting one hand inside trouser or garment pocket with relaxed posture",
     "Shrugging shoulders lightly to show relaxed oversized shoulder drop",
     "Turning slowly at 45-degree angle to showcase garment drape",
     "Light casual walk forward towards camera showing natural fabric sway",
     "Brushing a speck of lint off sleeve or pants with natural movement",
     "Adjusting shoulder strap of canvas tote bag without hiding outfit chest",
-    "Casually buttoning or unbuttoning front closure while mid-conversation",
     "Reaching into pocket casually to retrieve phone",
     "Crossing arms loosely across chest showing sleeve fit and drape",
     "Gently pulling sleeve down over knuckles in relaxed pose",
     "Adjusting waistband or belt while looking aside",
     "Stepping forward to catch sidelight across outfit texture",
-    "Subtly tucking the front hem of the garment into waistband with thumbs while adjusting stance",
-    "Gently tugging down the hemline of the garment to straighten the fabric drape while standing straight",
     "Resting both thumbs casually inside front trouser or skirt pockets with fingers pointing down",
-    "Adjusting the shoulder seam placement with two fingers to showcase the relaxed drop-shoulder cut",
-    "Casually unbuttoning or fastening a top button or closure with relaxed finger motion",
-    "Smoothing the side seams of the garment flat against the hips with open palms",
     "Slightly bunching up one sleeve at the forearm to create natural fabric folds",
     // --- TACTILE FABRIC INTERACTION ---
     "Pinching and testing the fabric weight between thumb and index finger near the hem",
     "Gently pulling the ribbed sleeve cuff over the wrist to demonstrate fabric stretch and elasticity",
     "Resting one hand naturally over the chest print or logo graphic while talking or looking aside",
-    "Tracing the collar neckline lightly with fingertips to check the seam smoothness",
     "Sliding hands fully into garment or bottom pockets, creating natural tension creases across the fabric",
     "Flicking a microscopic stray thread or speck of dust off the chest panel with index finger",
     "Holding the edge of the sleeve while looking down at the wrist cuff texture",
@@ -899,7 +927,17 @@ export const RAW_HUMAN_ACTIVITY_WEARABLE = [
     "Holding a shoulder strap or tote handle lightly with one hand, keeping the outfit chest unobstructed",
     "Gently pressing one hand against the lower stomach area while checking overall outfit proportion",
     "Rolling shoulders back lightly in a relaxed stretch, settling the fabric cleanly across the back",
-    "Loosely holding both sides of the garment hem while smiling down at the fit"
+    "Loosely holding both sides of the garment hem while smiling down at the fit",
+    "Holding iced coffee with both hands while waiting for ojol pickup",
+    "Holding concert wristband up near face with excited grin",
+    "Carrying delivery parcel under one arm, mirror selfie with other hand",
+    "Holding outfit on hanger next to body in fitting room mirror",
+    "Balancing plastic bag of snacks and phone in one hand",
+    "Sitting on curb hugging knees, drink beside, post-concert tired smile",
+    "Adjusting sports hijab edge after workout, water bottle in hand",
+    "Holding bouquet and phone after graduation ceremony",
+    "Pulling tote bag strap up shoulder while walking through market aisle",
+    "Showing outfit front-tuck styling adjustment with thumbs at waistband"
 ];
 
 export const RAW_HUMAN_ACTIVITY_UNIVERSAL = [
@@ -921,23 +959,23 @@ export const RAW_HUMAN_ACTIVITY_UNIVERSAL = [
     "Walking mid-stride with natural candid momentum",
     "Resting chin on palm while listening attentively",
     "Shielding eyes lightly from direct sunlight with hand",
-    "Fixing glasses frame on nose bridge while glancing down",
     "Checking teeth or smile subtly in phone selfie camera",
     "Shielding face playfully from direct camera flash with forearm while smiling",
-    "Adjusting vintage wireframe glasses on nose bridge with index finger while looking down",
     "Looking over shoulder spontaneously while crossing street under traffic lights",
     "Holding retro film camera up casually as if taking photo back at viewer",
-    "Tucking wired earphone cord into shirt neckline with casual thumb gesture",
     "Tying up messy hair into a spontaneous bun while holding drink between knees",
     "Leaning back casually against concrete wall with one sole propped up behind",
-    "Checking phone screen while blowing a small bubblegum bubble",
     "Resting elbow on cafe railing and chin on hand with relaxed gaze",
-    "Flipping jacket collar up playfully against evening breeze",
     "Peering casually into vintage store display window with hands in pockets",
     "Shifting body weight from one leg to another in relaxed waiting posture",
-    "Holding an analog cassette tape or CD jewel case in fingers while talking",
     "Reaching up casually to adjust baseball cap or beanie brim",
-    "Laughing spontaneously and covering chest with open hand"
+    "Laughing spontaneously and covering chest with open hand",
+    "Tapping transport card at KRL gate while tote bag rests in front",
+    "Fanning self with folded concert ticket while queueing",
+    "Shaking rain droplets off folded umbrella under awning",
+    "Wiping fogged glasses after stepping out of cold minimarket",
+    "Stirring iced tea at warung table while looking aside",
+    "Checking phone map while standing at campus gate"
 ];
 
 // PLAN A: Reordered so wearable fashion & high-converting lifestyle UGC gestures receive Weight 8
@@ -951,7 +989,6 @@ const RAW_HUMAN_ACTIVITY = [
     "Digging through canvas tote bag for keys",
     "Tying hair into a loose messy bun with scrunchie",
     "Applying hand cream slowly into fingers",
-    "Holding a crystal glass of sparkling water on table",
     "Fanning self gently with folded cafe menu",
     "Adjusting car rearview mirror before driving",
     "Tapping transport card at subway turnstile",
@@ -978,14 +1015,14 @@ const RAW_HUMAN_IMPERFECTION = [
     "Red-eye effect from flash", "Motion blur on hand moving",
     "Hair stuck to lip gloss", "Mascara smudge under eye",
     "Acne patch visible on chin", "Oily T-zone reflection",
-    "Double chin angle (slight)", "Flyaway hairs static",
-    "Bra strap showing accidentally", "Lint on black clothes",
-    "Wrinkled shirt", "Food stain on corner of mouth",
+    "Flyaway hairs static",
+    "Lint on black clothes",
+    "Wrinkled shirt",
     "Chapped lips texture", "Foundation separating on nose",
     "Uneven eyeliner", "Band-aid on finger",
-    "Bruise on knee/arm", "Tan line visible",
+    "Tan line visible",
     "Sweat stains on collar", "Messy room background visible",
-    "Unmade bed in background", "Trash bin in corner of frame",
+    "Unmade bed in background",
     "Photographer's shadow visible", "Flash glare on glasses",
     "Awkward hand posture", "Eyes half closed (blinking)",
     "Mouth slightly open (breathing)", "Bad posture (slouching)",
@@ -1024,7 +1061,19 @@ const RAW_HUMAN_IMPERFECTION = [
     "Natural skin freckles and faint birthmark visible in high resolution",
     "Reflection of smartphone silhouette faintly visible in eye pupils",
     "Subtle moisture sheen on temples from warm tropical evening",
-    "Dynamic motion blur on swinging keychain or bag strap"
+    "Dynamic motion blur on swinging keychain or bag strap",
+    "Humid flyaway hairs sticking to forehead",
+    "Slight sweat sheen on upper lip from tropical heat",
+    "Lip tint faded in center after drinking",
+    "Rain droplets on sleeve and bag strap",
+    "Wrinkled hem from sitting on plastic stool",
+    "Phone flash hotspot on forehead, background falling dark",
+    "Friend's shoulder cropped at frame edge",
+    "Slightly fogged glasses from temperature change",
+    "Makeup slightly melted after long day out",
+    "Hair flat on one side from helmet",
+    "Dust on sneakers from market floor",
+    "Candid mid-blink laugh, eyes nearly closed"
 ];
 export const POOL_HUMAN_IMPERFECTION = toWeighted(RAW_HUMAN_IMPERFECTION);
 
@@ -1033,8 +1082,8 @@ export const POOL_HUMAN_IMPERFECTION = toWeighted(RAW_HUMAN_IMPERFECTION);
 // - Hijab: imperfection rambut/bra tidak masuk akal.
 // - Imperfection latar ruangan hanya boleh di lokasi yang memang punya
 //   ruangan/kasur/meja/cermin itu.
-const FACE_IMPERFECTION_RE = /red-eye|mascara|acne patch|oily t-zone|double chin|food stain|chapped lips|foundation separating|uneven eyeliner|eyes half|mouth slightly|flash glare on glasses|overexposed forehead|cut off top of head|focus missed|pupils|eyelash on cheek|freckles on nose|blush on cheeks|sheen on cheekbones|laughter lines|birthmark|moisture sheen on temples|lip gloss/i;
-const HAIR_IMPERFECTION_RE = /flyaway|hair stuck|bra strap|baby hairs/i;
+const FACE_IMPERFECTION_RE = /red-eye|mascara|acne patch|oily t-zone|chapped lips|foundation separating|uneven eyeliner|eyes half|mouth slightly|flash glare on glasses|overexposed forehead|cut off top of head|focus missed|pupils|eyelash on cheek|freckles on nose|blush on cheeks|sheen on cheekbones|laughter lines|birthmark|moisture sheen on temples|lip gloss/i;
+const HAIR_IMPERFECTION_RE = /flyaway|hair stuck|baby hairs/i;
 const ROOM_BACKGROUND_RULES: { entry: RegExp; location: RegExp }[] = [
     { entry: /unmade bed|messy room/i, location: /bedroom|motel|hotel|capsule/i },
     { entry: /cluttered desk/i, location: /office|cubicle|warnet|bedroom/i },
@@ -1082,6 +1131,9 @@ const RAW_CAMERA_AMATEUR = [
     "Low-angle handheld tracking tilt from footwear up to chest as subject takes two steps",
     "Casual shoulder-level glance-follow pan as subject turns slightly towards window",
     "Dynamic TikTok-style whip-stop pan locking immediately onto garment texture",
+    "Static phone propped on minimarket shelf edge, subject steps into frame",
+    "Handheld photo-dump burst rhythm, quick reframing between poses",
+    "Slow walk-towards-camera in campus corridor, natural bob",
     "Handheld chest-height tracking glide moving steadily forward as subject walks",
     "Organic selfie POV micro-sway with casual arm-extension perspective",
     "Slow descending handheld tilt following hand unboxing product onto table",
@@ -1101,33 +1153,14 @@ const RAW_CAMERA_CINEMATIC = [
     "Smooth parallel tracking dolly pacing alongside walking subject",
     "Slow optical zoom-in highlighting garment texture with cinematic background bokeh",
     "Precise rack focus from background street environment to outfit details",
-    "Gentle horizontal dolly pan tracking subject's stride",
     "Low angle upward tilt tracking confident walking stride and silhouette",
-    "Over-the-shoulder perspective with gentle gimbal stabilization",
     "Smooth slow pull-back revealing surrounding environment while subject walks",
-    "Elevated three-quarter cinematic glide maintaining consistent subject angle",
     "Cinematic slow-motion 60fps tracking pan capturing natural hair and fabric sway",
     "Smooth 30-degree subtle semi-arc glide highlighting garment drape without turning around",
-    "Low-angle dynamic tracking shot gliding alongside walking subject",
-    "Gentle 35-degree dynamic orbital track accentuating fabric flow while keeping subject angled towards camera",
-    "Precise optical rack focus from background environment to outfit zipper and chest print",
     "Slow smooth jib crane-down from eye level to waist level following subject movement",
-    "Slow cinematic 45-degree curved slider dolly gliding past subject while maintaining tight garment focus",
-    "Smooth low-angle Steadicam glide walking backwards in front of subject's confident stride",
     "Precision motorized zoom-in holding razor-sharp focus on fabric weave with cream bokeh background",
-    "Subtle 25-degree orbital jib arc revealing subject and background architecture in one continuous motion",
-    "Smooth linear lateral tracking shot sliding parallel to subject walking alongside textured concrete wall",
     "Cinematic vertical pedestal rise from waist hemline up to chest collar, revealing full outfit drape",
-    "Slow-motion 60fps tracking push-in capturing fabric dynamic fold physics and sway",
-    "Gentle crane-down and push-in landing in intimate three-quarter outfit perspective",
-    "Smooth 180-degree rotational lens roll (locked on subject, rolling horizon 15 degrees for editorial drama)",
-    "Macro cinematic rack focus shifting smoothly from distant city lights to crisp foreground zipper pull",
-    "Steadicam forward tracking follow shot maintaining perfect distance behind subject's walking rhythm",
-    "Dynamic low-angle skate follow dolly gliding along pavement just inches from the ground",
-    "Slow cinematic 35mm slider glide catching warm lens halation across subject's silhouette",
     "Gentle 30-degree orbital drift tracking subject's candid glance towards street",
-    "Handheld tracking step-back pacing naturally in front of walking subject",
-    "Steadicam low-mode tracking shot capturing rhythm of footsteps and garment motion"
 ];
 export const POOL_CAMERA_CINEMATIC = toWeighted(RAW_CAMERA_CINEMATIC);
 
@@ -1160,7 +1193,9 @@ const RAW_VIDEO_ARTIFACTS = [
     "Natural rolling shutter micro-sway on movement",
     "Subtle ISO noise grain in deep shadow folds",
     "Lens flare bloom when angled towards ambient light source",
-    "Slight frame exposure pulse mimicking smartphone auto-exposure"
+    "Slight frame exposure pulse mimicking smartphone auto-exposure",
+    "Rain droplets on lens corner", "Flash reflection bloom on wet pavement",
+    "Slight frame tilt from one-handed grip"
 ];
 export const POOL_VIDEO_ARTIFACTS = toWeighted(RAW_VIDEO_ARTIFACTS);
 
@@ -1188,10 +1223,10 @@ export const mapModelToStyleKey = (modelSelection: string): string => {
     if (s.includes('muslimah') || s.includes('syari') || s.includes('hijab')) return 'HIJAB_MUSLIMAH';
 
     // Korean / Oppa
-    if (s.includes('korean') || s.includes('oppa')) return 'OPPA_KOREA';
+    if (s.includes('korean') || s.includes('oppa')) return 'KOREAN_SOFTBOY';
 
     // Chindo Luxury / Elegant
-    if (s.includes('chindo')) return 'CHINDO_ELEGANT';
+    if (s.includes('chindo')) return 'ELEGANT_POLISHED';
 
     // Specific Viral Aesthetics
     if (s.includes('clean girl')) return 'CLEAN_GIRL';
@@ -1225,28 +1260,28 @@ export interface EntryTags {
 }
 
 const SETTING_RULES: { family: string; re: RegExp }[] = [
-    { family: 'bedroom', re: /\bbed(room|head)?\b|rotting in bed|unmade bed|messy room|vanity|bedside/i },
+    { family: 'bedroom', re: /\bbed(room|head)?\b|rotting in bed|unmade bed|messy room|vanity|bedside|boarding room|\bkos\b/i },
     { family: 'bathroom', re: /bathroom|shower|toilet|foggy mirror|skincare routine|club bathroom/i },
     { family: 'library', re: /library|study session|piles of books|reading amphitheater|exam season/i },
     { family: 'kitchen', re: /kitchen|cooking/i },
     { family: 'gym', re: /\bgym\b|pilates|workout|runner|running|marathon|hyrox|crossfit|calisthenics|padel|tennis court|futsal|stadium|climbing|bouldering|cyclist|fitness|athletic|sport hijab|post-workout|training ground|track & field|sprinter/i },
     { family: 'office', re: /office cubicle|office floor|co-?working|glass skyscraper|high-rise office|scbd pedestrian|office look/i }, // persona kantor (consultant/lawyer/dll) bukan kebutuhan setting: orang kantoran di kafe/jalan itu wajar, diatur lewat formalitas
-    { family: 'cafe', re: /cafe|coffee|brunch|matcha|bakery|roastery|izakaya|diner|warkop|kaki lima|food stall|food court|pecel|kuliner|fast food|restaurant|coffee shop|espresso|americano|latte/i },
+    { family: 'cafe', re: /cafe|coffee|brunch|matcha|bakery|roastery|izakaya|diner|warkop|kaki lima|food stall|food court|pecel|kuliner|warung|angkringan|warteg|bukber|fast food|restaurant|coffee shop|espresso|americano|latte/i },
     { family: 'club', re: /\bclub\b|neon|rave|\bgig\b|concert|festival|karaoke|arcade|bowling|dive bar|afterparty|live music|basement (stage|venue)|party|nightclub/i },
-    { family: 'transit', re: /\bmrt\b|train|subway|\bbus\b|station|platform|commuter|transit|escalator|airport|flight cabin|car interior|rideshare|backseat|taxi|turnstile|handrail|busway/i },
-    { family: 'market', re: /market|thrift|pasar|supermarket|convenience store|alfamart|boutique|\bmall\b|storefront|display window|warehouse|record (fair|shop|store)|cassette (shop|listening)|vinyl (digger|cafe|listening|pressing)|antique|shop stall|kiosk|mezzanine|aisle/i },
+    { family: 'transit', re: /\bmrt\b|train|subway|\bbus\b|station|platform|commuter|transit|escalator|airport|flight cabin|car interior|rideshare|backseat|taxi|turnstile|handrail|busway|krl|ojol|pickup point/i },
+    { family: 'market', re: /market|thrift|pasar|supermarket|convenience store|minimarket|traditional market|fitting room queue|boutique|\bmall\b|storefront|display window|warehouse|record (fair|shop|store)|cassette (shop|listening)|vinyl (digger|cafe|listening|pressing)|antique|shop stall|kiosk|mezzanine|aisle/i },
     { family: 'gallery', re: /gallery|museum|art gallery|exhibition|cinema|bioskop|theater|theatre/i },
-    { family: 'studio', re: /studio|workshop|ceramics|pottery|darkroom|tattoo|motorcycle workshop|rehearsal|soundcheck|green room|vinyl pressing/i },
+    { family: 'studio', re: /studio|workshop|ceramics|pottery|darkroom|motorcycle workshop|rehearsal|soundcheck|green room/i },
     { family: 'home', re: /\bhome\b|porch|villa|apartment|balcony|terrace|residential|drying rack|courtyard|garden background|botanical garden/i },
     { family: 'rooftop', re: /rooftop|skyline|infinity pool|pool deck|beach|seaside|coastal|cabana|promenade|harbor|pier/i },
     { family: 'street', re: /street|alley|sidewalk|crossing|pedestrian|overpass|parking|gas station|skatepark|\bplaza\b|underpass|flyover|cobblestone|wet pavement|traffic lights/i },
     { family: 'laundry', re: /laundry|laundromat/i },
-    { family: 'mirror', re: /elevator mirror|mirror selfie|fitting room|bathroom mirror|gym mirror|photobooth|photobox/i },
-    { family: 'stair', re: /staircase|stairwell|stairs|balcony rail/i },
+    { family: 'mirror', re: /elevator mirror|mirror selfie|fitting room|bathroom mirror|gym mirror|photobooth|photobox|boarding room mirror/i },
+    { family: 'stair', re: /staircase|stairwell|stairs|balcony rail|campus steps/i },
     { family: 'seated', re: /cafe chair|cafe railing|seated|bench|booth|table \(pov\)|seating|foyer|lounge|steps seating|amphitheater/i },
 ];
 
-const CONSTRAINED_LOCATION_RE = /hospital|server room|aquarium|flight cabin|atm vestibule|motel|gas station|tattoo studio|vinyl pressing|warn(et|et bilik)|internet warnet/i;
+const CONSTRAINED_LOCATION_RE = /hospital|server room|aquarium|flight cabin|atm vestibule|motel|gas station studio|warn(et|et bilik)|internet warnet/i;
 
 // Override eksplisit untuk entri ambigu (substring label -> tag parsial).
 const ENTRY_TAG_OVERRIDES: { match: string; settings?: string[]; times?: TimeTag[] }[] = [
@@ -1260,6 +1295,24 @@ const ENTRY_TAG_OVERRIDES: { match: string; settings?: string[]; times?: TimeTag
     { match: 'Leaning casually against subway handrail', settings: ['transit'] },
     { match: 'Resting elbow on cafe railing', settings: ['cafe', 'seated'] },
     { match: 'Sitting casually on a cafe chair', settings: ['cafe', 'seated'] },
+    { match: 'KOS BOARDING ROOM MIRROR', settings: ['bedroom', 'home', 'mirror'], times: ['day'] },
+    { match: 'CAMPUS STAIRWELL', settings: ['stair'], times: ['day'] },
+    { match: 'KRL PLATFORM', settings: ['transit'], times: ['morning', 'golden'] },
+    { match: 'MINIMARKET AISLE', settings: ['market'], times: ['night'] },
+    { match: 'WARUNG KOPI', settings: ['cafe', 'street', 'seated'], times: ['night'] },
+    { match: 'CONCERT VENUE GATE', settings: ['club', 'street'], times: ['golden', 'night'] },
+    { match: 'POST-CONCERT MINIMARKET CURB', settings: ['street', 'market', 'seated'], times: ['night'] },
+    { match: 'RAINY MINIMARKET AWNING', settings: ['street', 'market'], times: ['night'] },
+    { match: 'CFD SUNDAY MORNING', settings: ['street', 'gym'], times: ['morning'] },
+    { match: 'TRADITIONAL MARKET MORNING', settings: ['market'], times: ['morning'] },
+    { match: 'ANGKRINGAN NIGHT', settings: ['street', 'cafe', 'seated'], times: ['night'] },
+    { match: 'WARTEG LUNCH', settings: ['cafe', 'seated'], times: ['day'] },
+    { match: 'OJOL PICKUP', settings: ['street', 'transit'], times: ['day', 'golden'] },
+    { match: 'CAMPUS LIBRARY NUGAS', settings: ['library', 'seated'], times: ['day'] },
+    { match: 'MALL FITTING ROOM QUEUE', settings: ['market', 'mirror'], times: ['day'] },
+    { match: 'PADEL COURT BENCH', settings: ['gym', 'seated'], times: ['day', 'night'] },
+    { match: 'BUKBER RESTAURANT', settings: ['cafe', 'seated'], times: ['night'] },
+    { match: 'GRADUATION CAMPUS STEPS', settings: ['stair', 'seated'], times: ['day'] },
 ];
 
 const inferTimes = (text: string): TimeTag[] => {
@@ -1274,9 +1327,9 @@ const inferTimes = (text: string): TimeTag[] => {
 
 const inferFormality = (text: string): FormalityTag | null => {
     const t = text.toLowerCase();
-    if (/formal|elegant|luxury|old money|quiet luxury|kondangan|evening event|country club|upscale|high-end|corporate|scbd|consultant|lawyer/.test(t)) return 'formal';
+    if (/formal|elegant|luxury|old money|quiet luxury|kondangan|evening event|upscale|high-end|corporate|scbd|consultant|lawyer/.test(t)) return 'formal';
     if (/gym|pilates|runner|running|workout|athletic|sport|marathon|crossfit|hyrox|padel|futsal|sprinter|cyclist/.test(t)) return 'sporty';
-    if (/grunge|sleaze|punk|rave|club|tattoo|skater|underground|dive bar|gig|mosh|alt-fashion|indie sleaze/.test(t)) return 'edgy';
+    if (/grunge|sleaze|punk|rave|club|skater|underground|dive bar|gig|mosh|alt-fashion|indie sleaze/.test(t)) return 'edgy';
     return null;
 };
 
