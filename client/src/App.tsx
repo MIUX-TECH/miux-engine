@@ -10,7 +10,8 @@ import BottomNav from './components/layout/BottomNav';
 import StudioBackground from './components/layout/StudioBackground';
 import { UploadedImage, AnalysisResponse, GenerationOptions, ToastMessage, ToastType, HistoryItem, NarrationStyle } from './types';
 import { regenerateSingleConcept } from './services/geminiService';
-import { saveHistoryItem } from './services/historyService'; 
+import { saveHistoryItem } from './services/historyService';
+import { parseApiKeys, sanitizeErrorMessage } from '../../shared/apiKeys'; 
 
 // TYPE DEFINITION FOR NAVIGATION
 type NavPage = 'create' | 'library';
@@ -108,7 +109,12 @@ const App: React.FC = () => {
 
   const showToast = (message: string, type: ToastType = 'info') => {
     const id = Date.now().toString();
-    setToasts((prev) => [...prev, { id, type, message }]);
+    // Toasts get screenshotted/shared: never show key material in them.
+    const safeMessage = sanitizeErrorMessage(
+      message,
+      parseApiKeys(localStorage.getItem('miux_api_key'))
+    );
+    setToasts((prev) => [...prev, { id, type, message: safeMessage }]);
   };
 
   const removeToast = (id: string) => {

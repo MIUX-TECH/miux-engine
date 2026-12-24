@@ -1,4 +1,5 @@
 import { AnalysisResponse, GenerationOptions, UGCConcept, UploadedImage } from '../types';
+import { parseApiKeys, sanitizeErrorMessage } from '../../../shared/apiKeys';
 
 const API_BASE = '/api/ai';
 
@@ -30,7 +31,7 @@ export async function generateOutfitConcepts(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || 'Generation failed');
+    throw new Error(sanitizeErrorMessage(err.error || 'Generation failed', parseApiKeys(apiKey)));
   }
   return res.json();
 }
@@ -52,7 +53,7 @@ export async function regenerateSingleConcept(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || 'Regeneration failed');
+    throw new Error(sanitizeErrorMessage(err.error || 'Regeneration failed', parseApiKeys(apiKey)));
   }
   return res.json();
 }
@@ -72,7 +73,7 @@ export async function generateEditedImage(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || 'Image edit failed');
+    throw new Error(sanitizeErrorMessage(err.error || 'Image edit failed', parseApiKeys(apiKey)));
   }
   const data = await res.json();
   return data.image;
@@ -91,7 +92,7 @@ export async function generateSpeech(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || 'Speech generation failed');
+    throw new Error(sanitizeErrorMessage(err.error || 'Speech generation failed', parseApiKeys(apiKey)));
   }
   const data = await res.json();
   return data.audio;

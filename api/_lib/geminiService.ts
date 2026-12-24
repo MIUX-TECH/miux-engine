@@ -1,4 +1,7 @@
 import { GoogleGenAI, Type, Schema, GenerateContentResponse } from "@google/genai";
+import { parseApiKeys, sanitizeErrorMessage } from "../../shared/apiKeys.js";
+
+export { parseApiKeys, sanitizeErrorMessage };
 import { AnalysisResponse, GenerationOptions, UGCConcept, ProductData, UploadedImage } from "./types.js";
 import {
     pickWeightedRandom,
@@ -346,15 +349,6 @@ export const getAiSettings = (): AiSettings => {
     return { baseUrl, model, apiKey };
 };
 
-export const parseApiKeys = (input?: string): string[] => {
-    if (!input) return [];
-    const list = input
-        .split(/[\n,;]+/)
-        .map(k => k.trim().replace(/^Bearer\s+/i, ''))
-        .filter(k => k.length > 0);
-    return Array.from(new Set(list));
-};
-
 let globalKeyIndex = 0;
 let globalModelIndex = 0;
 
@@ -447,9 +441,6 @@ export const executeWithKeyPool = async <T>(
 
     for (let ki = 0; ki < prioritizedKeys.length; ki++) {
         const currentKey = prioritizedKeys[ki];
-        const maskedKey = currentKey.length > 12
-            ? `${currentKey.substring(0, 8)}...${currentKey.substring(currentKey.length - 4)}`
-            : currentKey;
 
         for (let mi = 0; mi < candidateModels.length; mi++) {
             const currentModel = candidateModels[mi];
@@ -468,8 +459,10 @@ export const executeWithKeyPool = async <T>(
                 return await operation(ai, currentModel, currentKey);
             } catch (err: any) {
                 const status = err.status || err.statusCode;
-                const msg = err.message || String(err);
-                const logTag = `[KeyPool ${ki + 1}/${prioritizedKeys.length} (${maskedKey}) | Model: ${currentModel}]`;
+                // Never let key material (whole or fragment) reach logs,
+                // API responses, or the client's error toast.
+                const msg = sanitizeErrorMessage(err.message || String(err), prioritizedKeys);
+                const logTag = `[KeyPool ${ki + 1}/${prioritizedKeys.length} | Model: ${currentModel}]`;
                 attemptedErrors.push(`${logTag} -> ${status || 'ERR'}: ${msg.substring(0, 150)}`);
                 console.warn(`${logTag} Error:`, status || '', msg.substring(0, 150));
 

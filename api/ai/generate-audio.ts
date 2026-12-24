@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { generateSpeech } from '../_lib/geminiService.js';
+import { parseApiKeys, sanitizeErrorMessage } from '../../shared/apiKeys.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -19,7 +20,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     res.json({ audio: audioDataUri });
   } catch (error: any) {
-    console.error('[API] generate-audio error:', error?.message || error);
-    res.status(500).json({ error: error?.message || 'Internal server error' });
+    console.error('[API] generate-audio error:', sanitizeErrorMessage(error?.message || error, parseApiKeys(req.body?.apiKey || process.env.API_KEY)));
+    res.status(500).json({ error: sanitizeErrorMessage(error?.message || 'Internal server error', parseApiKeys(req.body?.apiKey || process.env.API_KEY)) });
   }
 }

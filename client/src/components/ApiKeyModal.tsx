@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { parseApiKeys, normalizeApiKeys, maskApiKey } from '../../../shared/apiKeys';
 
 interface ApiKeyModalProps {
   isOpen: boolean;
@@ -9,16 +10,17 @@ interface ApiKeyModalProps {
 const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onSave, onClose }) => {
   const [inputKey, setInputKey] = useState('');
   const [error, setError] = useState('');
+  // Saved keys are shown masked by default; the eye toggle reveals the
+  // editable textarea. With nothing saved yet, start in edit mode.
+  const [showKeys, setShowKeys] = useState(false);
 
-  const parsedKeys = inputKey
-    .split(/[\n,;]+/)
-    .map(k => k.trim().replace(/^Bearer\s+/i, ''))
-    .filter(k => k.length > 0);
+  const parsedKeys = parseApiKeys(inputKey);
 
   useEffect(() => {
     if (isOpen) {
       const savedKey = localStorage.getItem('miux_api_key') || '';
       setInputKey(savedKey);
+      setShowKeys(parseApiKeys(savedKey).length === 0);
       setError('');
     }
   }, [isOpen]);
@@ -34,9 +36,10 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onSave, onClose }) =>
     // Set base URL empty (official Google AI Studio endpoint) and model auto-rotate
     localStorage.setItem('miux_base_url', '');
     localStorage.setItem('miux_model', 'auto');
-    localStorage.setItem('miux_api_key', inputKey.trim());
+    const normalizedKey = normalizeApiKeys(inputKey);
+    localStorage.setItem('miux_api_key', normalizedKey);
 
-    onSave(inputKey.trim(), '', 'auto');
+    onSave(normalizedKey, '', 'auto');
   };
 
   return (
@@ -99,30 +102,64 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onSave, onClose }) =>
               <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest font-mono">
                 API Key Google AI Studio
               </label>
-              {parsedKeys.length > 0 && (
-                <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
-                  parsedKeys.length > 1
-                    ? 'bg-red-950/50 border-red-500 text-red-400 shadow-[0_0_8px_rgba(220,38,38,0.3)]'
-                    : 'bg-zinc-800 border-zinc-700 text-zinc-400'
-                }`}>
-                  {parsedKeys.length > 1 ? `⚡ ${parsedKeys.length} Keys Pool (Rotasi Otomatis)` : '1 Key'}
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {parsedKeys.length > 0 && (
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                    parsedKeys.length > 1
+                      ? 'bg-red-950/50 border-red-500 text-red-400 shadow-[0_0_8px_rgba(220,38,38,0.3)]'
+                      : 'bg-zinc-800 border-zinc-700 text-zinc-400'
+                  }`}>
+                    {parsedKeys.length > 1 ? `⚡ ${parsedKeys.length} Keys Pool (Rotasi Otomatis)` : '1 Key'}
+                  </span>
+                )}
+                {parsedKeys.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowKeys((v) => !v)}
+                    className="text-[11px] font-mono px-2 py-0.5 rounded-full border border-zinc-700 bg-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-500 transition-colors"
+                    title={showKeys ? 'Sembunyikan API Key' : 'Lihat / edit API Key'}
+                    aria-label={showKeys ? 'Sembunyikan API Key' : 'Lihat / edit API Key'}
+                  >
+                    {showKeys ? '🙈 Sembunyikan' : '👁 Lihat / Edit'}
+                  </button>
+                )}
+              </div>
             </div>
 
-            <textarea
-              rows={parsedKeys.length > 1 ? 4 : 3}
-              value={inputKey}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-                setInputKey(e.target.value);
-                setError('');
-              }}
-              placeholder="Tempel API Key Google AI Studio Anda di sini... (contoh: AIzaSy...)"
-              className="w-full bg-black/70 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-red-600/80 transition-all font-mono text-xs leading-relaxed resize-none"
-            />
+            {showKeys || parsedKeys.length === 0 ? (
+              <textarea
+                rows={parsedKeys.length > 1 ? 4 : 3}
+                value={inputKey}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
+                  setInputKey(e.target.value);
+                  setError('');
+                }}
+                placeholder="Tempel API Key Google AI Studio Anda di sini... (contoh: AIzaSy...)"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                className="w-full bg-black/70 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-red-600/80 transition-all font-mono text-xs leading-relaxed resize-none"
+              />
+            ) : (
+              <div
+                className="w-full bg-black/70 border border-zinc-800 rounded-xl px-4 py-3 font-mono text-xs leading-relaxed text-zinc-300 select-none"
+                aria-label={`${parsedKeys.length} API Key tersimpan (disensor)`}
+              >
+                {parsedKeys.map((key, i) => (
+                  <div key={i} className="flex items-center gap-2 py-0.5">
+                    <span className="text-zinc-500">{i + 1}.</span>
+                    <span>{maskApiKey(key)}</span>
+                  </div>
+                ))}
+                <p className="text-[10px] text-zinc-500 mt-1.5 font-sans">
+                  Key tersimpan disensor. Klik "Lihat / Edit" untuk melihat atau mengubahnya.
+                </p>
+              </div>
+            )}
 
             <p className="text-[11px] text-zinc-400 mt-2 font-sans leading-normal">
-              💡 <span className="text-zinc-300 font-medium">Auto-Rotation:</span> Model AI (Gemini Flash, Pro, dll) otomatis dirotasi di latar belakang untuk performa maksimal dan anti-kuota limit. Dukung multi-key (pisahkan baris baru).
+              💡 <span className="text-zinc-300 font-medium">Auto-Rotation:</span> Model AI (Gemini Flash, Pro, dll) otomatis dirotasi di latar belakang untuk performa maksimal dan anti-kuota limit. Dukung multi-key (pisahkan dengan baris baru, koma, atau spasi).
             </p>
 
             {error && (
