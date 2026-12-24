@@ -309,6 +309,24 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
   };
 };
 
+
+// Client-supplied baseUrl is untrusted: only the official Google AI endpoint
+// is honored. Anything else is ignored so a request can never redirect the
+// server (and the API key it carries) to a foreign host. A base URL set by
+// the owner via the AI_BASE_URL environment variable remains trusted.
+const ALLOWED_CLIENT_BASE_HOSTS = new Set(['generativelanguage.googleapis.com']);
+export const sanitizeClientBaseUrl = (input?: string | null): string => {
+    if (!input || input.trim() === '') return '';
+    try {
+        const url = new URL(input.trim());
+        if (url.protocol !== 'https:') return '';
+        if (!ALLOWED_CLIENT_BASE_HOSTS.has(url.hostname)) return '';
+        return url.origin + url.pathname.replace(/\/+$/, '');
+    } catch {
+        return '';
+    }
+};
+
 export interface AiSettings {
     baseUrl: string;
     model: string;
@@ -382,9 +400,8 @@ export const executeWithKeyPool = async <T>(
         throw new Error("API Key tidak ditemukan. Silakan masukkan API Key Google AI Studio di Pengaturan.");
     }
 
-    const effectiveBaseUrl = (options?.baseUrl !== undefined && options.baseUrl !== null && options.baseUrl.trim() !== '')
-        ? options.baseUrl.trim()
-        : settings.baseUrl;
+    const clientBaseUrl = sanitizeClientBaseUrl(options?.baseUrl);
+    const effectiveBaseUrl = clientBaseUrl !== '' ? clientBaseUrl : settings.baseUrl;
 
     // Determine candidate models with automatic rotation & failover
     let candidateModels: string[] = [];
