@@ -198,10 +198,29 @@ const getVoicePersonaPrompt = (style: string): string => {
     }
 };
 
+// Guard pasca-generate: Gemini kadang menggabungkan dua aktivitas pool
+// dengan " or " (mis. "Holding bouquet ... or browsing vinyl ...").
+// Potong alternatif kedua hanya bila pola itu jelas dua aksi utuh:
+// segmen sebelum " or " panjang (>=4 kata), kata sebelum "or" bukan gerund
+// (itu alternatif verba sah, mis. "talking or looking aside"), dan segmen
+// sesudahnya diawali gerund. Frasa sah "collar or neckline" tidak tersentuh.
+export const sanitizeActionText = (raw: any): string => {
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (!text) return text;
+    const match = text.match(/^(.+?)\s+or\s+([A-Za-z]+ing\b.*)$/i);
+    if (!match) return text;
+    const before = match[1].trim();
+    const beforeWords = before.split(/\s+/);
+    const lastWord = beforeWords[beforeWords.length - 1].replace(/[^A-Za-z]/g, '');
+    if (beforeWords.length < 4) return text;
+    if (/ing$/i.test(lastWord)) return text;
+    return before.replace(/[\s,;]+$/, '');
+};
+
 const assembleImagePrompt = (logic: any, fallbackDesc?: string): string => {
     const l = logic || {};
     const subject = l.subject_desc || fallbackDesc || 'Authentic candid lifestyle photo';
-    const action = l.action_pose || 'Natural relaxed pose';
+    const action = sanitizeActionText(l.action_pose) || 'Natural relaxed pose';
     const product = l.product_placement || 'Worn or placed naturally';
     const lighting = l.lighting_atmosphere || 'Natural ambient lighting';
     const angle = l.camera_angle || 'Eye-level handheld snapshot';
@@ -217,7 +236,7 @@ Angle: ${angle}`.trim();
 export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string): string => {
     const l = logic || {};
     const subject = l.subject_desc || fallbackDesc || 'Authentic candid subject';
-    const movement = l.subject_movement || 'Natural walking cadence and subtle garment fabric sway';
+    const movement = sanitizeActionText(l.subject_movement) || 'Natural walking cadence and subtle garment fabric sway';
     const product = l.product_placement || 'Worn naturally with clear fabric drape and details';
     const scene = l.scene_atmosphere || 'Natural ambient lighting';
     const camera = l.camera_motion || 'Smooth eye-level handheld glide pacing alongside subject';
@@ -287,9 +306,29 @@ export const sanitizeHashtags = (raw: any, modelType?: string): string[] => {
         });
 };
 
+// Caption Gemini sering sudah berisi hashtag, lalu daftar hashtags ditambah
+// client di belakangnya sehingga muncul duplikat beda kapitalisasi
+// (#BlokM ... #blokm). Dedupe case-insensitive lintas keduanya di server:
+// kemunculan pertama (di caption) dipertahankan, duplikat di caption dan
+// di daftar hashtags dibuang.
+export const dedupeCaptionHashtags = (caption: any, hashtags: string[]): { viralCaption: string; hashtags: string[] } => {
+    const seen = new Set<string>();
+    let text = typeof caption === 'string' ? caption : '';
+    text = text.replace(/#([A-Za-z0-9_]+)/g, (whole, tag: string) => {
+        const key = tag.toLowerCase();
+        if (seen.has(key)) return '';
+        seen.add(key);
+        return whole;
+    });
+    text = text.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.!?…])/g, '$1').trim();
+    return { viralCaption: text, hashtags: hashtags.filter(t => !seen.has(t.toLowerCase())) };
+};
+
 export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string): UGCConcept => {
   if (!concept || !Array.isArray(concept.scenes)) {
-      return concept ? { ...concept, hashtags: sanitizeHashtags(concept.hashtags, modelType) } : { title: "", strategy: "", viralCaption: "", hashtags: [], scenes: [] };
+      if (!concept) return { title: "", strategy: "", viralCaption: "", hashtags: [], scenes: [] };
+      const cleaned = dedupeCaptionHashtags(concept.viralCaption, sanitizeHashtags(concept.hashtags, modelType));
+      return { ...concept, viralCaption: cleaned.viralCaption, hashtags: cleaned.hashtags };
   }
 
   const processedScenes = concept.scenes.map((scene: any) => {
@@ -328,9 +367,11 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     delete newScene.video_logic;
     return newScene;
   });
+  const cleaned = dedupeCaptionHashtags(concept.viralCaption, sanitizeHashtags(concept.hashtags, modelType));
   return {
       ...concept,
-      hashtags: sanitizeHashtags(concept.hashtags, modelType),
+      viralCaption: cleaned.viralCaption,
+      hashtags: cleaned.hashtags,
       scenes: processedScenes
   };
 };
