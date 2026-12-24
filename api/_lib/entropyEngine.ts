@@ -318,7 +318,6 @@ const RAW_HAND_LOCATIONS = [
     { name: "BEACH SAND", desc: "Textured sand, bright and sunny.", lighting: "Harsh midday sun (Deep dark shadows, lens flare)", vibe: "Summer", weight: 2 },
     { name: "LAUNDROMAT", desc: "Washing machine top spinning.", lighting: "Overcast daylight through storefront window (Soft, flat)", vibe: "Chore", weight: 2 },
     { name: "NEON ALLEYWAY", desc: "Wet asphalt road, gritty.", lighting: "Neon rim light (Pink/Cyan) with dark shadows", vibe: "Gritty", weight: 4 },
-    { name: "VINTAGE CAR INTERIOR", desc: "Leather steering wheel background.", lighting: "Chiaroscuro (High contrast, deep shadows, single soft light)", vibe: "Wealth", weight: 2 },
     { name: "CLUB TABLE", desc: "Sticky table, dim crowded background.", lighting: "Club laser lights with motion-blurred flash", vibe: "Nightlife", weight: 2 },
     { name: "SUBWAY SEAT", desc: "Plastic seat pattern, hand strap.", lighting: "Flickering train fluorescent light (Cool and clinical)", vibe: "Commute", weight: 4 },
     { name: "LAPTOP KEYBOARD", desc: "Dusty keys, trackpad, dark room.", lighting: "Harsh blue screen glow (Underexposed background)", vibe: "Late Night", weight: 6 },
@@ -368,7 +367,7 @@ const RAW_HAND_IMPERFECTION = [
     "Grainy ISO noise", "Lens flare from flash",
     "Smudge on camera lens", "Crooked horizon line",
     "Cluttered background objects", "Messy cables in background",
-    "Unmade bed in background", "Trash bin visible in corner",
+    "Unmade bed in background",
     "Dirty fingernails (Slight)", "Chipped table paint",
     "Water droplets on lens", "Reflection of photographer in bottle",
     "Shadow of phone visible", "Uneven lighting",
@@ -424,7 +423,6 @@ const RAW_CAMERA_ANGLES = [
     "Eye-level handheld snapshot (Direct, intimate, conversational eye-contact)",
     "Chest-level candid POV (Natural everyday distance, authentic social media feel)",
     "Slight low angle upward tilt (Empowering silhouette, elongating outfit lines)",
-    "Over-the-shoulder POV perspective (Looking at garment details and texture)",
     "Dutch angle (Subtle 10-degree tilted frame, dynamic spontaneous snapshot)",
     "Waist-level lookbook framing (Cropped at chin, emphasizing garment drape and fit)",
     "Close-up macro framing (Focus on fabric weave, texture, and hardware details)",
@@ -440,7 +438,6 @@ const RAW_CAMERA_ANGLES = [
     "Low-angle knee-height upward shot (Ground-hugging angle creating an imposing fashion silhouette)",
     "Three-quarter full-length lookbook angle (Clean vertical framing capturing footwear up to head in balance)",
     "Intimate bust-level three-quarter crop (Intimate framing from chest to chin emphasizing fabric and face)",
-    "Over-the-shoulder glance angle (Camera behind model's shoulder capturing back fabric and side profile)",
     "Dutch angle 15-degree spontaneous grab (Edgy fanzine snapshot framing, dynamic kinetic energy)",
     "Candid doorway / pillar frame peek (Natural architectural foreground framing subject casually)",
     "High-angle staircase bird's eye look-down (Camera looking down from stairs or balcony at subject below)",
@@ -457,7 +454,6 @@ const RAW_CAMERA_ANGLES_FACELESS = [
     "Slight low angle upward tilt (Empowering silhouette, elongating outfit lines, chin cropped)",
     "Close-up macro framing (Focus on fabric weave, texture, and hardware details)",
     "Hip-level low-angle snap (Street style candid, catching ground texture and walking motion)",
-    "Over-the-shoulder POV perspective (Looking at garment details and texture)",
     "Three-quarter dynamic candid angle (Torso caught mid-turn, natural fit perspective, no face)",
     "Dutch angle waist framing (Subtle 10-degree tilted frame, dynamic spontaneous outfit snapshot)",
     "Direct front-on torso snapshot (Amateur point-and-shoot camera framing focused on garment fit)",
@@ -515,7 +511,7 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Voluminous 90s blowout with dynamic side sweep. Vibe: Vintage thrift haul, tortoise sunglasses, confident candid strut.",
         "Hair: Bubble braided pigtails with elastic bands. Vibe: Y2K street style, disposable camera flash."
     ]),
-    'OPPA_KOREA': toWeighted([
+    'KOREAN_SOFTBOY': toWeighted([
         "Hair: Long Wolf Cut (Mullet) covering neck. Vibe: Edgy Rocker, eyebrow slit, piercings.",
         "Hair: Two-block cut with messy bangs (Comma hair). Vibe: Soft Boyfriend, thick frame glasses, relaxed coffee shop.",
         "Hair: Slightly wet look, brushed back. Vibe: Late night, flash photography, candid side profile.",
@@ -589,7 +585,7 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Hair: Short messy textured styling. Vibe: Skate plaza bench, loose vintage washed denim, canvas tote beside feet.",
         "Hair: Sleek low chignon bun with silver hairpin. Vibe: Cultural heritage district stroll, retro film camera around neck."
     ]),
-    'CHINDO_ELEGANT': toWeighted([
+    'ELEGANT_POLISHED': toWeighted([
         "Hair: Silky smooth center-parted blowout. Vibe: Old Money luxury, Senopati cafe, clean gold jewelry, subtle natural glow.",
         "Hair: Polished neat low bun with claw clip. Vibe: High-end PIK aesthetic, matcha latte on marble table, pearl earrings.",
         "Hair: Gentle salon blowout with curtain bangs. Vibe: Upscale hotel lobby, understated designer handbag, candid glancing away.",
@@ -766,24 +762,16 @@ const RAW_HUMAN_LOCATIONS = [
     { name: "FITTING ROOM", desc: "Curtain bg. Clothes pile.", lighting: "Unflattering overhead spotlight (Strong top-down shadows)", vibe: "Try-on", weight: 6 },
     { name: "LIBRARY STACKS", desc: "Rows of books, dust motes. Quiet.", lighting: "Soft diffused window light through dust (Warm, muted)", vibe: "Study", weight: 2 },
     { name: "LAUNDROMAT", desc: "Washing machine spinning blur. Tiled floor.", lighting: "Overcast daylight through storefront window (Soft, flat)", vibe: "Chore", weight: 2 },
-    { name: "COUNTRY CLUB LOUNGE", desc: "Leather armchairs. Old money.", lighting: "Warm tungsten (Cozy, dim, yellow-orange glow from a vintage lamp)", vibe: "Luxury", weight: 4 },
-    { name: "VINTAGE CAR INTERIOR", desc: "Wood paneling, leather steering wheel. Cinematic.", lighting: "Chiaroscuro (High contrast, deep shadows, single soft light)", vibe: "Wealth", weight: 2 },
     { name: "NEON ALLEYWAY", desc: "Puddles reflecting pink/cyan neon. Cyberpunk.", lighting: "Neon rim light (Pink/Cyan) with dark shadows", vibe: "Gritty", weight: 4 },
-    { name: "SERVER ROOM", desc: "Blinking server lights, dark corridor. Tech.", lighting: "Blinking LED indicators (Red/Blue/Green dots of light in pitch black)", vibe: "Cyber", weight: 2 },
-    { name: "DINGY MOTEL ROOM", desc: "Floral bedspread, CRT TV.", lighting: "Dim warm lamp with harsh camera flash", vibe: "Cinematic", weight: 3 },
-    { name: "HOSPITAL WAITING ROOM", desc: "Blue plastic chairs, sterile environment.", lighting: "Flickering cool white LED (Bleak, flat)", vibe: "Somber", weight: 1 },
     { name: "FAST FOOD BOOTH", desc: "Plastic table, half-eaten burger, neon signs.", lighting: "Harsh mixed lighting (Window daylight + neon glow)", vibe: "Late Night", weight: 4 },
     { name: "MUDDY FESTIVAL GROUND", desc: "Tents in background, muddy boots visible.", lighting: "Overcast grey sky, flat lighting", vibe: "Grunge", weight: 2 },
     { name: "CLUB BATHROOM", desc: "Graffiti on mirror, low light.", lighting: "Harsh neon pink/blue overhead, dirty mirror flash", vibe: "Night Out", weight: 5 },
-    { name: "AQUARIUM TUNNEL", desc: "Sharks swimming overhead, dark.", lighting: "Deep blue bioluminescent glow from tanks", vibe: "Surreal", weight: 2 },
     { name: "FLIGHT CABIN", desc: "Small oval window, sleeping passengers.", lighting: "Dim cabin lights with harsh reading light beam", vibe: "Travel", weight: 4 },
     { name: "BACKSEAT OF A RIDESHARE", desc: "Street lights moving past the window, blurry.", lighting: "Passing amber streetlights (Moving shadows)", vibe: "Late Night Transit", weight: 5 },
     { name: "NIGHT MARKET STALL", desc: "Smoke from grill, crowded background.", lighting: "Harsh bare incandescent bulb (Warm, high contrast)", vibe: "Street", weight: 4 },
-    { name: "ATM VESTIBULE", desc: "Glass doors, tiled floor, empty.", lighting: "Clinical fluorescent white (Cold, isolating)", vibe: "Liminal", weight: 3 },
     { name: "AIRPORT LUGGAGE CAROUSEL", desc: "Bags moving, weary travelers.", lighting: "High ceiling industrial lights (Flat, slightly green)", vibe: "Exhaustion", weight: 3 },
     { name: "THRIFT STORE RACK", desc: "Cluttered hangers, vintage clothes.", lighting: "Mismatched fluorescent tubes (Warm and cool mixed)", vibe: "Indie", weight: 4 },
     { name: "PHOTOBOOTH INTERIOR", desc: "Red curtain background, tight space.", lighting: "Direct frontal flash (Flat, highly flattering, blown out)", vibe: "Candid", weight: 5 },
-    { name: "SMOKING AREA ALLEY", desc: "Cigarette butts on ground, brick wall.", lighting: "Dim wall sconce (Shadowy, moody)", vibe: "Break Time", weight: 3 },
     { name: "GAS STATION PUMP", desc: "Car in background, pump handle.", lighting: "Overhead canopy LED (Bright, sterile, dark background)", vibe: "Roadtrip", weight: 4 },
     { name: "MALL FOOD COURT", desc: "Plastic trays, out of focus crowds.", lighting: "Diffused skylight mixed with neon store signs", vibe: "Casual", weight: 3 },
     { name: "MRT SUBWAY PLATFORM (MODERN)", desc: "Sleek sliding platform glass doors, yellow tactile paving, modern transit signage.", lighting: "Cool overhead recessed LED strips with crisp metallic reflections", vibe: "Modern Commute", weight: 6 },
@@ -825,27 +813,41 @@ const RAW_HUMAN_LOCATIONS = [
     { name: "PASAR SENEN THRIFT MEZZANINE", desc: "Overhead dense racks of vintage apparel, worn linoleum floor, industrial fans.", lighting: "Flickering warm fluorescent tube mixed with gritty shadow tones", vibe: "Thrift Hunter", weight: 8 },
     { name: "BLOK M UNDERGROUND PASSAGEWAY", desc: "Tiled pedestrian underpass, retro yellow directional signs, echoing footfalls.", lighting: "Low fluorescent ceiling strips casting long dynamic shadows", vibe: "Urban Underground", weight: 8 },
     { name: "HONG KONG STYLE NEON DINER (WARKOP VINTAGE)", desc: "Green and white mosaic tile counter, vintage condensed milk cans, steaming kettle.", lighting: "Amber neon sign reflection mixed with warm tungsten bulb", vibe: "Retro Cinematic", weight: 8 },
-    { name: "ROOFTOP RUKO WATER TANK AT DUSK", desc: "Corrugated water tank, tangled aerial wires, dusk skyline with purple-gold gradient.", lighting: "Warm golden hour backlight with stark silhouette and soft flash fill", vibe: "Candid Melancholy", weight: 6 },
     { name: "RETRO PHOTOBOX BOOTH (VINTAGE STICKER CAM)", desc: "Small enclosed booth, reflective silver curtain, coin slot glow.", lighting: "Direct frontal high-key flash (Blown out, ultra-flattering amateur point-and-shoot)", vibe: "Y2K Photobox", weight: 8 },
     { name: "SHIMOKITAZAWA STYLE CASSETTE LISTENING BAR", desc: "Dark mahogany counter, vintage tube amplifier glowing orange, headphones on hook.", lighting: "Warm dim amber spotlight on counter, deep moody room shadows", vibe: "Lo-Fi Audio", weight: 6 },
     { name: "CONCRETE SKATEPARK BOWL AT MIDNIGHT", desc: "Curved concrete bowl, street graffiti, skateboard resting on edge.", lighting: "Harsh mobile floodlight with deep high-contrast shadows", vibe: "Raw Street", weight: 6 },
-    { name: "SUBURBAN ALFAMART PARKING BENCH AT 2 AM", desc: "Bright red-and-blue neon convenience store glass, plastic chairs, iced tea cup.", lighting: "Intense cool white storefront fluorescent spilling onto pavement", vibe: "Late Night Hangout", weight: 8 },
+    { name: "MINIMARKET PARKING BENCH AT 2 AM", desc: "Bright convenience store glass, plastic chairs, iced tea cup.", lighting: "Intense cool white storefront fluorescent spilling onto pavement", vibe: "Late Night Hangout", weight: 8 },
     { name: "VINTAGE ARCADE GAME ROOM", desc: "Blinking neon joysticks, 90s dance arcade machine, CRT scanlines.", lighting: "Multi-colored flashing neon reflections (Magenta/Cyan) with dark ambient", vibe: "Cyber Arcade", weight: 6 },
     { name: "OLD APARTMENT STAIRWELL WITH BREEZEBLOCKS", desc: "Patterned concrete roster breeze blocks, peeling paint, afternoon shadows.", lighting: "Geometric patterns of hard tropical afternoon sunlight across walls", vibe: "Raw Nostalgia", weight: 6 },
     { name: "BANDUNG INDIE GIG BASEMENT VENUE", desc: "Brick walls covered in band stickers, damp concrete floor, guitar case resting.", lighting: "Deep crimson stage par-can light with harsh smartphone flash burst", vibe: "Indie Gig", weight: 6 },
     { name: "VINTAGE MOTOR SCOOTER ALLEY", desc: "Vintage Vespa parked against exposed red brick wall, potted tropical ferns.", lighting: "Late afternoon golden sunlight slicing through alley gap", vibe: "Retro Commute", weight: 6 },
-    { name: "KOTA TUA ROOFTOP ABANDONED BALCONY", desc: "Colonial balustrade, weathered mossy concrete, panoramic view of old town roofs.", lighting: "Soft overcast grey daylight with moody low-contrast tones", vibe: "Vintage Editorial", weight: 4 },
-    { name: "VINYL PRESSING & CUTTING ROOM", desc: "Industrial lacquer disc lathe machine, turntable platter, stacks of black vinyl.", lighting: "Warm industrial task lamp directly focused on hands and machinery", vibe: "Analog Maker", weight: 6 },
-    { name: "MIDNIGHT HIGHWAY OVERPASS FLYOVER", desc: "Chain-link safety fence, highway traffic light streaks below, city breeze.", lighting: "Streaking tungsten and halogen sodium lights from below with flash fill", vibe: "Midnight Drift", weight: 6 },
     { name: "ANTIQUE FURNITURE WAREHOUSE AISLE", desc: "Towering teak wardrobes, vintage brass clocks, dust particles catching light.", lighting: "Soft shafts of dusty sunlight through corrugated translucent roof panels", vibe: "Lost in Time", weight: 4 },
     { name: "RETRO BOWLING ALLEY LANE", desc: "Polished maple bowling lane reflections, neon score screens, vintage plastic seats.", lighting: "Overhead retro tube lighting with vibrant neon lane reflections", vibe: "Vintage Play", weight: 6 },
     { name: "NIGHT ROADSIDE PECEL LELE TENT", desc: "Hand-painted fabric banner with animal illustrations, folding timber tables, kerosene stove.", lighting: "Warm hanging incandescent bulb casting dramatic amber glow", vibe: "Authentic Local Night", weight: 8 },
     { name: "BUSWAY FEEDER SHELTER IN DRIZZLE", desc: "Perforated metal bench, rain streaks on Plexiglas shelter, wet asphalt reflections.", lighting: "Amber streetlamps refracting through raindrops on transparent screen", vibe: "Moody Transit", weight: 6 },
     { name: "OLD CINEMA FOYER (BIOSKOP RAKYAT)", desc: "Vintage movie poster lightboxes, worn terrazzo floor, brass ticket railing.", lighting: "Warm backlit marquee display mixed with dim vintage tungsten sconces", vibe: "Nostalgic Cinema", weight: 4 },
     { name: "RESIDENTIAL ROOFTOP DRYING RACK TERRACE", desc: "Clotheslines, painted concrete floor, distant neighborhood minarets and roofs.", lighting: "Early morning pale golden sun casting long soft shadows", vibe: "Intimate Home", weight: 8 },
-    { name: "UNDERGROUND TATTOO STUDIO WAITING BENCH", desc: "Flash sheet artwork framed on dark wood paneling, leather couch, sketchbook open.", lighting: "Warm vintage desk lamp with moody ambient shadows", vibe: "Alt Subculture", weight: 6 },
     { name: "24-HOUR COIN LAUNDROMAT AT MIDNIGHT", desc: "Row of illuminated drum doors, pastel plastic laundry baskets, tiled floor.", lighting: "Clean bright fluorescent interior contrasting with pitch-black night outside", vibe: "Midnight Realism", weight: 8 },
-    { name: "DUSK PIER BY HARBOR CANAL", desc: "Wooden mooring posts, calm brackish water reflecting dusk sky, distant cargo crane.", lighting: "Cool blue hour daylight fading into warm horizon twilight", vibe: "Coastal Raw", weight: 4 }
+    { name: "DUSK PIER BY HARBOR CANAL", desc: "Wooden mooring posts, calm brackish water reflecting dusk sky, distant cargo crane.", lighting: "Cool blue hour daylight fading into warm horizon twilight", vibe: "Coastal Raw", weight: 4 },
+    { name: "KOS BOARDING ROOM MIRROR (DAY)", desc: "Small boarding room, messy desk, polaroid wall, laundry chair, mirror selfie before going out.", lighting: "Window daylight mixed with warm desk lamp", vibe: "Kos GRWM", weight: 8 },
+    { name: "CAMPUS STAIRWELL BETWEEN CLASSES", desc: "Concrete campus stairs, tote bag, iced tea, students blurred behind.", lighting: "Bright daylight through open stairwell", vibe: "Campus Daily", weight: 7 },
+    { name: "KRL PLATFORM RUSH HOUR EDGE", desc: "Commuter platform edge, train arriving blur, tote held in front.", lighting: "Morning daylight mixed with station LEDs", vibe: "Commuter Rush", weight: 7 },
+    { name: "MINIMARKET AISLE LATE NIGHT", desc: "Bright shelves, holding iced coffee, empty aisle.", lighting: "Cool white fluorescent overhead", vibe: "Late Night Snack Run", weight: 8 },
+    { name: "WARUNG KOPI PLASTIC STOOL NIGHT", desc: "Small coffee stall, plastic stool, motorbike nearby.", lighting: "Warm bare bulb with steam haze", vibe: "Warung Night", weight: 8 },
+    { name: "CONCERT VENUE GATE AT DUSK", desc: "Queue barriers, wristband, sling bag, friends blurred.", lighting: "Dusk sky glow mixed with venue floodlight", vibe: "Concert Queue", weight: 6 },
+    { name: "POST-CONCERT MINIMARKET CURB", desc: "Sitting on curb after the show, wristband, tired happy, drink beside.", lighting: "Minimarket fluorescent spill onto pavement at night", vibe: "After Gig", weight: 6 },
+    { name: "RAINY MINIMARKET AWNING", desc: "Waiting under awning, wet pavement reflections, folded umbrella.", lighting: "Fluorescent spill on wet pavement at night", vibe: "Rainy Night", weight: 7 },
+    { name: "CFD SUNDAY MORNING BOULEVARD", desc: "Wide closed road, joggers passing, coffee after sport.", lighting: "Soft morning sunlight, long shadows", vibe: "Sunday Sport", weight: 6 },
+    { name: "TRADITIONAL MARKET MORNING AISLE", desc: "Colorful stalls, plastic bags, crowded aisle.", lighting: "Harsh morning light shafts through tarp gaps", vibe: "Market Morning", weight: 6 },
+    { name: "ANGKRINGAN NIGHT BENCH", desc: "Tarp stall, low bench, tea glasses, motorbikes parked.", lighting: "Warm hanging bulb, high contrast", vibe: "Angkringan Night", weight: 7 },
+    { name: "WARTEG LUNCH COUNTER", desc: "Glass display of dishes, plastic stool, midday crowd blurred.", lighting: "Bright midday daylight from open front", vibe: "Lunch Break", weight: 6 },
+    { name: "OJOL PICKUP POINT CURBSIDE", desc: "Waiting for online ojek, helmet in hand, phone in other hand.", lighting: "Late afternoon daylight, street shadows", vibe: "Pickup Wait", weight: 7 },
+    { name: "CAMPUS LIBRARY NUGAS TABLE", desc: "Laptop, tote, earbuds, books stacked, quiet table.", lighting: "Window daylight, soft and even", vibe: "Study Session", weight: 6 },
+    { name: "MALL FITTING ROOM QUEUE", desc: "Holding hangers, queue number in hand, retail racks behind.", lighting: "Bright retail overhead light", vibe: "Fitting Queue", weight: 6 },
+    { name: "PADEL COURT BENCH AFTER SESSION", desc: "Racket by bench, water bottle, messy ponytail, court glass behind.", lighting: "Crisp overhead court LEDs", vibe: "After Padel", weight: 6 },
+    { name: "BUKBER RESTAURANT TABLE RAMADAN", desc: "Iftar table, dates and iced tea, friends cropped at frame edge.", lighting: "Warm restaurant light at night", vibe: "Bukber", weight: 5 },
+    { name: "GRADUATION CAMPUS STEPS", desc: "Bouquet in hand, sitting on steps after ceremony, friends cropped.", lighting: "Bright daylight, soft shadows", vibe: "Graduation Day", weight: 5 }
+
 ];
 export const POOL_HUMAN_LOCATION: WeightedLocation[] = RAW_HUMAN_LOCATIONS;
 
@@ -854,7 +856,6 @@ export const RAW_HUMAN_ACTIVITY_WEARABLE = [
     // --- FIT & DRAPE REALISM ---
     "Hooking thumb casually into belt loop or pocket while shifting stance",
     "Adjusting garment collar or neckline while looking down casually",
-    "Adjusting front zipper or button closure halfway with relaxed finger motion",
     "Inspecting sleeve cuff texture absentmindedly while waiting",
     "Checking outfit reflection in a dark storefront glass window",
     "Smoothing hemline of the garment while walking mid-stride",
@@ -864,7 +865,6 @@ export const RAW_HUMAN_ACTIVITY_WEARABLE = [
     "Light casual walk forward towards camera showing natural fabric sway",
     "Brushing a speck of lint off sleeve or pants with natural movement",
     "Adjusting shoulder strap of canvas tote bag without hiding outfit chest",
-    "Casually buttoning or unbuttoning front closure while mid-conversation",
     "Reaching into pocket casually to retrieve phone",
     "Crossing arms loosely across chest showing sleeve fit and drape",
     "Gently pulling sleeve down over knuckles in relaxed pose",
@@ -874,7 +874,6 @@ export const RAW_HUMAN_ACTIVITY_WEARABLE = [
     "Gently tugging down the hemline of the garment to straighten the fabric drape while standing straight",
     "Resting both thumbs casually inside front trouser or skirt pockets with fingers pointing down",
     "Adjusting the shoulder seam placement with two fingers to showcase the relaxed drop-shoulder cut",
-    "Casually unbuttoning or fastening a top button or closure with relaxed finger motion",
     "Smoothing the side seams of the garment flat against the hips with open palms",
     "Slightly bunching up one sleeve at the forearm to create natural fabric folds",
     // --- TACTILE FABRIC INTERACTION ---
@@ -899,7 +898,17 @@ export const RAW_HUMAN_ACTIVITY_WEARABLE = [
     "Holding a shoulder strap or tote handle lightly with one hand, keeping the outfit chest unobstructed",
     "Gently pressing one hand against the lower stomach area while checking overall outfit proportion",
     "Rolling shoulders back lightly in a relaxed stretch, settling the fabric cleanly across the back",
-    "Loosely holding both sides of the garment hem while smiling down at the fit"
+    "Loosely holding both sides of the garment hem while smiling down at the fit",
+    "Holding iced coffee with both hands while waiting for ojol pickup",
+    "Holding concert wristband up near face with excited grin",
+    "Carrying delivery parcel under one arm, mirror selfie with other hand",
+    "Holding outfit on hanger next to body in fitting room mirror",
+    "Balancing plastic bag of snacks and phone in one hand",
+    "Sitting on curb hugging knees, drink beside, post-concert tired smile",
+    "Adjusting sports hijab edge after workout, water bottle in hand",
+    "Holding bouquet and phone after graduation ceremony",
+    "Pulling tote bag strap up shoulder while walking through market aisle",
+    "Showing outfit front-tuck styling adjustment with thumbs at waistband"
 ];
 
 export const RAW_HUMAN_ACTIVITY_UNIVERSAL = [
@@ -927,17 +936,20 @@ export const RAW_HUMAN_ACTIVITY_UNIVERSAL = [
     "Adjusting vintage wireframe glasses on nose bridge with index finger while looking down",
     "Looking over shoulder spontaneously while crossing street under traffic lights",
     "Holding retro film camera up casually as if taking photo back at viewer",
-    "Tucking wired earphone cord into shirt neckline with casual thumb gesture",
     "Tying up messy hair into a spontaneous bun while holding drink between knees",
     "Leaning back casually against concrete wall with one sole propped up behind",
-    "Checking phone screen while blowing a small bubblegum bubble",
     "Resting elbow on cafe railing and chin on hand with relaxed gaze",
     "Flipping jacket collar up playfully against evening breeze",
     "Peering casually into vintage store display window with hands in pockets",
     "Shifting body weight from one leg to another in relaxed waiting posture",
-    "Holding an analog cassette tape or CD jewel case in fingers while talking",
     "Reaching up casually to adjust baseball cap or beanie brim",
-    "Laughing spontaneously and covering chest with open hand"
+    "Laughing spontaneously and covering chest with open hand",
+    "Tapping transport card at KRL gate while tote bag rests in front",
+    "Fanning self with folded concert ticket while queueing",
+    "Shaking rain droplets off folded umbrella under awning",
+    "Wiping fogged glasses after stepping out of cold minimarket",
+    "Stirring iced tea at warung table while looking aside",
+    "Checking phone map while standing at campus gate"
 ];
 
 // PLAN A: Reordered so wearable fashion & high-converting lifestyle UGC gestures receive Weight 8
@@ -951,7 +963,6 @@ const RAW_HUMAN_ACTIVITY = [
     "Digging through canvas tote bag for keys",
     "Tying hair into a loose messy bun with scrunchie",
     "Applying hand cream slowly into fingers",
-    "Holding a crystal glass of sparkling water on table",
     "Fanning self gently with folded cafe menu",
     "Adjusting car rearview mirror before driving",
     "Tapping transport card at subway turnstile",
@@ -978,14 +989,14 @@ const RAW_HUMAN_IMPERFECTION = [
     "Red-eye effect from flash", "Motion blur on hand moving",
     "Hair stuck to lip gloss", "Mascara smudge under eye",
     "Acne patch visible on chin", "Oily T-zone reflection",
-    "Double chin angle (slight)", "Flyaway hairs static",
-    "Bra strap showing accidentally", "Lint on black clothes",
-    "Wrinkled shirt", "Food stain on corner of mouth",
+    "Flyaway hairs static",
+    "Lint on black clothes",
+    "Wrinkled shirt",
     "Chapped lips texture", "Foundation separating on nose",
     "Uneven eyeliner", "Band-aid on finger",
-    "Bruise on knee/arm", "Tan line visible",
+    "Tan line visible",
     "Sweat stains on collar", "Messy room background visible",
-    "Unmade bed in background", "Trash bin in corner of frame",
+    "Unmade bed in background",
     "Photographer's shadow visible", "Flash glare on glasses",
     "Awkward hand posture", "Eyes half closed (blinking)",
     "Mouth slightly open (breathing)", "Bad posture (slouching)",
@@ -1024,7 +1035,19 @@ const RAW_HUMAN_IMPERFECTION = [
     "Natural skin freckles and faint birthmark visible in high resolution",
     "Reflection of smartphone silhouette faintly visible in eye pupils",
     "Subtle moisture sheen on temples from warm tropical evening",
-    "Dynamic motion blur on swinging keychain or bag strap"
+    "Dynamic motion blur on swinging keychain or bag strap",
+    "Humid flyaway hairs sticking to forehead",
+    "Slight sweat sheen on upper lip from tropical heat",
+    "Lip tint faded in center after drinking",
+    "Rain droplets on sleeve and bag strap",
+    "Wrinkled hem from sitting on plastic stool",
+    "Phone flash hotspot on forehead, background falling dark",
+    "Friend's shoulder cropped at frame edge",
+    "Slightly fogged glasses from temperature change",
+    "Makeup slightly melted after long day out",
+    "Hair flat on one side from helmet",
+    "Dust on sneakers from market floor",
+    "Candid mid-blink laugh, eyes nearly closed"
 ];
 export const POOL_HUMAN_IMPERFECTION = toWeighted(RAW_HUMAN_IMPERFECTION);
 
@@ -1033,8 +1056,8 @@ export const POOL_HUMAN_IMPERFECTION = toWeighted(RAW_HUMAN_IMPERFECTION);
 // - Hijab: imperfection rambut/bra tidak masuk akal.
 // - Imperfection latar ruangan hanya boleh di lokasi yang memang punya
 //   ruangan/kasur/meja/cermin itu.
-const FACE_IMPERFECTION_RE = /red-eye|mascara|acne patch|oily t-zone|double chin|food stain|chapped lips|foundation separating|uneven eyeliner|eyes half|mouth slightly|flash glare on glasses|overexposed forehead|cut off top of head|focus missed|pupils|eyelash on cheek|freckles on nose|blush on cheeks|sheen on cheekbones|laughter lines|birthmark|moisture sheen on temples|lip gloss/i;
-const HAIR_IMPERFECTION_RE = /flyaway|hair stuck|bra strap|baby hairs/i;
+const FACE_IMPERFECTION_RE = /red-eye|mascara|acne patch|oily t-zone|chapped lips|foundation separating|uneven eyeliner|eyes half|mouth slightly|flash glare on glasses|overexposed forehead|cut off top of head|focus missed|pupils|eyelash on cheek|freckles on nose|blush on cheeks|sheen on cheekbones|laughter lines|birthmark|moisture sheen on temples|lip gloss/i;
+const HAIR_IMPERFECTION_RE = /flyaway|hair stuck|baby hairs/i;
 const ROOM_BACKGROUND_RULES: { entry: RegExp; location: RegExp }[] = [
     { entry: /unmade bed|messy room/i, location: /bedroom|motel|hotel|capsule/i },
     { entry: /cluttered desk/i, location: /office|cubicle|warnet|bedroom/i },
@@ -1103,7 +1126,6 @@ const RAW_CAMERA_CINEMATIC = [
     "Precise rack focus from background street environment to outfit details",
     "Gentle horizontal dolly pan tracking subject's stride",
     "Low angle upward tilt tracking confident walking stride and silhouette",
-    "Over-the-shoulder perspective with gentle gimbal stabilization",
     "Smooth slow pull-back revealing surrounding environment while subject walks",
     "Elevated three-quarter cinematic glide maintaining consistent subject angle",
     "Cinematic slow-motion 60fps tracking pan capturing natural hair and fabric sway",
@@ -1188,10 +1210,10 @@ export const mapModelToStyleKey = (modelSelection: string): string => {
     if (s.includes('muslimah') || s.includes('syari') || s.includes('hijab')) return 'HIJAB_MUSLIMAH';
 
     // Korean / Oppa
-    if (s.includes('korean') || s.includes('oppa')) return 'OPPA_KOREA';
+    if (s.includes('korean') || s.includes('oppa')) return 'KOREAN_SOFTBOY';
 
     // Chindo Luxury / Elegant
-    if (s.includes('chindo')) return 'CHINDO_ELEGANT';
+    if (s.includes('chindo')) return 'ELEGANT_POLISHED';
 
     // Specific Viral Aesthetics
     if (s.includes('clean girl')) return 'CLEAN_GIRL';
@@ -1225,28 +1247,28 @@ export interface EntryTags {
 }
 
 const SETTING_RULES: { family: string; re: RegExp }[] = [
-    { family: 'bedroom', re: /\bbed(room|head)?\b|rotting in bed|unmade bed|messy room|vanity|bedside/i },
+    { family: 'bedroom', re: /\bbed(room|head)?\b|rotting in bed|unmade bed|messy room|vanity|bedside|boarding room|\bkos\b/i },
     { family: 'bathroom', re: /bathroom|shower|toilet|foggy mirror|skincare routine|club bathroom/i },
     { family: 'library', re: /library|study session|piles of books|reading amphitheater|exam season/i },
     { family: 'kitchen', re: /kitchen|cooking/i },
     { family: 'gym', re: /\bgym\b|pilates|workout|runner|running|marathon|hyrox|crossfit|calisthenics|padel|tennis court|futsal|stadium|climbing|bouldering|cyclist|fitness|athletic|sport hijab|post-workout|training ground|track & field|sprinter/i },
     { family: 'office', re: /office cubicle|office floor|co-?working|glass skyscraper|high-rise office|scbd pedestrian|office look/i }, // persona kantor (consultant/lawyer/dll) bukan kebutuhan setting: orang kantoran di kafe/jalan itu wajar, diatur lewat formalitas
-    { family: 'cafe', re: /cafe|coffee|brunch|matcha|bakery|roastery|izakaya|diner|warkop|kaki lima|food stall|food court|pecel|kuliner|fast food|restaurant|coffee shop|espresso|americano|latte/i },
+    { family: 'cafe', re: /cafe|coffee|brunch|matcha|bakery|roastery|izakaya|diner|warkop|kaki lima|food stall|food court|pecel|kuliner|warung|angkringan|warteg|bukber|fast food|restaurant|coffee shop|espresso|americano|latte/i },
     { family: 'club', re: /\bclub\b|neon|rave|\bgig\b|concert|festival|karaoke|arcade|bowling|dive bar|afterparty|live music|basement (stage|venue)|party|nightclub/i },
-    { family: 'transit', re: /\bmrt\b|train|subway|\bbus\b|station|platform|commuter|transit|escalator|airport|flight cabin|car interior|rideshare|backseat|taxi|turnstile|handrail|busway/i },
-    { family: 'market', re: /market|thrift|pasar|supermarket|convenience store|alfamart|boutique|\bmall\b|storefront|display window|warehouse|record (fair|shop|store)|cassette (shop|listening)|vinyl (digger|cafe|listening|pressing)|antique|shop stall|kiosk|mezzanine|aisle/i },
+    { family: 'transit', re: /\bmrt\b|train|subway|\bbus\b|station|platform|commuter|transit|escalator|airport|flight cabin|car interior|rideshare|backseat|taxi|turnstile|handrail|busway|krl|ojol|pickup point/i },
+    { family: 'market', re: /market|thrift|pasar|supermarket|convenience store|minimarket|traditional market|fitting room queue|boutique|\bmall\b|storefront|display window|warehouse|record (fair|shop|store)|cassette (shop|listening)|vinyl (digger|cafe|listening|pressing)|antique|shop stall|kiosk|mezzanine|aisle/i },
     { family: 'gallery', re: /gallery|museum|art gallery|exhibition|cinema|bioskop|theater|theatre/i },
-    { family: 'studio', re: /studio|workshop|ceramics|pottery|darkroom|tattoo|motorcycle workshop|rehearsal|soundcheck|green room|vinyl pressing/i },
+    { family: 'studio', re: /studio|workshop|ceramics|pottery|darkroom|motorcycle workshop|rehearsal|soundcheck|green room/i },
     { family: 'home', re: /\bhome\b|porch|villa|apartment|balcony|terrace|residential|drying rack|courtyard|garden background|botanical garden/i },
     { family: 'rooftop', re: /rooftop|skyline|infinity pool|pool deck|beach|seaside|coastal|cabana|promenade|harbor|pier/i },
     { family: 'street', re: /street|alley|sidewalk|crossing|pedestrian|overpass|parking|gas station|skatepark|\bplaza\b|underpass|flyover|cobblestone|wet pavement|traffic lights/i },
     { family: 'laundry', re: /laundry|laundromat/i },
-    { family: 'mirror', re: /elevator mirror|mirror selfie|fitting room|bathroom mirror|gym mirror|photobooth|photobox/i },
-    { family: 'stair', re: /staircase|stairwell|stairs|balcony rail/i },
+    { family: 'mirror', re: /elevator mirror|mirror selfie|fitting room|bathroom mirror|gym mirror|photobooth|photobox|boarding room mirror/i },
+    { family: 'stair', re: /staircase|stairwell|stairs|balcony rail|campus steps/i },
     { family: 'seated', re: /cafe chair|cafe railing|seated|bench|booth|table \(pov\)|seating|foyer|lounge|steps seating|amphitheater/i },
 ];
 
-const CONSTRAINED_LOCATION_RE = /hospital|server room|aquarium|flight cabin|atm vestibule|motel|gas station|tattoo studio|vinyl pressing|warn(et|et bilik)|internet warnet/i;
+const CONSTRAINED_LOCATION_RE = /hospital|server room|aquarium|flight cabin|atm vestibule|motel|gas station studio|warn(et|et bilik)|internet warnet/i;
 
 // Override eksplisit untuk entri ambigu (substring label -> tag parsial).
 const ENTRY_TAG_OVERRIDES: { match: string; settings?: string[]; times?: TimeTag[] }[] = [
@@ -1260,6 +1282,24 @@ const ENTRY_TAG_OVERRIDES: { match: string; settings?: string[]; times?: TimeTag
     { match: 'Leaning casually against subway handrail', settings: ['transit'] },
     { match: 'Resting elbow on cafe railing', settings: ['cafe', 'seated'] },
     { match: 'Sitting casually on a cafe chair', settings: ['cafe', 'seated'] },
+    { match: 'KOS BOARDING ROOM MIRROR', settings: ['bedroom', 'home', 'mirror'], times: ['day'] },
+    { match: 'CAMPUS STAIRWELL', settings: ['stair'], times: ['day'] },
+    { match: 'KRL PLATFORM', settings: ['transit'], times: ['morning', 'golden'] },
+    { match: 'MINIMARKET AISLE', settings: ['market'], times: ['night'] },
+    { match: 'WARUNG KOPI', settings: ['cafe', 'street', 'seated'], times: ['night'] },
+    { match: 'CONCERT VENUE GATE', settings: ['club', 'street'], times: ['golden', 'night'] },
+    { match: 'POST-CONCERT MINIMARKET CURB', settings: ['street', 'market', 'seated'], times: ['night'] },
+    { match: 'RAINY MINIMARKET AWNING', settings: ['street', 'market'], times: ['night'] },
+    { match: 'CFD SUNDAY MORNING', settings: ['street', 'gym'], times: ['morning'] },
+    { match: 'TRADITIONAL MARKET MORNING', settings: ['market'], times: ['morning'] },
+    { match: 'ANGKRINGAN NIGHT', settings: ['street', 'cafe', 'seated'], times: ['night'] },
+    { match: 'WARTEG LUNCH', settings: ['cafe', 'seated'], times: ['day'] },
+    { match: 'OJOL PICKUP', settings: ['street', 'transit'], times: ['day', 'golden'] },
+    { match: 'CAMPUS LIBRARY NUGAS', settings: ['library', 'seated'], times: ['day'] },
+    { match: 'MALL FITTING ROOM QUEUE', settings: ['market', 'mirror'], times: ['day'] },
+    { match: 'PADEL COURT BENCH', settings: ['gym', 'seated'], times: ['day', 'night'] },
+    { match: 'BUKBER RESTAURANT', settings: ['cafe', 'seated'], times: ['night'] },
+    { match: 'GRADUATION CAMPUS STEPS', settings: ['stair', 'seated'], times: ['day'] },
 ];
 
 const inferTimes = (text: string): TimeTag[] => {
@@ -1274,9 +1314,9 @@ const inferTimes = (text: string): TimeTag[] => {
 
 const inferFormality = (text: string): FormalityTag | null => {
     const t = text.toLowerCase();
-    if (/formal|elegant|luxury|old money|quiet luxury|kondangan|evening event|country club|upscale|high-end|corporate|scbd|consultant|lawyer/.test(t)) return 'formal';
+    if (/formal|elegant|luxury|old money|quiet luxury|kondangan|evening event|upscale|high-end|corporate|scbd|consultant|lawyer/.test(t)) return 'formal';
     if (/gym|pilates|runner|running|workout|athletic|sport|marathon|crossfit|hyrox|padel|futsal|sprinter|cyclist/.test(t)) return 'sporty';
-    if (/grunge|sleaze|punk|rave|club|tattoo|skater|underground|dive bar|gig|mosh|alt-fashion|indie sleaze/.test(t)) return 'edgy';
+    if (/grunge|sleaze|punk|rave|club|skater|underground|dive bar|gig|mosh|alt-fashion|indie sleaze/.test(t)) return 'edgy';
     return null;
 };
 
