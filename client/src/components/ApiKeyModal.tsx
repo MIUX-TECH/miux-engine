@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { parseApiKeys, normalizeApiKeys } from '../../../shared/apiKeys';
 
 interface ApiKeyModalProps {
   isOpen: boolean;
@@ -10,10 +11,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onSave, onClose }) =>
   const [inputKey, setInputKey] = useState('');
   const [error, setError] = useState('');
 
-  const parsedKeys = inputKey
-    .split(/[\n,;]+/)
-    .map(k => k.trim().replace(/^Bearer\s+/i, ''))
-    .filter(k => k.length > 0);
+  const parsedKeys = parseApiKeys(inputKey);
 
   useEffect(() => {
     if (isOpen) {
@@ -34,9 +32,10 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onSave, onClose }) =>
     // Set base URL empty (official Google AI Studio endpoint) and model auto-rotate
     localStorage.setItem('miux_base_url', '');
     localStorage.setItem('miux_model', 'auto');
-    localStorage.setItem('miux_api_key', inputKey.trim());
+    const normalizedKey = normalizeApiKeys(inputKey);
+    localStorage.setItem('miux_api_key', normalizedKey);
 
-    onSave(inputKey.trim(), '', 'auto');
+    onSave(normalizedKey, '', 'auto');
   };
 
   return (
@@ -122,7 +121,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onSave, onClose }) =>
             />
 
             <p className="text-[11px] text-zinc-400 mt-2 font-sans leading-normal">
-              💡 <span className="text-zinc-300 font-medium">Auto-Rotation:</span> Model AI (Gemini Flash, Pro, dll) otomatis dirotasi di latar belakang untuk performa maksimal dan anti-kuota limit. Dukung multi-key (pisahkan baris baru).
+              💡 <span className="text-zinc-300 font-medium">Auto-Rotation:</span> Model AI (Gemini Flash, Pro, dll) otomatis dirotasi di latar belakang untuk performa maksimal dan anti-kuota limit. Dukung multi-key (pisahkan dengan baris baru, koma, atau spasi).
             </p>
 
             {error && (

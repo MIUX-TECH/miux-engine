@@ -1,4 +1,7 @@
 import { GoogleGenAI, Type, Schema, GenerateContentResponse } from "@google/genai";
+import { parseApiKeys } from "../../shared/apiKeys.js";
+
+export { parseApiKeys };
 import { AnalysisResponse, GenerationOptions, UGCConcept, ProductData, UploadedImage } from "./types.js";
 import {
     pickWeightedRandom,
@@ -326,15 +329,6 @@ export const getAiSettings = (): AiSettings => {
     }
 
     return { baseUrl, model, apiKey };
-};
-
-export const parseApiKeys = (input?: string): string[] => {
-    if (!input) return [];
-    const list = input
-        .split(/[\n,;]+/)
-        .map(k => k.trim().replace(/^Bearer\s+/i, ''))
-        .filter(k => k.length > 0);
-    return Array.from(new Set(list));
 };
 
 let globalKeyIndex = 0;
