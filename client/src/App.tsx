@@ -57,7 +57,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     let storedKey = localStorage.getItem('miux_api_key') || '';
-    if (storedKey === 'sk-22e56605e5c01f28-ixaxdm-90bafc3a' || storedKey === 'sk-46ef15de80a3d5cc-57agvr-8387adb4') {
+    if (/^sk-/.test(storedKey)) { // legacy router keys are not Google AI Studio keys; drop them
         storedKey = '';
         localStorage.removeItem('miux_api_key');
     }
