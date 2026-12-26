@@ -88,7 +88,7 @@ const SceneItem: React.FC<{
   const targetThumbnail = uploadedImageSrc(isBack && backImage ? backImage : originalImage);
 
   return (
-    <div className="tx relative pl-5 sm:pl-7 pb-7 border-l border-zinc-200 ml-2 sm:ml-3 group/scene" style={{ ["--tx-delay" as string]: `${index * 70}ms`, ["--tx-x" as string]: index % 2 ? "20px" : "-20px", ["--tx-y" as string]: "14px" }}>
+    <div className="tx-result relative pl-5 sm:pl-7 pb-7 border-l border-zinc-200 ml-2 sm:ml-3 group/scene" style={{ ["--tx-opacity" as string]: ".6", ["--tx-delay" as string]: `${index * 35}ms`, ["--tx-x" as string]: index % 2 ? "12px" : "-12px", ["--tx-y" as string]: "10px" }}>
       {/* Node Dot on Timeline */}
       <div className={`absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full border transition-all duration-300 ${
         isBack
@@ -262,7 +262,7 @@ const ConceptCard: React.FC<ConceptCardProps> = memo(({
 
   return (
     <div
-      className={`relative border border-zinc-200 rounded-2xl bg-white backdrop-blur-xl transition-all duration-300 overflow-hidden group hover:border-zinc-300 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ${
+      className={`relative w-full min-w-0 border border-zinc-200 rounded-2xl bg-white backdrop-blur-xl transition-all duration-300 overflow-hidden group hover:border-zinc-300 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ${
         isRegenerating ? 'opacity-50 pointer-events-none' : ''
       }`}
     >
@@ -322,7 +322,7 @@ const ConceptCard: React.FC<ConceptCardProps> = memo(({
 
       {/* ACCORDION CONTENT */}
       {isOpen && !isRegenerating && (
-        <div className="tx tx-from-top border-t border-zinc-200 bg-white" style={{ ["--tx-dur" as string]: ".45s" }}>
+        <div className="tx-result border-t border-zinc-200 bg-white" style={{ ["--tx-opacity" as string]: ".65", ["--tx-x" as string]: "0px", ["--tx-y" as string]: "-12px", ["--tx-dur" as string]: ".38s" }}>
 
           {/* Strategy & Scene Timeline */}
           <div className="p-4 sm:p-6 space-y-6">

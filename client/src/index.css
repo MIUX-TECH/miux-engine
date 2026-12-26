@@ -49,10 +49,13 @@ body {
    hanya transform+opacity (compositor). fill backwards: setelah selesai
    elemen kembali natural sehingga hover/active tetap hidup. */
 @keyframes tx-in {
-  from { opacity: 0; transform: translate3d(var(--tx-x, 0px), var(--tx-y, 18px), 0) scale(var(--tx-s, 1)) rotate(var(--tx-r, 0deg)); }
+  from { opacity: var(--tx-opacity, 0); transform: translate3d(var(--tx-x, 0px), var(--tx-y, 18px), 0) scale(var(--tx-s, 1)) rotate(var(--tx-r, 0deg)); }
   to { opacity: 1; transform: none; }
 }
 .tx { animation: tx-in var(--tx-dur, .65s) var(--ease-out) backwards; animation-delay: var(--tx-delay, 0ms); will-change: transform, opacity; }
+/* Hasil generate/restore: muncul bersamaan, tidak pernah blank/washed.
+   Opacity awal tinggi + stagger rapat diatur inline per elemen. */
+.tx-result { animation: tx-in var(--tx-dur, .42s) var(--ease-out) backwards; animation-delay: var(--tx-delay, 0ms); will-change: transform, opacity; }
 @keyframes tx-out {
   from { opacity: 1; transform: none; }
   to { opacity: 0; transform: translate3d(var(--tx-x, 0px), var(--tx-y, -14px), 0) scale(var(--tx-s, 1)); }
