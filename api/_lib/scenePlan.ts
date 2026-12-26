@@ -7,7 +7,7 @@ export interface BeatPlan { time: string; role: string; action: string; camera: 
 export interface ScenePlan {
   index: number; family: string; spot: string; photoSpot: string;
   shot: string; composition: string; camera: string;
-  photoAction: string; targetAction: string; beats: BeatPlan[];
+  photoAction: string; targetAction: string; beats: BeatPlan[]; area: string; photoLighting: string; videoLighting: string;
   chain: string; prop: string; fabric: string; label: string;
 }
 
@@ -19,34 +19,34 @@ const ENTER_A = ['steps into frame mid-stride', 'pushes through the doorway towa
 const ENTER_B = ['hem swinging with the stride', 'product catching the first flash', 'shoulders loose, candid energy', 'one hand already brushing the fabric', 'gaze off-camera, caught mid-moment'];
 export const POOL_BEAT_ENTER = combo(ENTER_A, ENTER_B); // 60
 
-const REVEAL_A = ['both hands pull the hem down then release', 'one hand sweeps across the chest print', 'unzips halfway then zips back up', 'tugs the sleeve cuff over the knuckles', 'pinches the fabric and lets it snap back', 'turns three-quarter showing the drape', 'lifts the collar edge then lets it fall', 'smooths the front panel with a flat palm', 'hooks thumbs in pockets, chest forward', 'shakes the garment once so it settles'];
-const REVEAL_B = ['product centered and sharp', 'print fully readable for a beat', 'fabric drape doing the talking', 'logo clear of hands and straps', 'silhouette edgy against the spot', 'texture catching the ambient light', 'fit shown without posing'];
+const REVEAL_A = ['both hands pull the hem down then release', 'one hand sweeps lightly across the product front exactly as in the reference', 'adjusts the product front opening only if present in the reference, otherwise smooths the front', 'tugs the sleeve cuff over the knuckles', 'pinches the fabric and lets it snap back', 'turns three-quarter showing the drape', 'lifts the upper edge then lets it fall', 'smooths the front panel with a flat palm', 'hands rest low at the sides, chest forward', 'shakes the garment once so it settles'];
+const REVEAL_B = ['product centered and sharp', 'product front exactly as in the reference, fully readable for a beat', 'fabric drape doing the talking', 'product front clear of hands and straps', 'silhouette edgy against the spot', 'texture catching the ambient light', 'fit shown without posing'];
 export const POOL_BEAT_REVEAL = combo(REVEAL_A, REVEAL_B); // 70
 
-const DETAIL_A = ['fingertips trace the print edge', 'camera pushes to the seam stitching', 'cuff texture fills the lower frame', 'hem weight swings in close view', 'zipper teeth glint as it moves', 'fabric creases fold and release', 'sleeve drape over the wrist in macro', 'collar ribbing texture in sharp focus', 'side seam line leads the eye down', 'print ink texture under harsh flash'];
+const DETAIL_A = ['fingertips trace the fabric edge', 'camera pushes to the seam stitching', 'cuff texture fills the lower frame', 'hem weight swings in close view', 'front surface texture catches light as it moves', 'fabric creases fold and release', 'sleeve drape over the wrist in macro', 'upper-edge fabric texture in sharp focus', 'side seam line leads the eye down', 'fabric surface texture under harsh flash'];
 const DETAIL_B = ['while the walk continues', 'with handheld micro-shake', 'product still the hero', 'background melting into bokeh', 'candid, not a studio macro'];
 export const POOL_BEAT_DETAIL = combo(DETAIL_A, DETAIL_B); // 50
 
-const CLOSE_A = ['drops onto the curb laughing', 'leans too close into the lens grinning', 'fixes hair with both hands, product still centered', 'throws a casual peace sign past the chest', 'checks the phone then looks up caught', 'sips the iced drink, straw near the print', 'adjusts the cap brim with one hand', 'covers a laugh with the sleeve cuff', 'points at the print then at camera', 'shrugs with palms up, candid freeze', 'tucks hair behind the ear smiling', 'waves off-camera mid-laugh'];
-const CLOSE_B = ['flash blowout, raw snapshot', 'motion blur on the hands only', 'product readable through the gesture', 'edgy candid freeze', 'loop-ready back to the entry pose'];
+const CLOSE_A = ['drops onto the curb laughing', 'leans too close into the lens grinning', 'fixes hair with both hands, product still centered', 'throws a casual peace sign past the chest', 'checks the phone then looks up caught', 'sips the iced drink held low beside the hip', 'adjusts the cap brim with one hand', 'covers a laugh with the sleeve cuff', 'points toward the product then at camera', 'shrugs with palms up, still moving candidly', 'tucks hair behind the ear smiling', 'waves off-camera mid-laugh'];
+const CLOSE_B = ['flash blowout, raw snapshot', 'motion blur on the hands only', 'product readable through the gesture', 'edgy candid motion continuing to the last frame', 'loop-ready back to the entry pose'];
 export const POOL_BEAT_CLOSING = combo(CLOSE_A, CLOSE_B); // 60
 
 // --- Rantai aksi siap pakai (40)
 export const POOL_CHAIN = combo(
-  ['enter the spot', 'arrive at the counter edge', 'step off the curb', 'come through the doorway', 'slide along the bench', 'cross the aisle', 'descend the steps', 'lean off the wall'],
-  ['reveal the product to camera', 'flash the print with a hem tug', 'turn three-quarter for the drape', 'touch the logo then drop the hand', 'let the fabric settle in flash light'],
+  ['enter the spot', 'arrive beside the spot', 'step into the foreground', 'come through the nearby opening', 'slide along the edge of the spot', 'cross the foreground', 'move down toward the spot', 'lean off the nearby surface'],
+  ['reveal the product to camera', 'reveal the product front with a hem tug', 'turn three-quarter for the drape', 'touch the fabric edge then drop the hand', 'let the fabric settle in flash light'],
   ' -> '); // 40
 
 // --- Spot berdekatan per area (10 area x 12 = 120)
 const SPOT_AREAS: Record<string, string[]> = {
-  street: ['curb edge by the parked motorbikes', 'under the street lamp pool of light', 'beside the shuttered shopfront', 'on the zebra crossing corner', 'against the graffiti wall end', 'by the food cart steam', 'at the alley mouth', 'next to the bus stop pole', 'on the cracked sidewalk tiles', 'under the shop awning drip line', 'beside the stacked crates', 'at the parking row gap'],
+  street: ['curb edge by the parked motorbikes', 'under the street lamp pool of light', 'beside the shuttered shopfront', 'on the zebra crossing corner', 'against the graffiti wall end', 'by the food cart steam', 'alley entrance', 'next to the bus stop pole', 'on the cracked sidewalk tiles', 'under the shop awning drip line', 'beside the stacked crates', 'at the parking row gap'],
   cafe: ['window seat with street behind', 'counter edge near the menu board', 'corner table under the pendant lamp', 'doorway threshold of the cafe', 'beside the pastry display glass', 'stool row facing the street', 'near the neon sign reflection', 'by the stacked chairs', 'under the hanging plants', 'at the takeaway pickup shelf', 'beside the chalkboard menu', 'window reflection double frame'],
   minimarket: ['drinks fridge door glow', 'snack aisle end cap', 'checkout queue side', 'entrance mat with door chime', 'instant noodle shelf row', 'freezer chest edge', 'promo stand corner', 'window poster backdrop', 'coffee machine corner', 'parking line outside the glass', 'basket stack beside the door', 'bright aisle vanishing point'],
   campus: ['stairwell landing window', 'corridor pillar shadow', 'canteen bench end', 'library steps edge', 'classroom doorway frame', 'notice board wall', 'courtyard tree shade', 'bike rack row', 'lecture hall side door', 'vending machine glow', 'open field fence line', 'shuttle stop bench'],
-  transit: ['platform yellow line edge', 'train door window reflection', 'station stair mid-landing', 'ticket gate side', 'bench row under the sign', 'pillar with route map', 'escalator side glass', 'waiting area window light', 'footbridge railing', 'exit tunnel mouth', 'vending corner of the station', 'platform end open sky'],
+  transit: ['platform yellow line edge', 'train door window reflection', 'station stair mid-landing', 'ticket gate side', 'bench row under the sign', 'pillar with route map', 'escalator side glass', 'waiting area window light', 'footbridge railing', 'exit tunnel entrance', 'vending corner of the station', 'platform end open sky'],
   home: ['bedroom door frame', 'desk chair spun sideways', 'window curtain light edge', 'kitchen counter corner', 'balcony railing view', 'sofa arm perch', 'wardrobe mirror side', 'staircase bottom step', 'laundry rack backdrop', 'floor cushion corner', 'bookshelf aisle gap', 'front porch step'],
   market: ['stall awning shade edge', 'produce crate stack side', 'narrow aisle passing point', 'hanging lamp row', 'scale counter corner', 'plastic stool cluster', 'tarpaulin color backdrop', 'ice box beside the stall', 'alley between stalls', 'motorbike parking fringe', 'banner pole base', 'wet concrete reflection patch'],
-  mall: ['escalator landing glass', 'storefront window glow', 'food court table edge', 'atrium railing overlook', 'elevator lobby mirror', 'promo booth corner', 'cinema poster wall', 'parking basement pillar', 'skylight pool on tiles', 'bench by the fountain', 'fitting room corridor mouth', 'rooftop garden door'],
+  mall: ['escalator landing glass', 'storefront window glow', 'food court table edge', 'atrium railing overlook', 'elevator lobby mirror', 'promo booth corner', 'cinema poster wall', 'parking basement pillar', 'skylight pool on tiles', 'bench by the fountain', 'fitting room corridor entrance', 'rooftop garden door'],
   gym: ['rack row aisle', 'mirror wall side angle', 'bench press end', 'treadmill window line', 'locker corridor corner', 'mat area edge', 'cable machine frame', 'water station side', 'entrance turnstile', 'stretching corner light', 'dumbbell rack foreground', 'studio door glass'],
   nature: ['mangrove boardwalk rail', 'beach rock perch', 'park bench under banyan shade', 'riverbank stone step', 'hill viewpoint fence', 'bamboo grove gap', 'waterfall mist edge', 'rice field path bund', 'lake pier end', 'forest trail bend', 'sunset field fence', 'garden stone lantern side'],
 };
@@ -58,18 +58,18 @@ export const POOL_SHOT = combo(
   ['subject left third, foreground prop blur', 'subject center, leading lines to product', 'subject right third, negative space left', 'subject low in frame, spot towering', 'tight crop, product fills center'],
   ', '); // 40
 export const POOL_CAMERA_BEAT = combo(
-  ['retreats two steps as subject enters', 'pushes in on the product then holds', 'tilts down following the hem', 'pans short with the turn', 'handheld bob pacing alongside', 'drops to waist level for the reveal', 'rises slightly for the closing freeze', 'arcs within the frontal 35 degree arc', 'holds still, micro-shake only', 'pulls back revealing the spot', 'slides sideways past a foreground prop', 'leans in close then settles'],
+  ['retreats two steps as subject enters', 'pushes in on the product then holds', 'tilts down following the hem', 'pans short with the turn', 'handheld bob pacing alongside', 'drops to waist level for the reveal', 'rises slightly through the closing action', 'arcs within the frontal 35 degree arc', 'holds still, micro-shake only', 'pulls back revealing the spot', 'slides sideways past a foreground prop', 'leans in close then settles'],
   ['motivated by the action', 'one direction change only', 'flash-synced stop', 'candid amateur timing', 'product stays centered'],
   ', '); // 60
 
 // --- Interaksi properti (50), fabric physics (30), interupsi (40)
 export const POOL_PROP = combo(
-  ['holds an iced tea against the chest print', 'tosses a tote over the shoulder, strap clears the logo', 'balances a snack bag against the hem', 'swings a keychain past the pocket', 'lifts a helmet by the strap beside the torso', 'rests a phone against the sleeve', 'carries a paper bag low by the hip', 'spins a cap on one finger near the chest', 'holds sunglasses hooked on the collar', 'grips a water bottle at waist level'],
+  ['holds an iced tea low beside the hip, away from the product front', 'tosses a tote over one shoulder with the strap routed beside, never across, the product front', 'balances a snack bag low beside the hip, clear of the product', 'swings a keychain low beside the hip', 'lifts a helmet by the strap beside the torso', 'holds a phone low beside the hip', 'carries a paper bag low by the hip', 'spins a cap on one finger low beside the hip', 'holds sunglasses low in one hand beside the hip', 'grips a water bottle at waist level'],
   ['condensation catching light', 'prop never covers the product', 'candid mid-gesture', 'edgy street styling', 'product remains the hero'],
   ', '); // 50
 export const POOL_FABRIC = combo(
-  ['hem lifts in passing wind then settles', 'hood bounces once per step', 'sleeve fabric ripples on the turn', 'front panel creases fold under gravity', 'collar edge flutters then rests', 'drape swings opposite the stride'],
-  ['realistic gravity', 'no garment morphing', 'texture stays sharp', 'candid physics', 'print never warps'],
+  ['hem lifts in passing wind then settles', 'hood bounces once per step', 'sleeve fabric ripples on the turn', 'front panel creases fold under gravity', 'upper edge flutters then rests', 'drape swings opposite the stride'],
+  ['realistic gravity', 'no garment morphing', 'texture stays sharp', 'candid physics', 'product surface never warps or gains invented details'],
   ', '); // 30
 export const POOL_INTERRUPTION = combo(
   ["a friend's hand steals a fry from the side", 'wind gusts the hem upward', 'a motorbike passes blurring the background', 'the door chime rings as someone enters', 'a flash from another phone pops', 'she almost trips then laughs it off', 'a cat crosses the lower frame', 'rain starts spotting the fabric'],
@@ -99,21 +99,21 @@ const pickDistinct = (pool: string[], n: number, recent: Set<string>): string[] 
   out.forEach(p => recent.add(p));
   return out;
 };
-const areaFor = (locationDesc: string): string[] => {
+const areaKeyFor = (locationDesc: string): string => {
   const t = (locationDesc || '').toLowerCase();
   const rules: [RegExp, string][] = [
     [/minimarket|indomaret|alfamart|convenience/, 'minimarket'],
-    [/cafe|coffee|kopi|warung kopi|angkringan/, 'cafe'],
-    [/campus|kampus|university|sekolah|library/, 'campus'],
-    [/station|stasiun|train|krl|mrt|platform|transit/, 'transit'],
-    [/bedroom|kos|room|home|house|apartment|dapur|kitchen/, 'home'],
-    [/market|pasar|stall/, 'market'],
     [/mall|atrium|food court/, 'mall'],
+    [/station|stasiun|train|krl|mrt|platform|transit/, 'transit'],
+    [/campus|kampus|university|sekolah|library/, 'campus'],
+    [/market|pasar|stall/, 'market'],
+    [/cafe|coffee|kopi|warung kopi|angkringan/, 'cafe'],
+    [/bedroom|kos|room|home|house|apartment|dapur|kitchen/, 'home'],
     [/gym|fitness|workout/, 'gym'],
     [/beach|park|forest|mangrove|nature|garden|field|river|lake/, 'nature'],
   ];
-  for (const [re, key] of rules) if (re.test(t)) return SPOT_AREAS[key];
-  return SPOT_AREAS.street;
+  for (const [re, key] of rules) if (re.test(t)) return key;
+  return 'street';
 };
 
 export interface SceneMatrixOptions {
@@ -122,55 +122,166 @@ export interface SceneMatrixOptions {
   recentPicks?: Set<string>;
 }
 
-export const sampleSceneMatrix = (opts: SceneMatrixOptions): ScenePlan[] => {
+export const targetSemanticKey = (t: string): string => {
+  const x = t.toLowerCase();
+  if (/hair/.test(x)) return 'hair';
+  if (/laugh|grin/.test(x)) return 'laugh';
+  if (/phone/.test(x)) return 'phone';
+  if (/drink|sips/.test(x)) return 'drink';
+  if (/cap/.test(x)) return 'cap';
+  if (/peace sign/.test(x)) return 'peace';
+  if (/points/.test(x)) return 'point';
+  if (/shrug/.test(x)) return 'shrug';
+  if (/leans too close/.test(x)) return 'lean-lens';
+  if (/curb/.test(x)) return 'curb-sit';
+  if (/waves/.test(x)) return 'wave';
+  if (/iced tea|snack|tote|keychain|helmet|paper bag|sunglasses|water bottle/.test(x)) return 'prop:' + x.split(' ').slice(0, 4).join(' ');
+  return x.split(',')[0].trim();
+};
+export const cameraBase = (c: string): string => c.split(',')[0].trim().toLowerCase();
+const INVENTED_FEATURE_RE = /\b(print|printed|logo|graphic|zipper|embroidery|embroidered|pocket|collar|hood drawstring|brand mark)\b/i;
+const propAreaOk = (prop: string, area: string): boolean => {
+  const x = prop.toLowerCase();
+  if (/helmet/.test(x)) return ['street', 'transit', 'market', 'minimarket'].includes(area);
+  if (/iced tea|snack/.test(x)) return ['cafe', 'market', 'minimarket', 'mall', 'street', 'campus', 'nature'].includes(area);
+  if (/paper bag/.test(x)) return ['mall', 'market', 'minimarket', 'street', 'cafe'].includes(area);
+  if (/cap|sunglasses/.test(x)) return ['street', 'cafe', 'nature', 'campus', 'market', 'transit'].includes(area);
+  if (/water bottle/.test(x)) return ['gym', 'transit', 'campus', 'street', 'nature', 'home'].includes(area);
+  return true;
+};
+const spotSemanticOk = (text: string, area: string): boolean => {
+  const x = text.toLowerCase();
+  if (/\bcurb\b/.test(x) && !['street', 'market'].includes(area)) return false;
+  if (/\bcounter\b/.test(x) && !['cafe', 'minimarket', 'market', 'mall', 'home'].includes(area)) return false;
+  if (/\bbench\b/.test(x) && !['campus', 'transit', 'nature', 'mall', 'market'].includes(area)) return false;
+  if (/\baisle\b/.test(x) && !['minimarket', 'market', 'gym', 'home'].includes(area)) return false;
+  return true;
+};
+const lightingFor = (spot: string, area: string): string => {
+  const x = spot.toLowerCase();
+  if (/neon|fridge|freezer|vending|glow|poster|storefront|display/.test(x)) return `ambient glow from the ${spot}, product front evenly lit and clearly readable`;
+  if (/window|skylight|sunset|open sky|field|beach|pier|viewpoint/.test(x)) return `natural daylight around ${spot}, soft shadows, product front clearly readable`;
+  if (/lamp|pendant|street lamp|hanging lamp/.test(x)) return `warm lamp light around ${spot}, candid flash fill, product front clearly readable`;
+  if (/shade|awning|tree|bamboo|forest|mangrove/.test(x)) return `open shade around ${spot}, dappled ambient light, product front clearly readable`;
+  if (area === 'mall' || area === 'minimarket') return `bright indoor ambient light around ${spot}, product front clearly readable`;
+  return `natural ambient light around ${spot}, candid flash fill, product front clearly readable`;
+};
+const PHOTO_ACTIONS = [
+  'paused mid-step beside the spot, weight shifted casually, hands relaxed low',
+  'standing three-quarter near the spot, one hand lightly holding the fabric edge low',
+  'caught turning toward camera beside the spot, product front fully visible',
+  'leaning lightly near the spot with relaxed shoulders, product unobstructed',
+  'mid-walk pause near the spot, arms swinging naturally low',
+  'seated or perched casually near the spot, torso upright, product clear',
+  'glancing off-camera beside the spot, candid still moment, product clear',
+  'adjusting stance near the spot, hands away from the product front',
+  'stepping into the light near the spot, product front facing camera',
+  'relaxed candid stand near the spot, fabric drape settled and readable',
+];
+
+export const validateScenePlans = (plans: ScenePlan[]): string[] => {
+  const errs: string[] = [];
+  const area = plans[0]?.area;
+  const areaSpots = area ? SPOT_AREAS[area] : [];
+  const uniq = (vals: string[], name: string) => { if (new Set(vals).size !== vals.length) errs.push(`repeat:${name}`); };
+  uniq(plans.map(p => p.spot), 'spot'); uniq(plans.map(p => p.photoSpot), 'photoSpot');
+  uniq(plans.map(p => targetSemanticKey(p.targetAction)), 'targetSemantic');
+  for (const p of plans) {
+    if (!areaSpots.includes(p.spot) || !areaSpots.includes(p.photoSpot)) errs.push(`spot-area:${p.index}`);
+    if (p.spot === p.photoSpot) errs.push(`photo-spot-same:${p.index}`);
+    if (!p.label.startsWith(p.photoSpot.split(' ').slice(0, 4).join(' '))) errs.push(`label-shift:${p.index}`);
+    if (new Set(p.beats.map(b => cameraBase(b.camera))).size !== p.beats.length) errs.push(`camera-repeat:${p.index}`);
+    const all = [p.photoAction, p.targetAction, p.chain, p.prop, p.fabric, ...p.beats.map(b => `${b.action} ${b.camera} ${b.product}`)].join(' | ');
+    if (INVENTED_FEATURE_RE.test(all)) errs.push(`invented-feature:${p.index}`);
+    if (!spotSemanticOk(all, p.area)) errs.push(`semantic-spot:${p.index}`);
+    if (!propAreaOk(p.prop, p.area)) errs.push(`prop-area:${p.index}`);
+    if (/against the (chest|product)|strap across|covering the product/.test(p.prop)) errs.push(`prop-covers:${p.index}`);
+    if (/\bfreeze\b/i.test(all)) errs.push(`early-freeze:${p.index}`);
+    if (p.photoAction.toLowerCase().includes(p.beats[0].action.toLowerCase())) errs.push(`photo-beat1-verbatim:${p.index}`);
+    if (targetSemanticKey(p.photoAction) === targetSemanticKey(p.targetAction)) errs.push(`photo-target-leak:${p.index}`);
+    if (!p.photoLighting.includes(p.photoSpot)) errs.push(`photo-lighting-spot:${p.index}`);
+    if (!p.videoLighting.includes(p.spot)) errs.push(`video-lighting-spot:${p.index}`);
+  }
+  return errs;
+};
+
+const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] => {
   const n = Math.max(1, opts.sceneCount || 5);
-  const recent = opts.recentPicks || new Set<string>();
+  const area = areaKeyFor(opts.locationDesc);
   const clean = (pool: string[]) => pool.filter(p =>
-    !(opts.isFaceless && FACE_RE.test(p)) && !(opts.isHijab && HIJAB_RE.test(p)));
-  const spots = pickDistinct(areaFor(opts.locationDesc), n, recent);
+    !(opts.isFaceless && FACE_RE.test(p)) && !(opts.isHijab && HIJAB_RE.test(p)) && spotSemanticOk(p, area));
+  const allSpots = pickDistinct(SPOT_AREAS[area], Math.min(n * 2, SPOT_AREAS[area].length), recent);
+  const spots = allSpots.slice(0, n);
+  const photoSpots = allSpots.slice(n, n * 2).length === n ? allSpots.slice(n, n * 2) : spots.map((_, i) => SPOT_AREAS[area].find(x => x !== spots[i] && !spots.includes(x)) || spots[i]);
   const shotsArc = ['wide full shot', 'medium shot', 'detail close shot', 'medium close shot', 'medium shot'];
   const shotPool = clean(POOL_SHOT);
   const shots = Array.from({ length: n }, (_, i) => {
     const want = shotsArc[i % shotsArc.length];
     const cands = shotPool.filter(s => s.startsWith(want) && !recent.has(s));
-    const pick = cands.length ? cands[Math.floor(Math.random() * cands.length)]
-      : pickDistinct(shotPool, 1, recent)[0];
+    const pick = cands.length ? cands[Math.floor(Math.random() * cands.length)] : pickDistinct(shotPool, 1, recent)[0];
     recent.add(pick); return pick;
   });
   const families = shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction'])
-    .concat(shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction']))
-    .slice(0, n);
+    .concat(shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction'])).slice(0, n);
   const enters = pickDistinct(clean(POOL_BEAT_ENTER), n, recent);
   const reveals = pickDistinct(clean(POOL_BEAT_REVEAL), n, recent);
   const details = pickDistinct(clean(POOL_BEAT_DETAIL), n, recent);
-  const closings = pickDistinct(clean(POOL_BEAT_CLOSING), n, recent);
-  const props = pickDistinct(clean(POOL_PROP), n, recent);
+  // Target semantik unik dalam konsep: satu keluarga makna per scene.
+  const closingPool = shuffle(clean(POOL_BEAT_CLOSING));
+  const closings: string[] = []; const usedSem = new Set<string>();
+  for (const c of closingPool) { const k = targetSemanticKey(c); if (!usedSem.has(k) && !recent.has(c)) { closings.push(c); usedSem.add(k); if (closings.length === n) break; } }
+  for (const c of closingPool) { if (closings.length === n) break; const k = targetSemanticKey(c); if (!usedSem.has(k) && !closings.includes(c)) { closings.push(c); usedSem.add(k); } }
+  closings.forEach(c => recent.add(c));
+  const props = pickDistinct(clean(POOL_PROP).filter(p => propAreaOk(p, area)), n, recent);
   const fabrics = pickDistinct(clean(POOL_FABRIC), n, recent);
   const chains = pickDistinct(clean(POOL_CHAIN), n, recent);
-  const cameras = pickDistinct(clean(POOL_CAMERA_BEAT), n * 4, recent);
-  const interruptions = pickDistinct(clean(POOL_INTERRUPTION), n, recent);
+  const interruptions = pickDistinct(clean(POOL_INTERRUPTION).filter(x => {
+    const t = x.toLowerCase();
+    if (/motorbike|rain starts|wind gusts/.test(t)) return ['street','market','transit','minimarket','nature','campus'].includes(area);
+    if (/cat crosses/.test(t)) return ['street','market','cafe','home','nature','campus'].includes(area);
+    if (/door chime/.test(t)) return ['cafe','minimarket','mall','home','campus'].includes(area);
+    if (/steals a fry/.test(t)) return ['cafe','mall','market','minimarket','campus','street'].includes(area);
+    return true;
+  }), n, recent);
+  const photoActions = pickDistinct(clean(PHOTO_ACTIONS), n, recent);
+  const cameraPool = clean(POOL_CAMERA_BEAT);
   const comps = ['subject left third', 'subject center', 'subject right third', 'subject low in frame', 'tight center crop'];
-
   return Array.from({ length: n }, (_, i) => {
     const target = families[i] === 'prop-interaction' ? props[i] : closings[i];
     const interrupt = opts.chaosLevel >= 4 ? ` Interruption: ${interruptions[i]}.` : '';
+    // Kamera: 4 gerakan dasar berbeda dalam satu video.
+    const cams: string[] = []; const usedBase = new Set<string>();
+    for (const c of shuffle(cameraPool)) { const b = cameraBase(c); if (!usedBase.has(b)) { cams.push(c); usedBase.add(b); if (cams.length === 4) break; } }
     const beats: BeatPlan[] = [
-      { time: '0.0-2.0s', role: 'hook-enter', action: enters[i], camera: cameras[i * 4], product: 'product enters frame clearly, never covered' },
-      { time: '2.0-4.5s', role: 'product-reveal', action: reveals[i], camera: cameras[i * 4 + 1], product: 'product is the hero, print and drape readable' },
-      { time: '4.5-7.0s', role: 'detail-texture', action: `${details[i]}; ${fabrics[i]}${interrupt}`, camera: cameras[i * 4 + 2], product: 'fabric texture and product detail in focus' },
-      { time: '7.0-10.0s', role: 'target-candid', action: target, camera: cameras[i * 4 + 3], product: 'product stays clearly visible through the target action' },
+      { time: '0.0-2.0s', role: 'hook-enter', action: enters[i], camera: cams[0], product: 'product enters frame clearly, never covered' },
+      { time: '2.0-4.5s', role: 'product-reveal', action: reveals[i], camera: cams[1], product: 'product is the hero, front exactly as in the reference and drape readable' },
+      { time: '4.5-7.0s', role: 'detail-texture', action: `${details[i]}; ${fabrics[i]}${interrupt}`, camera: cams[2], product: 'fabric texture and product detail in focus, no invented product features' },
+      { time: '7.0-10.0s', role: 'target-candid', action: target, camera: cams[3], product: 'product stays clearly visible and uncovered through the target action, motion continues to the final frame' },
     ];
-    // Foto pendamping: momen SEBELUM aksi tujuan, spot berdekatan, produk jelas.
-    const photoAction = `candid companion still at a nearby spot, moments before the video target action begins: relaxed ${families[i].replace(/-/g, ' ')} energy, hands not yet performing the target action, product fully visible and unobstructed, stylish edgy candid`;
+    const photoAction = `${photoActions[i]} at ${photoSpots[i]}; moments before the video target action, not yet performing it; product fully visible, unobstructed, stylish edgy candid`;
     return {
-      index: i, family: families[i], spot: spots[i],
-      photoSpot: spots[(i + 1) % spots.length] === spots[i] ? spots[i] : spots[(i + 1) % spots.length],
-      shot: shots[i], composition: comps[i % comps.length], camera: cameras[i * 4 + 1],
+      index: i, family: families[i], spot: spots[i], photoSpot: photoSpots[i], area,
+      shot: shots[i], composition: comps[i % comps.length], camera: cams[1],
       photoAction, targetAction: target, beats, chain: chains[i],
       prop: props[i], fabric: fabrics[i],
-      label: `${spots[i].split(' ').slice(0, 4).join(' ')} · ${shots[i].split(',')[0]}`,
+      photoLighting: lightingFor(photoSpots[i], area), videoLighting: lightingFor(spots[i], area),
+      label: `${photoSpots[i].split(' ').slice(0, 4).join(' ')} · ${shots[i].split(',')[0]}`,
     };
   });
+};
+
+export const sampleSceneMatrix = (opts: SceneMatrixOptions): ScenePlan[] => {
+  const baseRecent = opts.recentPicks || new Set<string>();
+  let last: ScenePlan[] = [];
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const trialRecent = new Set(baseRecent);
+    last = sampleOnce(opts, trialRecent);
+    if (validateScenePlans(last).length === 0) {
+      trialRecent.forEach(x => baseRecent.add(x));
+      return last;
+    }
+  }
+  return last;
 };
 
 export const diversityScore = (plans: ScenePlan[]) => {
@@ -190,6 +301,11 @@ Video tiap scene: 10 detik, 4 beat. Foto tiap scene: momen pendamping berkorelas
 SEBELUM aksi tujuan video, produk selalu terlihat jelas, aksi tujuan BELUM dimulai
 di foto (mis. video menuju fix hair, foto jangan sudah fix hair).
 Spot antar-scene berbeda tapi berdekatan dan terkorelasi dalam area yang sama.
-${plans.map(p => `Scene ${p.index + 1}: family=${p.family}; video spot=${p.spot}; photo spot (nearby)=${p.photoSpot}; shot=${p.shot}; composition=${p.composition}; photo companion=${p.photoAction}; video target action (beat 4 only)=${p.targetAction}; beats: ${p.beats.map(b => `[${b.time} ${b.role}] ${b.action}`).join(' | ')}`).join('\n')}
-Tulis description/visual_logic mengikuti foto pendamping scene itu, dan
-video_logic.subject_movement merangkum 4 beat scene itu berurutan.`;
+${plans.map(p => `Scene ${p.index + 1}: family=${p.family}; LABEL=${p.label}; photo spot=${p.photoSpot}; photo lighting=${p.photoLighting}; video spot (nearby, same area)=${p.spot}; video lighting=${p.videoLighting}; shot=${p.shot}; composition=${p.composition}; photo companion action=${p.photoAction}; video target action (beat 4 ONLY, never in photo/description/narration as already happening)=${p.targetAction}; prop=${p.prop} (never covers product); beats: ${p.beats.map(b => `[${b.time} ${b.role}] ${b.action} / camera: ${b.camera}`).join(' | ')}`).join('\n')}
+SUMBER TUNGGAL per scene: title/description/narration/visual_logic WAJIB memakai
+photo spot + photo lighting scene itu persis (bukan spot scene lain, bukan video
+spot). visual_logic.action_pose = photo companion action; lighting_atmosphere =
+photo lighting; camera_angle = shot+composition di photo spot. Jangan karang
+fitur produk (print/logo/zipper/grafis) yang tidak terverifikasi dari referensi;
+deskripsi produk generik, permukaan produk persis referensi i2i. Prop tidak
+boleh menutup produk. video_logic mengikuti 4 beat + kamera beat persis.`;
