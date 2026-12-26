@@ -459,9 +459,9 @@ export const POOL_CAMERA_ANGLE = toWeighted(RAW_CAMERA_ANGLES);
 
 // PLAN C: Dedicated camera angles for Faceless / Body Only mode (Zero face/eye-contact demands)
 const RAW_CAMERA_ANGLES_FACELESS = [
-    "Waist-level lookbook framing (Cropped at chin, emphasizing garment drape and fit)",
-    "Chest-level candid POV (Natural torso distance, authentic social media feel, head cropped out)",
-    "Slight low angle upward tilt (Empowering silhouette, elongating outfit lines, chin cropped)",
+    "Waist-level lookbook framing (Cropped below the neck at collarbone level, emphasizing garment drape and fit)",
+    "Chest-level candid POV (Natural torso distance, authentic social media feel, head completely out of frame)",
+    "Slight low angle upward tilt (Empowering silhouette, elongating outfit lines, head completely out of frame)",
     "Close-up macro framing (Focus on fabric weave, texture, and hardware details)",
     "Hip-level low-angle snap (Street style candid, catching ground texture and walking motion)",
     "Three-quarter dynamic candid angle (Torso caught mid-turn, natural fit perspective, no face)",
@@ -469,7 +469,7 @@ const RAW_CAMERA_ANGLES_FACELESS = [
     "Direct front-on torso snapshot (Amateur point-and-shoot camera framing focused on garment fit)",
     "Neck-down lookbook framing (High-end apparel lookbook perspective, hands casually placed)",
     "Strict neck-down lookbook crop (Cropped precisely at collarbone, centering full chest graphic and torso drape)",
-    "Chin-cropped chest and waist framing (Chin resting right at top frame border, zero eyes/face visible)",
+    "Collarbone-down chest and waist framing (Frame starts below the neck, head completely outside the frame)",
     "Waist-to-mid-thigh apparel crop (Tight commercial framing highlighting waistband, pockets, and hemline drop)",
     "Low-angle ground-up torso framing (Knee to chest perspective, head completely omitted above upper frame)",
     "High-angle chest-down mirror snapshot (Phone camera held at lower chest, looking down at outfit and trousers)",
@@ -667,7 +667,7 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
     ]),
     'FACELESS_BODY': toWeighted([
         "Framing: Neck-down crop focused on upper body silhouette. Vibe: High-fashion lookbook, hands casually in pockets, showing fabric drape.",
-        "Framing: Torso and waist focus, chin-up cropped out. Vibe: UGC outfit try-on, natural stance, showing texture and fit of the garment.",
+        "Framing: Torso and waist focus, cropped below the neck with head completely out of frame. Vibe: UGC outfit try-on, natural stance, showing texture and fit of the garment.",
         "Framing: Shoulders to thighs framing, head out of frame. Vibe: Mirror OOTD snapshot, one hand holding phone low, relaxed body posture.",
         "Framing: Chest-down angle with subtle walking movement. Vibe: Street style candid, natural fabric motion, clean textured background.",
         "Framing: Close-up torso framing with hands adjusting sleeve or hem. Vibe: Tactile fabric review, showing stitching detail and material weight.",
@@ -676,18 +676,18 @@ export const HUMAN_STYLE_POOLS: Record<string, WeightedItem[]> = {
         "Framing: Chest-to-hip front angle with one thumb hooked into pocket. Vibe: Casual lifestyle lookbook, showing garment stretch and posture.",
         "Framing: Mirror selfie neck-down, phone at waist. Vibe: kos room GRWM, outfit check.",
         "Framing: Seated lap crop at warung bench. Vibe: plastic stool, drink in hand, hem drape.",
-        "Framing: Back-of-neck down to mid-back crop. Vibe: Showing rear garment design, back print detail, and shoulder seam construction.",
+        "Framing: Upper-back below the neck down to mid-back crop. Vibe: Showing rear garment design, back print detail, and shoulder seam construction.",
         "Framing: 45-degree angled lookbook framing, cropped at collarbone. Vibe: High-end apparel lookbook, showing fabric sheen and stitching.",
         "Framing: Chest-down square crop centered on fabric weave and chest design. Vibe: High-conversion affiliate review, clean standing posture, hands resting at sides.",
-        "Framing: Chin-down lookbook framing with arms slightly relaxed outwards. Vibe: E-commerce try-on catalog, showing boxy shoulder drop and sleeve proportions.",
-        "Framing: Waist-to-collarbone medium close-up, head cropped at jawline. Vibe: Fabric thickness demonstration, clean tactile lighting, zero distractions.",
+        "Framing: Collarbone-down lookbook framing with arms slightly relaxed outwards. Vibe: E-commerce try-on catalog, showing boxy shoulder drop and sleeve proportions.",
+        "Framing: Waist-to-collarbone medium close-up, frame starts below the neck. Vibe: Fabric thickness demonstration, clean tactile lighting, zero distractions.",
         "Framing: 30-degree dynamic body angle from chest to knee. Vibe: Natural candid walk, fabric flowing with body stride, clean studio pavement backdrop.",
         "Framing: Low hip-up perspective looking towards torso (neck cropped). Vibe: Bold streetwear catalog silhouette, emphasizing relaxed drape and hemline cut.",
-        "Framing: Behind-the-shoulder rear angle cropped below ears. Vibe: Back graphic showcase, shoulder blade seam alignment, clean minimal lookbook.",
+        "Framing: Rear torso angle cropped below the neck. Vibe: Back graphic showcase, shoulder blade seam alignment, clean minimal lookbook.",
         "Framing: Torso framing with one hand grasping hem to show stretch recovery. Vibe: Live try-on review, highlighting elastic ribbed fabric and recovery.",
         "Framing: Overhead 45-degree angle looking down onto shoulders and chest. Vibe: POV mirror check, natural room daylight, showing collar ribbing and fit.",
         "Framing: Profile side crop from shoulder to mid-thigh. Vibe: Demonstrating side silhouette profile, sleeve cuff width, and hem drop balance.",
-        "Framing: Mid-torso candid angle with relaxed arms, chin out of frame. Vibe: Everyday casual wear catalog, natural fabric creases at elbows and waist.",
+        "Framing: Mid-torso candid angle with relaxed arms, head completely out of frame. Vibe: Everyday casual wear catalog, natural fabric creases at elbows and waist.",
         "Framing: Collarbone-down flatlay perspective on upright mannequin or body. Vibe: Editorial boutique presentation, perfectly balanced symmetry and textures.",
         "Framing: Chest-to-waist crop with fingers lightly brushing fabric texture. Vibe: Sensory product showcase, highlighting soft cotton fleece or knit grain.",
         "Framing: Low-angle upward tilt from thigh to collarbone. Vibe: Lengthening catalog look, clean lines, highlighting fabric structure and drop.",
@@ -1006,9 +1006,14 @@ export const POOL_HUMAN_ACTIVITY = toWeighted(RAW_HUMAN_ACTIVITY);
 // P0: sama seperti hands-only — konteks tidak diketahui memakai universal,
 // non-wearable tidak lagi dipaksa aktivitas wearable, entri belakang disaring
 // kecuali ada foto belakang.
-export const getHumanActivityPool = (isWearable?: boolean, allowBack: boolean = false): WeightedItem[] => {
+// Faceless: aktivitas yang mengarahkan perhatian/aksi ke wajah, kepala,
+// rambut, atau ekspresi tidak boleh terundi sama sekali. Filter deterministik
+// di pool, bukan mengandalkan Gemini mengabaikannya.
+export const FACE_DIRECTED_ACTIVITY_RE = /\b(face|facial|head|chin|jawline|ears?|eyes?|eyelash|mouth|lips?|teeth|smile|smiling|grin|laughing|laugh|hair|makeup|lipstick|lip balm|sunglasses|glasses|forehead|cheeks?|nose|portrait|headshot|selfie|expression|gaze|blink|hijab edge|cap|beanie|earrings?)\b|looking (down|aside|out|over|towards?|at)|look(ing)? (down|aside)|head tilt|adjust hair|near face|covering mouth|shielding (eyes|face)/i;
+export const getHumanActivityPool = (isWearable?: boolean, allowBack: boolean = false, isFaceless: boolean = false): WeightedItem[] => {
     const pool = isWearable === true ? POOL_HUMAN_ACTIVITY_WEARABLE : POOL_HUMAN_ACTIVITY_UNIVERSAL;
-    return withoutBackFacing(pool, allowBack);
+    const base = withoutBackFacing(pool, allowBack);
+    return isFaceless ? base.filter(item => !FACE_DIRECTED_ACTIVITY_RE.test(item.label)) : base;
 };
 
 const RAW_HUMAN_IMPERFECTION = [
@@ -1082,8 +1087,8 @@ export const POOL_HUMAN_IMPERFECTION = toWeighted(RAW_HUMAN_IMPERFECTION);
 // - Hijab: imperfection rambut/bra tidak masuk akal.
 // - Imperfection latar ruangan hanya boleh di lokasi yang memang punya
 //   ruangan/kasur/meja/cermin itu.
-const FACE_IMPERFECTION_RE = /red-eye|mascara|acne patch|oily t-zone|chapped lips|foundation separating|uneven eyeliner|eyes half|mouth slightly|flash glare on glasses|overexposed forehead|cut off top of head|focus missed|pupils|eyelash on cheek|freckles on nose|blush on cheeks|sheen on cheekbones|laughter lines|birthmark|moisture sheen on temples|lip gloss/i;
-const HAIR_IMPERFECTION_RE = /flyaway|hair stuck|baby hairs/i;
+const FACE_IMPERFECTION_RE = /red-eye|mascara|acne patch|oily t-zone|chapped lips|foundation separating|uneven eyeliner|eyes?|mouth|flash glare on glasses|forehead|cut off top of head|focus missed|pupils|eyelash|freckles|blush|cheekbones|laughter lines|birthmark|temples|lip|face|facial|head|chin|jawline|ears?|earring|cheeks?|nose|sunglasses|glasses|makeup|blink|laugh|smile|skin sheen|skin freckles/i;
+const HAIR_IMPERFECTION_RE = /flyaway|hair|baby hairs/i;
 const ROOM_BACKGROUND_RULES: { entry: RegExp; location: RegExp }[] = [
     { entry: /unmade bed|messy room/i, location: /bedroom|motel|hotel|capsule/i },
     { entry: /cluttered desk/i, location: /office|cubicle|warnet|bedroom/i },
