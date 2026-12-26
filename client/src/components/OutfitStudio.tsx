@@ -209,9 +209,9 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
         <p className="text-sm text-zinc-500 mt-2 max-w-xl">Unggah foto, pilih gaya, dapat tiga konsep UGC lengkap dengan prompt, caption, dan narasi.</p>
       </div>
 
-      <div className="grid gap-8 xl:grid-cols-[340px_minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid w-full min-w-0 gap-8 xl:grid-cols-[340px_minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_300px]">
         {/* Pilihan */}
-        <section className="order-2 xl:order-1 space-y-7" aria-label="Gaya konten" data-reveal data-rx="-32" data-ry="10" data-rdelay="200">
+        <section className="order-2 xl:order-1 min-w-0 space-y-7" aria-label="Gaya konten" data-reveal data-rx="-32" data-ry="10" data-rdelay="200">
           <div>
             <div className="flex items-baseline justify-between mb-3">
               <h3 className="text-sm font-bold">Modelnya siapa?</h3>
@@ -223,8 +223,8 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
                 return (
                   <button key={a.id} type="button" role="radio" aria-checked={sel} disabled={isProcessing}
                     onClick={() => setModelType(a.value)}
-                    style={{ ["--tx-delay" as string]: `${ai * 35}ms`, ["--tx-x" as string]: ai % 2 ? "22px" : "-22px", ["--tx-y" as string]: "16px" }}
-                    className={`tx tx-card relative text-left p-3 rounded-2xl border min-h-11 ${sel ? 'border-zinc-950 bg-zinc-950 text-white' : 'border-zinc-200 bg-white hover:border-zinc-400 text-zinc-950'}`}>
+                    style={{ ["--tx-delay" as string]: `${ai * 35}ms`, ["--tx-x" as string]: ai % 2 ? "12px" : "-12px", ["--tx-y" as string]: "16px" }}
+                    className={`tx tx-card relative w-full min-w-0 text-left p-3 rounded-2xl border min-h-11 ${sel ? 'border-zinc-950 bg-zinc-950 text-white' : 'border-zinc-200 bg-white hover:border-zinc-400 text-zinc-950'}`}>
                     {sel && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-white text-zinc-950 text-[11px] font-bold flex items-center justify-center">✓</span>}
                     <span className={`block text-[11px] font-semibold uppercase tracking-wider ${sel ? 'text-zinc-400' : 'text-zinc-500'}`}>{a.categoryLabel}</span>
                     <span className="block text-[13px] font-bold leading-snug mt-1 pr-5">{a.label}</span>
@@ -278,7 +278,7 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
         </section>
 
         {/* Foto */}
-        <section className="order-1 xl:order-2" aria-label="Foto produk" data-reveal data-rx="0" data-ry="30" data-rdelay="150">
+        <section className="order-1 xl:order-2 min-w-0" aria-label="Foto produk" data-reveal data-rx="0" data-ry="30" data-rdelay="150">
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {uploadSlot('Tampak depan', 'Wajib', productImg, handleUploadFront, () => { setProductImg(null); setProductImgBack(null); if (onClearImage) onClearImage(); }, true)}
             {uploadSlot('Tampak belakang', 'Opsional', productImgBack, handleUploadBack, () => setProductImgBack(null), false)}
@@ -287,7 +287,7 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
         </section>
 
         {/* Ringkasan + Generate */}
-        <aside className="order-3 lg:sticky lg:top-24 self-start" data-reveal data-rx="32" data-ry="10" data-rdelay="240">
+        <aside className="order-3 min-w-0 lg:sticky lg:top-24 self-start" data-reveal data-rx="32" data-ry="10" data-rdelay="240">
           <div className="rounded-3xl border border-zinc-200 bg-zinc-50 p-5 space-y-4">
             <h3 className="text-sm font-bold">Ringkasan</h3>
             <dl className="space-y-2.5 text-[13px]">

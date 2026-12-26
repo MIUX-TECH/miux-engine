@@ -37,7 +37,8 @@ body {
 
 /* ---------- Safe-area helpers ---------- */
 .app-header { height: calc(3.5rem + var(--safe-top)); padding-top: var(--safe-top); }
-.app-main { padding-top: calc(5rem + var(--safe-top)); padding-bottom: calc(8.5rem + var(--safe-bottom)); }
+.app-main { padding-top: calc(5rem + var(--safe-top)); padding-bottom: calc(11.75rem + var(--safe-bottom)); }
+@media (min-width: 1024px) { .app-main { padding-bottom: calc(8.5rem + var(--safe-bottom)); } }
 .bottom-nav-wrap { bottom: calc(1rem + var(--safe-bottom)); padding-left: max(1rem, var(--safe-left)); padding-right: max(1rem, var(--safe-right)); }
 .generate-float { bottom: calc(5.25rem + var(--safe-bottom)); left: max(1rem, var(--safe-left)); right: max(1rem, var(--safe-right)); }
 .toast-wrap { bottom: calc(9.5rem + var(--safe-bottom)); right: max(1rem, var(--safe-right)); left: max(1rem, var(--safe-left)); }
@@ -48,20 +49,20 @@ body {
    hanya transform+opacity (compositor). fill backwards: setelah selesai
    elemen kembali natural sehingga hover/active tetap hidup. */
 @keyframes tx-in {
-  from { opacity: 0; transform: translate3d(var(--tx-x, 0px), var(--tx-y, 18px), 0) scale(var(--tx-s, .98)) rotate(var(--tx-r, 0deg)); }
+  from { opacity: 0; transform: translate3d(var(--tx-x, 0px), var(--tx-y, 18px), 0) scale(var(--tx-s, 1)) rotate(var(--tx-r, 0deg)); }
   to { opacity: 1; transform: none; }
 }
 .tx { animation: tx-in var(--tx-dur, .65s) var(--ease-out) backwards; animation-delay: var(--tx-delay, 0ms); will-change: transform, opacity; }
 @keyframes tx-out {
   from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translate3d(var(--tx-x, 0px), var(--tx-y, -14px), 0) scale(var(--tx-s, .985)); }
+  to { opacity: 0; transform: translate3d(var(--tx-x, 0px), var(--tx-y, -14px), 0) scale(var(--tx-s, 1)); }
 }
 .tx-exit { animation: tx-out .19s var(--ease) both; pointer-events: none; }
-.tx-from-left { --tx-x: -34px; --tx-y: 6px; }
-.tx-from-right { --tx-x: 34px; --tx-y: 6px; }
+.tx-from-left { --tx-x: -18px; --tx-y: 4px; }
+.tx-from-right { --tx-x: 18px; --tx-y: 4px; }
 .tx-from-top { --tx-x: 0px; --tx-y: -26px; }
 .tx-from-bottom { --tx-x: 0px; --tx-y: 30px; }
-.tx-from-center { --tx-x: 0px; --tx-y: 0px; --tx-s: .94; }
+.tx-from-center { --tx-x: 0px; --tx-y: 0px; --tx-s: .995; }
 
 /* Tombol & kartu terasa hidup di semua permukaan */
 button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -138,12 +139,12 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 
 /* Keluar intro: kartu terbang menyebar, wordmark menyusut ke kiri-atas,
    latar memudar membuka studio yang sudah ter-render di belakang. */
-.intro-leaving { transition: opacity .5s var(--ease); opacity: 0; pointer-events: none; }
-.intro-leaving .intro-stage { transition: transform .5s var(--ease-out), opacity .5s var(--ease); transform: scale(.96); opacity: 0; }
-.intro-leaving .intro-card-l { transition: transform .5s var(--ease-out); transform: translate(-46vw, 24dvh) rotate(-14deg) scale(.7); }
-.intro-leaving .intro-card-r { transition: transform .5s var(--ease-out); transform: translate(46vw, 24dvh) rotate(14deg) scale(.7); }
-.intro-leaving .intro-card-c { transition: transform .5s var(--ease-out); transform: translateY(30dvh) scale(.72); }
-.intro-leaving .intro-wordmark { transition: transform .5s var(--ease-out), opacity .4s var(--ease); transform: translate(-38vw, -38dvh) scale(.32); opacity: 0; }
+.intro-leaving { transition: opacity .34s var(--ease); opacity: 0; pointer-events: none; }
+.intro-leaving .intro-stage { transition: transform .42s var(--ease-out), opacity .3s var(--ease); transform: translateY(10px); opacity: 0; }
+.intro-leaving .intro-card-l { transition: transform .42s var(--ease-out); transform: translate(-46vw, 24dvh) rotate(-14deg) scale(.7); }
+.intro-leaving .intro-card-r { transition: transform .42s var(--ease-out); transform: translate(46vw, 24dvh) rotate(14deg) scale(.7); }
+.intro-leaving .intro-card-c { transition: transform .42s var(--ease-out); transform: translateY(30dvh) scale(.72); }
+.intro-leaving .intro-wordmark { transition: transform .42s var(--ease-out), opacity .3s var(--ease); transform: translate(-38vw, -38dvh) scale(.32); opacity: 0; }
 
 @media (max-height: 700px) {
   .intro-scale { transform: scale(.82); }
@@ -156,6 +157,7 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
   .intro-auto-bar { animation: none; transform: scaleX(1); }
+  .pre-reveal [data-reveal] { opacity: 1; transform: none; }
 }
 /* Sebelum intro selesai, elemen reveal disembunyikan; WAAPI menganimasikannya
    bersamaan dari segala arah saat intro tutup (tanpa remount, state aman). */

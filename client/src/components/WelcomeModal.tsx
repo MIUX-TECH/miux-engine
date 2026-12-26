@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-interface WelcomeModalProps { isOpen: boolean; onClose: () => void; }
+interface WelcomeModalProps { isOpen: boolean; onClose: () => void; onRevealStart?: () => void; }
 
 /**
  * Intro motion graphic 2,8 detik — tampil setiap kunjungan (keputusan Tzep).
@@ -13,7 +13,7 @@ interface WelcomeModalProps { isOpen: boolean; onClose: () => void; }
 const AUTO_OPEN_MS = 4600;
 const EXIT_MS = 520;
 
-const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) => {
+const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onRevealStart }) => {
   const [leaving, setLeaving] = useState(false);
   const timers = useRef<number[]>([]);
   const touchY = useRef<number | null>(null);
@@ -24,9 +24,13 @@ const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) => {
     if (closedRef.current) return;
     closedRef.current = true;
     timers.current.forEach(clearTimeout);
+    // Reveal studio bersamaan dengan intro keluar, bukan setelah overlay
+    // putih selesai memudar — mencegah flash near-white di tengah transisi.
+    onRevealStart?.();
     setLeaving(true);
-    timers.current.push(window.setTimeout(onClose, EXIT_MS));
-  }, [onClose]);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    timers.current.push(window.setTimeout(onClose, reduced ? 40 : EXIT_MS));
+  }, [onClose, onRevealStart]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -78,7 +82,7 @@ const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) => {
         touchY.current = null;
       }}>
       <button onClick={(e) => { e.stopPropagation(); close(); }} aria-label="Lewati intro"
-        className="absolute right-4 h-11 px-5 rounded-full border border-zinc-200 text-xs font-semibold text-zinc-500 hover:border-zinc-950 hover:text-zinc-950 bg-white z-10"
+        className="absolute right-4 min-h-[44px] min-w-[96px] px-6 rounded-full border border-zinc-300 text-sm font-semibold text-zinc-700 hover:border-zinc-950 hover:text-zinc-950 bg-white z-10"
         style={{ top: 'calc(1rem + env(safe-area-inset-top))' }}>
         Lewati
       </button>
