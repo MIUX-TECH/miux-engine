@@ -42,9 +42,9 @@ const SPOT_AREAS: Record<string, string[]> = {
   street: ['curb edge by the parked motorbikes', 'under the street lamp pool of light', 'beside the shuttered shopfront', 'on the zebra crossing corner', 'against the graffiti wall end', 'by the food cart steam', 'alley entrance', 'next to the bus stop pole', 'on the cracked sidewalk tiles', 'under the shop awning drip line', 'beside the stacked crates', 'at the parking row gap'],
   cafe: ['window seat with street behind', 'counter edge near the menu board', 'corner table under the pendant lamp', 'doorway threshold of the cafe', 'beside the pastry display glass', 'stool row facing the street', 'near the neon sign reflection', 'by the stacked chairs', 'under the hanging plants', 'at the takeaway pickup shelf', 'beside the chalkboard menu', 'window reflection double frame'],
   minimarket: ['drinks fridge door glow', 'snack aisle end cap', 'checkout queue side', 'entrance mat with door chime', 'instant noodle shelf row', 'freezer chest edge', 'promo stand corner', 'window poster backdrop', 'coffee machine corner', 'parking line outside the glass', 'basket stack beside the door', 'bright aisle vanishing point'],
-  campus: ['stairwell landing window', 'corridor pillar shadow', 'canteen bench end', 'library steps edge', 'classroom doorway frame', 'notice board wall', 'courtyard tree shade', 'bike rack row', 'lecture hall side door', 'vending machine glow', 'open field fence line', 'shuttle stop bench'],
+  campus: ['stairwell landing window', 'corridor pillar shadow', 'classroom doorway frame', 'notice board wall', 'library steps edge', 'canteen bench end', 'courtyard tree shade', 'vending machine glow', 'lecture hall side door', 'shuttle stop bench', 'bike rack row', 'open field fence line'],
   transit: ['platform yellow line edge', 'train door window reflection', 'station stair mid-landing', 'ticket gate side', 'bench row under the sign', 'pillar with route map', 'escalator side glass', 'waiting area window light', 'footbridge railing', 'exit tunnel entrance', 'vending corner of the station', 'platform end open sky'],
-  home: ['bedroom door frame', 'desk chair spun sideways', 'window curtain light edge', 'kitchen counter corner', 'balcony railing view', 'sofa arm perch', 'wardrobe mirror side', 'staircase bottom step', 'laundry rack backdrop', 'floor cushion corner', 'bookshelf aisle gap', 'front porch step'],
+  home: ['bedroom door frame', 'wardrobe mirror side', 'bookshelf aisle gap', 'desk chair spun sideways', 'window curtain light edge', 'balcony railing view', 'sofa arm perch', 'floor cushion corner', 'kitchen counter corner', 'laundry rack backdrop', 'staircase bottom step', 'front porch step'],
   market: ['stall awning shade edge', 'produce crate stack side', 'narrow aisle passing point', 'hanging lamp row', 'scale counter corner', 'plastic stool cluster', 'tarpaulin color backdrop', 'ice box beside the stall', 'alley between stalls', 'motorbike parking fringe', 'banner pole base', 'wet concrete reflection patch'],
   mall: ['escalator landing glass', 'storefront window glow', 'food court table edge', 'atrium railing overlook', 'elevator lobby mirror', 'promo booth corner', 'cinema poster wall', 'parking basement pillar', 'skylight pool on tiles', 'bench by the fountain', 'fitting room corridor entrance', 'rooftop garden door'],
   gym: ['rack row aisle', 'mirror wall side angle', 'bench press end', 'treadmill window line', 'locker corridor corner', 'mat area edge', 'cable machine frame', 'water station side', 'entrance turnstile', 'stretching corner light', 'dumbbell rack foreground', 'studio door glass'],
@@ -157,6 +157,24 @@ const spotSemanticOk = (text: string, area: string): boolean => {
   if (/\baisle\b/.test(x) && !['minimarket', 'market', 'gym', 'home'].includes(area)) return false;
   return true;
 };
+// Spot foto harus tetangga rute spot video (jarak indeks <=2 dalam area).
+export const spotDistance = (area: string, a: string, b: string): number => {
+  const arr = SPOT_AREAS[area] || []; const ia = arr.indexOf(a), ib = arr.indexOf(b);
+  return ia < 0 || ib < 0 ? 99 : Math.abs(ia - ib);
+};
+// Entry beat 1 harus cocok dengan spot video.
+const enterSpotOk = (enter: string, spot: string): boolean => {
+  const e = enter.toLowerCase(), sp = spot.toLowerCase();
+  if (/drops into the seat/.test(e)) return /seat|bench|stool|sofa|chair|cushion|perch|table edge/.test(sp);
+  if (/comes down the last steps/.test(e)) return /stair|steps|step|landing/.test(sp);
+  if (/pushes through the doorway/.test(e)) return /door|doorway|entrance|threshold|gate|tunnel/.test(sp);
+  if (/hops off the curb/.test(e)) return /curb|sidewalk|zebra|parking|street|alley/.test(sp);
+  if (/emerges from the crowd/.test(e)) return /crossing|market|aisle|platform|queue|atrium|stall|gate/.test(sp);
+  if (/swings around the corner post/.test(e)) return /corner|pillar|pole|post|wall|fence/.test(sp);
+  return true;
+};
+const condensationOk = (prop: string): boolean =>
+  !/condensation/i.test(prop) || /iced tea|iced drink|water bottle/i.test(prop);
 const lightingFor = (spot: string, area: string): string => {
   const x = spot.toLowerCase();
   if (/neon|fridge|freezer|vending|glow|poster|storefront|display/.test(x)) return `ambient glow from the ${spot}, product front evenly lit and clearly readable`;
@@ -186,6 +204,9 @@ export const validateScenePlans = (plans: ScenePlan[]): string[] => {
   const uniq = (vals: string[], name: string) => { if (new Set(vals).size !== vals.length) errs.push(`repeat:${name}`); };
   uniq(plans.map(p => p.spot), 'spot'); uniq(plans.map(p => p.photoSpot), 'photoSpot');
   uniq(plans.map(p => targetSemanticKey(p.targetAction)), 'targetSemantic');
+  const camCounts = new Map<string, number>();
+  plans.forEach(p => p.beats.forEach(b => camCounts.set(cameraBase(b.camera), (camCounts.get(cameraBase(b.camera)) || 0) + 1)));
+  camCounts.forEach((c, b) => { if (c > 2) errs.push(`camera-overused:${b}`); });
   for (const p of plans) {
     if (!areaSpots.includes(p.spot) || !areaSpots.includes(p.photoSpot)) errs.push(`spot-area:${p.index}`);
     if (p.spot === p.photoSpot) errs.push(`photo-spot-same:${p.index}`);
@@ -201,6 +222,11 @@ export const validateScenePlans = (plans: ScenePlan[]): string[] => {
     if (targetSemanticKey(p.photoAction) === targetSemanticKey(p.targetAction)) errs.push(`photo-target-leak:${p.index}`);
     if (!p.photoLighting.includes(p.photoSpot)) errs.push(`photo-lighting-spot:${p.index}`);
     if (!p.videoLighting.includes(p.spot)) errs.push(`video-lighting-spot:${p.index}`);
+    if (spotDistance(p.area, p.spot, p.photoSpot) > 2) errs.push(`spot-not-nearby:${p.index}`);
+    if (!enterSpotOk(p.beats[0].action, p.spot)) errs.push(`enter-spot-mismatch:${p.index}`);
+    if (!condensationOk(p.prop)) errs.push(`condensation-non-drink:${p.index}`);
+    p.beats.forEach((b, bi) => { if (bi < 3 && /closing/i.test(b.camera)) errs.push(`closing-camera-early:${p.index}`); });
+    if (!p.shot.toLowerCase().includes(p.composition.toLowerCase().replace('tight center crop','tight crop'))) errs.push(`composition-contradiction:${p.index}`);
   }
   return errs;
 };
@@ -210,9 +236,16 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   const area = areaKeyFor(opts.locationDesc);
   const clean = (pool: string[]) => pool.filter(p =>
     !(opts.isFaceless && FACE_RE.test(p)) && !(opts.isHijab && HIJAB_RE.test(p)) && spotSemanticOk(p, area));
-  const allSpots = pickDistinct(SPOT_AREAS[area], Math.min(n * 2, SPOT_AREAS[area].length), recent);
-  const spots = allSpots.slice(0, n);
-  const photoSpots = allSpots.slice(n, n * 2).length === n ? allSpots.slice(n, n * 2) : spots.map((_, i) => SPOT_AREAS[area].find(x => x !== spots[i] && !spots.includes(x)) || spots[i]);
+  const areaSpots = SPOT_AREAS[area];
+  const spots = pickDistinct(areaSpots, n, recent);
+  const usedSpots = new Set(spots);
+  const photoSpots = spots.map(sp => {
+    const idx = areaSpots.indexOf(sp);
+    const neighbors = [1, -1, 2, -2].map(d => areaSpots[idx + d]).filter(x => x && !usedSpots.has(x) && !recent.has(x));
+    const anyNeighbor = [1, -1, 2, -2].map(d => areaSpots[idx + d]).filter(x => x && !usedSpots.has(x));
+    const pick = neighbors[0] || anyNeighbor[0] || areaSpots.find(x => x !== sp) || sp;
+    usedSpots.add(pick); recent.add(pick); return pick;
+  });
   const shotsArc = ['wide full shot', 'medium shot', 'detail close shot', 'medium close shot', 'medium shot'];
   const shotPool = clean(POOL_SHOT);
   const shots = Array.from({ length: n }, (_, i) => {
@@ -223,7 +256,14 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   });
   const families = shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction'])
     .concat(shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction'])).slice(0, n);
-  const enters = pickDistinct(clean(POOL_BEAT_ENTER), n, recent);
+  const enterPool = clean(POOL_BEAT_ENTER);
+  const enters: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const cands = shuffle(enterPool.filter(e => enterSpotOk(e, spots[i]) && !enters.includes(e) && !recent.has(e)));
+    const fallback = shuffle(enterPool.filter(e => enterSpotOk(e, spots[i]) && !enters.includes(e)));
+    const pick = cands[0] || fallback[0] || enterPool[0];
+    enters.push(pick); recent.add(pick);
+  }
   const reveals = pickDistinct(clean(POOL_BEAT_REVEAL), n, recent);
   const details = pickDistinct(clean(POOL_BEAT_DETAIL), n, recent);
   // Target semantik unik dalam konsep: satu keluarga makna per scene.
@@ -232,7 +272,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   for (const c of closingPool) { const k = targetSemanticKey(c); if (!usedSem.has(k) && !recent.has(c)) { closings.push(c); usedSem.add(k); if (closings.length === n) break; } }
   for (const c of closingPool) { if (closings.length === n) break; const k = targetSemanticKey(c); if (!usedSem.has(k) && !closings.includes(c)) { closings.push(c); usedSem.add(k); } }
   closings.forEach(c => recent.add(c));
-  const props = pickDistinct(clean(POOL_PROP).filter(p => propAreaOk(p, area)), n, recent);
+  const props = pickDistinct(clean(POOL_PROP).filter(p => propAreaOk(p, area) && condensationOk(p)), n, recent);
   const fabrics = pickDistinct(clean(POOL_FABRIC), n, recent);
   const chains = pickDistinct(clean(POOL_CHAIN), n, recent);
   const interruptions = pickDistinct(clean(POOL_INTERRUPTION).filter(x => {
@@ -245,13 +285,19 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   }), n, recent);
   const photoActions = pickDistinct(clean(PHOTO_ACTIONS), n, recent);
   const cameraPool = clean(POOL_CAMERA_BEAT);
-  const comps = ['subject left third', 'subject center', 'subject right third', 'subject low in frame', 'tight center crop'];
+  const camUse = new Map<string, number>();
   return Array.from({ length: n }, (_, i) => {
     const target = families[i] === 'prop-interaction' ? props[i] : closings[i];
     const interrupt = opts.chaosLevel >= 4 ? ` Interruption: ${interruptions[i]}.` : '';
     // Kamera: 4 gerakan dasar berbeda dalam satu video.
     const cams: string[] = []; const usedBase = new Set<string>();
-    for (const c of shuffle(cameraPool)) { const b = cameraBase(c); if (!usedBase.has(b)) { cams.push(c); usedBase.add(b); if (cams.length === 4) break; } }
+    for (let bi = 0; bi < 4; bi++) {
+      const cands = shuffle(cameraPool.filter(c => !usedBase.has(cameraBase(c)) && (bi === 3 || !/closing/i.test(c))));
+      cands.sort((a, b) => (camUse.get(cameraBase(a)) || 0) - (camUse.get(cameraBase(b)) || 0));
+      const pick = cands[0];
+      cams.push(pick); usedBase.add(cameraBase(pick));
+      camUse.set(cameraBase(pick), (camUse.get(cameraBase(pick)) || 0) + 1);
+    }
     const beats: BeatPlan[] = [
       { time: '0.0-2.0s', role: 'hook-enter', action: enters[i], camera: cams[0], product: 'product enters frame clearly, never covered' },
       { time: '2.0-4.5s', role: 'product-reveal', action: reveals[i], camera: cams[1], product: 'product is the hero, front exactly as in the reference and drape readable' },
@@ -261,7 +307,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     const photoAction = `${photoActions[i]} at ${photoSpots[i]}; moments before the video target action, not yet performing it; product fully visible, unobstructed, stylish edgy candid`;
     return {
       index: i, family: families[i], spot: spots[i], photoSpot: photoSpots[i], area,
-      shot: shots[i], composition: comps[i % comps.length], camera: cams[1],
+      shot: shots[i], composition: shots[i].split(', ').slice(1).join(', '), camera: cams[1],
       photoAction, targetAction: target, beats, chain: chains[i],
       prop: props[i], fabric: fabrics[i],
       photoLighting: lightingFor(photoSpots[i], area), videoLighting: lightingFor(spots[i], area),

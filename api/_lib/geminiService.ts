@@ -364,7 +364,7 @@ const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: bool
     const action = plan ? plan.photoAction : scrubInventedProductFeatures(sanitizeActionText(l.action_pose), 'Natural relaxed pose, product fully visible');
     const product = GENERIC_PRODUCT;
     const lighting = plan ? plan.photoLighting : scrubInventedProductFeatures(l.lighting_atmosphere, 'Natural ambient lighting, product clearly readable');
-    const angle = plan ? `${plan.shot}, ${plan.composition}, at ${plan.photoSpot}` : scrubInventedProductFeatures(l.camera_angle, 'Eye-level handheld snapshot');
+    const angle = plan ? `${plan.shot}, at ${plan.photoSpot}` : scrubInventedProductFeatures(l.camera_angle, 'Eye-level handheld snapshot');
     const planBlock = plan ? `\nSCENE PLAN (PHOTO COMPANION): photo spot: ${plan.photoSpot}; shot: ${plan.shot}; composition: ${plan.composition}; action: ${plan.photoAction}. Product always clearly visible and unobstructed; any prop stays low/beside and never covers the product. This photo is moments BEFORE the video target action and must NOT already perform it: ${plan.targetAction}.` : '';
     if (isFaceless) {
         return `${HYPER_REALISM_BASE_FACELESS}
