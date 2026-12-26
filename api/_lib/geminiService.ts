@@ -29,6 +29,7 @@ import {
     findHardConflicts,
     pickLookAndLocation
 } from "./entropyEngine.js";
+import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan } from "./scenePlan.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
 const HYPER_REALISM_BASE = `
@@ -96,7 +97,7 @@ viral tiktok style, authentic kinetic realism, unedited, natural film grain, rea
 
 const VIDEO_TRAINING_RULES = `
 >>> VIDEO GENERATION TRAINING & KINETIC RULES <<<
-- One continuous, fluid sequence per shot (4-5 seconds realistic temporal pacing).
+- One continuous 10-second shot, 4 beats (0-2, 2-4.5, 4.5-7, 7-10s), no cuts. Product clearly visible in every beat, stylish edgy candid.
 - Realistic subject motion: organic walking stride, natural weight shift, adjusting posture, breathing, natural hand gestures, or casual interaction.
 - Natural garment & fabric physics: fabric sways naturally with body stride, folds crease organically under gravity, seams and hemline respond to motion.
 - CRITICAL PERSPECTIVE LOCK:
@@ -115,7 +116,9 @@ const visualStructureSchema = {
         action_pose: { type: Type.STRING, description: "EXACT action in ENGLISH. e.g. 'shielding eyes from light'." },
         product_placement: { type: Type.STRING, description: "Where is the product? e.g. 'worn naturally' OR 'placed on marble table'." },
         lighting_atmosphere: { type: Type.STRING, description: "Specific lighting instruction in ENGLISH." },
-        camera_angle: { type: Type.STRING, description: "Specific camera angle in ENGLISH." }
+        camera_angle: { type: Type.STRING, description: "Specific camera angle in ENGLISH." },
+        spot: { type: Type.STRING, description: "Nearby correlated spot from scene matrix." },
+        shot_size: { type: Type.STRING, description: "Shot size from scene matrix." }
     },
     required: ["subject_desc", "action_pose", "product_placement", "lighting_atmosphere", "camera_angle"]
 };
@@ -129,7 +132,8 @@ const videoStructureSchema = {
         micro_story: { type: Type.STRING, description: "Short emotional context and kinetic intention. e.g. 'Subject is feeling confident, striding down the street, checking cuff before pausing.'" },
         camera_motion: { type: Type.STRING, description: "Specific camera movement and framing. e.g. 'Smooth eye-level tracking dolly gliding forward alongside walking subject with subtle handheld stabilization'." },
         product_placement: { type: Type.STRING, description: "How the product is shown and remains stable. e.g. 'Logo and graphic print on chest clearly visible, fabric creases responding naturally to movement'." },
-        engine_safety_rules: { type: Type.STRING, description: "Specific safety rules for this scene to prevent glitches. e.g. 'Strict perspective lock matching active reference, no 180-degree turns, no garment morphing, stable lighting across frames'." }
+        engine_safety_rules: { type: Type.STRING, description: "Safety rules, perspective lock, no turns, no morphing." },
+        beats: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Exactly 4 short beat strings for 10s video in order." }
     },
     required: ["subject_movement", "scene_atmosphere", "micro_story", "camera_motion", "product_placement", "engine_safety_rules"]
 };
@@ -317,7 +321,8 @@ export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiSt
     return explanation ? `${head} ${explanation}` : head;
 };
 
-const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: boolean = false): string => {
+const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: boolean = false, plan?: ScenePlan): string => {
+    const planBlock = plan ? `\nSCENE PLAN (PHOTO COMPANION): nearby correlated spot: ${plan.photoSpot}; shot: ${plan.shot}; composition: ${plan.composition}; action: ${plan.photoAction}. Product always clearly visible and unobstructed. This photo is moments BEFORE the video target action and must NOT already perform it: ${plan.targetAction}.` : '';
     const l = logic || {};
     if (isFaceless) {
         const subject = sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus');
@@ -345,10 +350,10 @@ Subject: ${subject}
 Action: ${action}
 Product: ${product}
 Lighting: ${lighting}
-Angle: ${angle}`.trim();
+Angle: ${angle}${planBlock}`.trim();
 };
 
-export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string, isFaceless: boolean = false): string => {
+export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string, isFaceless: boolean = false, plan?: ScenePlan): string => {
     const l = logic || {};
     const subject = isFaceless
         ? sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')
@@ -372,9 +377,14 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
         ? ((activeReference === 'back') ? 'NECK-DOWN REAR TORSO PERSPECTIVE ONLY' : 'NECK-DOWN FRONT / THREE-QUARTER TORSO PERSPECTIVE ONLY')
         : ((activeReference === 'back') ? 'BACK / REAR PERSPECTIVE ONLY' : 'FRONTAL / THREE-QUARTER PERSPECTIVE ONLY');
 
+    const beatBlock = plan ? `DURATION: 10 seconds, one continuous shot, no cuts, 4 beats.
+CONTINUITY LOCK: same model, outfit, product, lighting and nearby correlated area as the companion photo (photo spot: ${plan.photoSpot}; video spot: ${plan.spot}). The photo shows moments BEFORE the target action; this video leads into it, do not start already performing it.
+${plan.beats.map((b, i) => `BEAT ${i + 1} (${b.time} ${b.role}): ${b.action}. Camera: ${b.camera}. Product: ${b.product}.`).join('\n')}
+Chain: ${plan.chain}. Prop: ${plan.prop}. Fabric: ${plan.fabric}.
+` : '';
     return `${HYPER_REALISM_VIDEO_BASE}
 
-SUBJECT:
+${beatBlock}SUBJECT:
 ${subject}
 
 ACTION & KINETIC DYNAMICS:
@@ -397,7 +407,7 @@ PERSPECTIVE LOCK & ENGINE SAFETY RULES:
 - Active Angle: ${ref}
 - Strict single-perspective consistency with initial frame.
 - NO 180-degree or 360-degree body turns; never expose unreferenced garment sides.
-- Pacing: Organic 4-5 second realistic temporal dynamics (cadence, fabric drape, gravity response).
+- Pacing: 10 seconds, 4 beats as above; one big movement plus one small product movement per beat.
 - Keep lighting and color grading strictly consistent across all frames; no flicker.
 - ${rules}
 
@@ -453,7 +463,7 @@ export const dedupeCaptionHashtags = (caption: any, hashtags: string[]): { viral
     return { viralCaption: text, hashtags: hashtags.filter(t => !seen.has(t.toLowerCase())) };
 };
 
-export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string, lock?: ConceptLockLabel): UGCConcept => {
+export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string, lock?: ConceptLockLabel, scenePlans?: ScenePlan[]): UGCConcept => {
   if (!concept || !Array.isArray(concept.scenes)) {
       if (!concept) return { title: "", strategy: "", viralCaption: "", hashtags: [], scenes: [] };
       const cleaned = dedupeCaptionHashtags(concept.viralCaption, sanitizeHashtags(concept.hashtags, modelType));
@@ -461,7 +471,8 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
   }
 
   const isFaceless = isFacelessModel(modelType);
-  const processedScenes = concept.scenes.map((scene: any) => {
+  const processedScenes = concept.scenes.map((scene: any, sceneIdx: number) => {
+    const plan = scenePlans?.[sceneIdx];
     const visualLogic = scene.visual_logic || null;
     const videoLogic = scene.video_logic || null;
     const activeRefEarly = scene.active_reference || 'front';
@@ -483,7 +494,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
         videoLogic.subject_desc = visualLogic.subject_desc;
     }
 
-    const compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless);
+    const compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless, plan);
 
     // Dynamically resolve camera motion per scene if not provided by Gemini, or use Gemini's if valid
     let sceneCamera = videoLogic?.camera_motion;
@@ -502,12 +513,13 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     }
     const artifacts = videoArtifacts || "Slight motion blur";
     const activeRef = scene.active_reference || 'front';
-    const compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless);
+    const compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan);
 
     const newScene = {
         ...scene,
         imageEditPrompt: compiledImagePrompt,
-        videoGenPrompt: compiledVideoPrompt
+        videoGenPrompt: compiledVideoPrompt,
+        sceneLabel: plan?.label
     };
     delete newScene.visual_logic;
     delete newScene.video_logic;
@@ -1018,6 +1030,11 @@ export const generateOutfitConcepts = async (
             sampleConceptEntropy(2),
             sampleConceptEntropy(3),
         ];
+        const conceptScenePlans = conceptEntropies.map(e => sampleSceneMatrix({
+            sceneCount, chaosLevel, locationDesc: e.selectedLocationDesc,
+            isFaceless: isFacelessBody, isHijab: /hijab/i.test(modelType),
+            isHandsOnly: isProductOnly, recentPicks,
+        }));
 
         const voicePersona = getVoicePersonaPrompt(narrationStyle);
 
@@ -1053,7 +1070,7 @@ export const generateOutfitConcepts = async (
         >>> STRICT DISTINCT VISUAL & POOL LOCKS (EACH CONCEPT MUST USE ITS ASSIGNED POOL) <<<
         PENTING: Setiap konsep (1, 2, 3) HARUS menggunakan pool visual, lokasi, aktivitas, dan vibe yang BERBEDA sesuai pembagian di bawah ini. JANGAN mencampuradukkan lokasi antar konsep!
 
-        ${conceptEntropies.map(c => c.promptBlock).join("\n")}
+        ${conceptEntropies.map((c,i) => c.promptBlock + sceneMatrixPromptBlock(conceptScenePlans[i])).join("\n")}
 
         CRITICAL VISUAL INSTRUCTIONS:
         ${isFacelessBody
@@ -1101,10 +1118,10 @@ export const generateOutfitConcepts = async (
         OUTPUT RULES:
         1. **Concept Count (CRITICAL)**: You MUST ALWAYS generate EXACTLY 3 unique video concepts (Concept 1, Concept 2, and Concept 3) in the "concepts" array. NEVER return only 1 or 2 concepts. The "concepts" array length MUST BE EXACTLY 3.
         2. **Distinct Pools Per Concept (CRITICAL)**:
-           - All scenes in Concept 1 MUST strictly follow KONSEP 1 VISUAL LOCK (Location 1, Activity 1, Camera Angle 1).
-           - All scenes in Concept 2 MUST strictly follow KONSEP 2 VISUAL LOCK (Location 2, Activity 2, Camera Angle 2 - DIFFERENT pool from Concept 1).
-           - All scenes in Concept 3 MUST strictly follow KONSEP 3 VISUAL LOCK (Location 3, Activity 3, Camera Angle 3 - DIFFERENT pool from Concept 1 & 2).
-           - Within each concept, the location and visual vibe must remain consistent across its ${sceneCount} scenes.
+           - Concept 1 follows KONSEP 1 lock for look/location area, but each scene MUST follow its own SCENE MATRIX row (different nearby spot, shot, family).
+           - Concept 2 follows KONSEP 2 lock area, scenes differ per SCENE MATRIX row.
+           - Concept 3 follows KONSEP 3 lock area, scenes differ per SCENE MATRIX row.
+           - Within each concept, spots may differ but stay nearby and correlated in the same area; vibe consistent.
         3. **Scene Count**: Exactly ${sceneCount} scenes per concept.
         4. **Language Rules**:
            - Judul konsep, strategi (penjelasan singkat konsep 1-2 kalimat), deskripsi scene (penjelasan singkat visual scene 1-2 kalimat), textOverlay, narasi: **BAHASA INDONESIA**.
@@ -1248,7 +1265,7 @@ export const generateOutfitConcepts = async (
         // Pass each concept's respective selectedLocationDesc and videoArtifacts to processConcept
         data.concepts = data.concepts.map((c, idx) => {
             const entropy = conceptEntropies[idx] || conceptEntropies[0];
-            return processConcept(c, options, entropy.videoArtifacts.label, entropy.selectedLocationDesc, videoChaosLevel, modelType, entropy.lock);
+            return processConcept(c, options, entropy.videoArtifacts.label, entropy.selectedLocationDesc, videoChaosLevel, modelType, entropy.lock, conceptScenePlans[idx]);
         });
 
         return data;
@@ -1454,6 +1471,12 @@ export const regenerateSingleConcept = async (
         `;
     }
 
+    const regenScenePlans = sampleSceneMatrix({
+        sceneCount: options.sceneCount, chaosLevel, locationDesc: selectedLocationDesc,
+        isFaceless: !!modelType && isFacelessModel(modelType),
+        isHijab: !!modelType && /hijab/i.test(modelType),
+        isHandsOnly: !!modelType && /hands|review/i.test(modelType), recentPicks,
+    });
     const requestContents = {
       parts: [
         ...parts,
@@ -1461,6 +1484,7 @@ export const regenerateSingleConcept = async (
           text: `Create ONE unique UGC video concept. ${options.sceneCount} Scenes.
           ${backImageContext}
           ${specificPrompt}
+          ${sceneMatrixPromptBlock(regenScenePlans)}
           ${negativePrompt}
           Provide EXACTLY 5 relevant hashtags WITHOUT the '#' symbol (e.g. ["ootd", "outfitinspo", "tiktokfashion", "style", "racuntiktok"]).
 
@@ -1514,7 +1538,7 @@ export const regenerateSingleConcept = async (
 
     const parsed = safeJsonParse(response.text || "{}");
     const concept = (parsed.concepts && Array.isArray(parsed.concepts) && parsed.concepts[0]) ? parsed.concepts[0] : parsed;
-    return processConcept(concept, options, videoArtifacts.label, selectedLocationDesc, videoChaosLevel, modelType, regenLock);
+    return processConcept(concept, options, videoArtifacts.label, selectedLocationDesc, videoChaosLevel, modelType, regenLock, regenScenePlans);
 
   } catch (error) {
     throw error;

@@ -118,6 +118,9 @@ const SceneItem: React.FC<{
             )}
             <span>{isBack ? 'TAMPAK BELAKANG' : 'TAMPAK DEPAN'}</span>
           </div>
+          {scene.sceneLabel && <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-wider">{scene.sceneLabel} · video 10d 4 beat</span>}
+          <div className="hidden">
+          </div>
         </div>
 
         {scene.voice_direction && (
