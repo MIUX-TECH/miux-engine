@@ -66,15 +66,15 @@ const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onRevealSt
   if (!isOpen) return null;
 
   const cards = [
-    { n: 1, cls: 'intro-card-l', chip: 'Archetype', z: 1 },
-    { n: 2, cls: 'intro-card-c', chip: 'Seberapa liar', z: 2 },
-    { n: 3, cls: 'intro-card-r', chip: 'Narasi', z: 1 },
+    { n: 1, cls: 'intro-card-l', chip: 'Archetype', chipCls: 'self-start', z: 1 },
+    { n: 2, cls: 'intro-card-c', chip: 'Liar', chipCls: 'self-center', z: 2 },
+    { n: 3, cls: 'intro-card-r', chip: 'Narasi', chipCls: 'self-end', z: 1 },
   ];
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Intro MIUX Studio. Foto produk jadi tiga konsep konten."
       className={`fixed inset-0 z-[100] bg-white flex items-center justify-center overflow-hidden ${leaving ? 'intro-leaving' : ''}`}
-      style={{ height: '100dvh', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
+      style={{ height: '100svh', maxHeight: '100dvh', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
       onClick={close}
       onTouchStart={(e) => { touchY.current = e.touches[0].clientY; }}
       onTouchEnd={(e) => {
@@ -87,44 +87,44 @@ const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onRevealSt
         Lewati
       </button>
 
-      <div className="intro-stage intro-scale flex flex-col items-center px-6 max-h-[92dvh]">
-        <div className="intro-dot w-3 h-3 rounded-full bg-zinc-950 mb-4" aria-hidden />
+      <div className="intro-stage intro-scale flex w-full max-w-[430px] flex-col items-center px-5 sm:px-6 max-h-full">
+        <div className="intro-dot w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-zinc-950 mb-2.5 sm:mb-4" aria-hidden />
         <div className="intro-wordmark text-center">
           <div className="overflow-hidden leading-none" aria-hidden>
             {'MIUX'.split('').map((ch, i) => (
-              <span key={i} className="intro-letter text-6xl sm:text-7xl font-extrabold tracking-tight text-zinc-950"
+              <span key={i} className="intro-letter text-5xl sm:text-7xl font-extrabold tracking-tight text-zinc-950"
                 style={{ animationDelay: `${0.35 + i * 0.11}s` }}>{ch}</span>
             ))}
           </div>
-          <div className="intro-line h-[3px] w-40 bg-zinc-950 rounded-full mt-4 mx-auto" aria-hidden />
-          <p className="intro-sub text-[11px] font-mono font-semibold tracking-[0.32em] text-zinc-500 uppercase mt-3">Studio Konten Produk</p>
+          <div className="intro-line h-[3px] w-32 sm:w-40 bg-zinc-950 rounded-full mt-3 sm:mt-4 mx-auto" aria-hidden />
+          <p className="intro-sub text-[11px] font-mono font-semibold tracking-[0.28em] sm:tracking-[0.32em] text-zinc-500 uppercase mt-2.5 sm:mt-3">Studio Konten Produk</p>
         </div>
 
         {/* Satu frame foto membelah jadi tiga kartu konsep */}
-        <div className="relative h-48 sm:h-56 w-full max-w-md mt-8" aria-hidden>
-          <div className="intro-frame absolute left-1/2 top-0 -ml-14 sm:-ml-16">
+        <div className="relative h-[13.75rem] sm:h-56 w-full max-w-md mt-5 sm:mt-8 shrink-0" aria-hidden>
+          <div className="intro-frame absolute left-1/2 top-0 -ml-12 sm:-ml-16">
             {cards.map((c, i) => (
               <div key={c.n}
-                className={`${c.cls} absolute left-0 top-0 w-28 sm:w-32 h-40 sm:h-44 rounded-2xl border border-zinc-200 bg-white shadow-[0_16px_40px_rgba(0,0,0,0.08)] p-3`}
+                className={`${c.cls} absolute left-0 top-0 w-24 sm:w-32 h-36 sm:h-44 overflow-hidden flex flex-col rounded-2xl border border-zinc-200 bg-white shadow-[0_16px_40px_rgba(0,0,0,0.08)] p-2.5 sm:p-3`}
                 style={{ zIndex: c.z }}>
-                <div className="w-full h-24 sm:h-28 rounded-xl bg-zinc-100 flex items-center justify-center text-2xl font-extrabold text-zinc-300">{c.n}</div>
-                <div className="mt-3 h-2 rounded bg-zinc-200 w-4/5" />
+                <div className="w-full h-20 sm:h-28 rounded-xl bg-zinc-100 flex items-center justify-center text-2xl font-extrabold text-zinc-300">{c.n}</div>
+                <div className="mt-2.5 sm:mt-3 h-2 rounded bg-zinc-200 w-4/5" />
                 <div className="mt-2 h-2 rounded bg-zinc-100 w-3/5" />
-                <span className="intro-chip inline-block mt-2.5 px-2.5 py-1 rounded-full border border-zinc-950 text-[11px] font-semibold text-zinc-950 bg-white"
+                <span className={`intro-chip ${c.chipCls} inline-block max-w-full truncate whitespace-nowrap mt-2 sm:mt-2.5 px-2 sm:px-2.5 py-1 rounded-full border border-zinc-950 text-[11px] font-semibold text-zinc-950 bg-white`}
                   style={{ animationDelay: `${1.85 + i * 0.12}s` }}>{c.chip}</span>
               </div>
             ))}
           </div>
-          <p className="intro-sub absolute -bottom-1 inset-x-0 text-center text-[11px] font-mono font-semibold tracking-[0.24em] text-zinc-500 uppercase" style={{ animationDelay: '1.55s' }}>
+          <p className="intro-sub absolute bottom-0 inset-x-0 text-center text-[11px] font-mono font-semibold tracking-[0.24em] text-zinc-500 uppercase" style={{ animationDelay: '1.55s' }}>
             1 foto → 3 konsep
           </p>
         </div>
 
-        <div className="intro-title text-center mt-6">
-          <p className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950">Foto produk jadi konsep konten.</p>
-          <p className="text-sm text-zinc-500 mt-2">Tiga konsep UGC, prompt, caption, dan narasi dalam sekali generate.</p>
+        <div className="intro-title text-center mt-3 sm:mt-6 px-1">
+          <p className="text-[22px] leading-tight sm:text-3xl font-bold tracking-tight text-zinc-950">Foto produk jadi konsep konten.</p>
+          <p className="text-[13px] leading-snug sm:text-sm text-zinc-500 mt-1.5 sm:mt-2">Tiga konsep UGC, prompt, caption, dan narasi dalam sekali generate.</p>
           {/* Empat tick beat video 10 detik */}
-          <div className="flex items-end justify-center gap-1.5 mt-4" aria-hidden>
+          <div className="flex items-end justify-center gap-1.5 mt-3 sm:mt-4" aria-hidden>
             {[0, 1, 2, 3].map(i => (
               <span key={i} className="intro-tick block w-1.5 rounded-full bg-zinc-950"
                 style={{ height: `${10 + i * 4}px`, animationDelay: `${2.2 + i * 0.09}s` }} />
@@ -133,7 +133,7 @@ const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onRevealSt
           </div>
         </div>
 
-        <div className="intro-start mt-7 flex flex-col items-center gap-3">
+        <div className="intro-start mt-5 sm:mt-7 flex flex-col items-center gap-2.5 sm:gap-3">
           <button ref={startRef} onClick={(e) => { e.stopPropagation(); close(); }}
             className="h-[52px] px-10 rounded-full bg-zinc-950 text-white text-sm font-bold hover:bg-zinc-800 shadow-[0_12px_32px_rgba(0,0,0,0.18)]">
             Mulai

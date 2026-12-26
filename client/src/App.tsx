@@ -93,13 +93,17 @@ const App: React.FC = () => {
       const x = Number(el.dataset.rx || 0);
       const y = Number(el.dataset.ry || 24);
       const delay = Number(el.dataset.rdelay || 0);
-      el.animate(
+      const animation = el.animate(
         [
           { opacity: 0.25, transform: `translate3d(${x}px, ${y}px, 0)` },
           { opacity: 1, transform: 'none' },
         ],
         { duration: 560, delay, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' },
       );
+      // Jangan biarkan WAAPI menggantung: transform sisa pada ancestor
+      // mengubah containing block elemen fixed (Generate melayang) dan
+      // memicu ghost compositing di Brave Android.
+      animation.onfinish = () => animation.cancel();
     });
   }, [revealed]);
 
@@ -326,7 +330,7 @@ const App: React.FC = () => {
         {activePage === 'create' && (
             <div key={`create-${analysis ? resultKey : 'studio'}`} className={`w-full min-w-0 ${pageLeaving ? 'tx-exit tx-from-left' : analysis ? 'tx-result' : 'tx tx-from-left'}`} style={analysis && !pageLeaving ? { ["--tx-opacity" as string]: ".65", ["--tx-x" as string]: "0px", ["--tx-y" as string]: "10px", ["--tx-dur" as string]: ".38s" } : undefined}>
                 {!analysis ? (
-                    <div className="bg-white border border-zinc-200 rounded-3xl shadow-[0_24px_64px_rgba(0,0,0,0.16)] relative" data-reveal data-rx="0" data-ry="38" data-rdelay="70">
+                    <div className="bg-white border border-zinc-200 rounded-3xl shadow-[0_24px_64px_rgba(0,0,0,0.16)] relative">
                          {/* Top Accent Line */}
                          <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-white to-transparent"></div>
 

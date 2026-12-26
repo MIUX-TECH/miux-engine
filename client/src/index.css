@@ -165,3 +165,41 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 /* Sebelum intro selesai, elemen reveal disembunyikan; WAAPI menganimasikannya
    bersamaan dari segala arah saat intro tutup (tanpa remount, state aman). */
 .pre-reveal [data-reveal] { opacity: 0; }
+
+/* ---------- Perbaikan mobile Brave Android (video HP Tzep) ----------
+   Z-index: konten 10 < Generate melayang 40 < header/bottom nav 50 <
+   toast 90 < intro 100 < modal archetype 120 < modal key/audio 9999. */
+@media (max-width: 1023px) {
+  /* Toast di atas, di bawah header: tidak menimpa nav/Generate/konten bawah. */
+  .toast-wrap {
+    top: calc(4.25rem + var(--safe-top)); bottom: auto;
+    left: max(1rem, var(--safe-left)); right: max(1rem, var(--safe-right));
+  }
+  /* Ruang akhir cukup untuk Generate melayang + bottom nav + safe-area. */
+  .app-main { padding-bottom: calc(12.5rem + var(--safe-bottom)); }
+  /* Backdrop-blur pada elemen fixed + animasi transform = ghost duplikat
+     di Brave Android. Permukaan fixed mobile dibuat solid. */
+  .app-header { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  /* Satu lapisan animasi saja di mobile: elemen bersarang (kartu archetype,
+     kartu arsip, scene/accordion hasil) tidak ikut beranimasi di dalam
+     kontainer halaman yang juga beranimasi. */
+  .tx-nested { animation: none !important; }
+  .tx, .tx-result {
+    will-change: auto;
+    animation-duration: min(var(--tx-dur, .42s), .42s);
+    animation-delay: min(var(--tx-delay, 0ms), 90ms);
+  }
+  /* Kartu intro lebih rapat: total lebar 96 + 2x72 = 240px, aman 320-430px. */
+  .intro-card-l { animation-name: intro-split-l-mobile; }
+  .intro-card-r { animation-name: intro-split-r-mobile; }
+  .intro-leaving .intro-card-l { transform: translate(-38vw, 18dvh) rotate(-10deg) scale(.72); }
+  .intro-leaving .intro-card-r { transform: translate(38vw, 18dvh) rotate(10deg) scale(.72); }
+  .intro-leaving .intro-wordmark { transform: translate(-30vw, -32dvh) scale(.36); }
+}
+@keyframes intro-split-l-mobile { 0% { opacity: 0; transform: translateX(0) rotate(0deg) scale(.96);} 100% { opacity: 1; transform: translateX(-72px) rotate(-5deg);} }
+@keyframes intro-split-r-mobile { 0% { opacity: 0; transform: translateX(0) rotate(0deg) scale(.96);} 100% { opacity: 1; transform: translateX(72px) rotate(5deg);} }
+/* Layar pendek (toolbar Brave memakan tinggi): skala bertahap lebih awal. */
+@media (max-height: 760px) { .intro-scale { transform: scale(.9); } }
+@media (max-height: 680px) { .intro-scale { transform: scale(.82); } }
+@media (max-height: 600px) { .intro-scale { transform: scale(.72); } }
+@media (max-height: 520px) { .intro-scale { transform: scale(.62); } }
