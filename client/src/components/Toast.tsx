@@ -40,7 +40,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; removeToast: (id: string) => vo
   };
 
   return (
-    <div className={`toast-item ${leaving ? 'toast-leaving' : ''} flex items-center gap-3 px-4 py-2 rounded-xl border backdrop-blur-md shadow-[0_1px_2px_rgba(0,0,0,0.04)] mb-2 w-full sm:min-w-[300px] ${bgColors[toast.type]}`}>
+    <div className={`toast-item ${leaving ? 'toast-leaving' : ''} flex items-center gap-3 px-4 py-2 rounded-xl border shadow-[0_12px_36px_rgba(0,0,0,0.16)] mb-2 w-full sm:min-w-[300px] ${bgColors[toast.type]}`}>
       <div className="shrink-0">{icons[toast.type]}</div>
       <p className="text-xs font-bold">{toast.message}</p>
       <button onClick={dismiss} aria-label="Tutup notifikasi" className="ml-auto opacity-50 hover:opacity-100 w-11 h-11 flex items-center justify-center shrink-0">
@@ -54,7 +54,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; removeToast: (id: string) => vo
 
 const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, removeToast }) => {
   return (
-    <div className="toast-wrap fixed z-[1000] flex flex-col items-stretch sm:items-end pointer-events-none">
+    <div className="toast-wrap fixed z-[90] flex flex-col items-stretch sm:items-end pointer-events-none">
       <div className="pointer-events-auto">
         {toasts.map((toast: ToastMessage) => (
           <ToastItem key={toast.id} toast={toast} removeToast={removeToast} />

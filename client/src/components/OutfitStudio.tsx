@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import FileUpload from './FileUpload';
 import { UploadedImage, AnalysisResponse, NarrationStyle } from '../types';
 import { generateOutfitConcepts } from '../services/geminiService';
@@ -97,6 +97,21 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
   const [sceneCount, setSceneCount] = useState<number>(5);
   const [chaosLevel, setChaosLevel] = useState<number>(3);
   const [narrationStyle, setNarrationStyle] = useState<NarrationStyle>('monolog');
+  const summaryRef = useRef<HTMLElement>(null);
+  const [summaryVisible, setSummaryVisible] = useState(false);
+
+  // Generate melayang hanya saat ringkasan (dengan tombol Generate aslinya)
+  // tidak terlihat — mencegah duplikat tombol menimpa ringkasan di mobile.
+  useEffect(() => {
+    const el = summaryRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setSummaryVisible(entry.isIntersecting && entry.intersectionRatio > 0.08),
+      { threshold: [0, 0.08, 0.25], rootMargin: '-72px 0px -112px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   React.useEffect(() => {
     setProductImg(initialImage || null);
@@ -224,7 +239,7 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
                   <button key={a.id} type="button" role="radio" aria-checked={sel} disabled={isProcessing}
                     onClick={() => setModelType(a.value)}
                     style={{ ["--tx-delay" as string]: `${ai * 35}ms`, ["--tx-x" as string]: ai % 2 ? "12px" : "-12px", ["--tx-y" as string]: "16px" }}
-                    className={`tx tx-card relative w-full min-w-0 text-left p-3 rounded-2xl border min-h-11 ${sel ? 'border-zinc-950 bg-zinc-950 text-white' : 'border-zinc-200 bg-white hover:border-zinc-400 text-zinc-950'}`}>
+                    className={`tx tx-card tx-nested relative w-full min-w-0 text-left p-3 rounded-2xl border min-h-11 ${sel ? 'border-zinc-950 bg-zinc-950 text-white' : 'border-zinc-200 bg-white hover:border-zinc-400 text-zinc-950'}`}>
                     {sel && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-white text-zinc-950 text-[11px] font-bold flex items-center justify-center">✓</span>}
                     <span className={`block text-[11px] font-semibold uppercase tracking-wider ${sel ? 'text-zinc-400' : 'text-zinc-500'}`}>{a.categoryLabel}</span>
                     <span className="block text-[13px] font-bold leading-snug mt-1 pr-5">{a.label}</span>
@@ -287,7 +302,7 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
         </section>
 
         {/* Ringkasan + Generate */}
-        <aside className="order-3 min-w-0 lg:sticky lg:top-24 self-start" data-reveal data-rx="32" data-ry="10" data-rdelay="240">
+        <aside ref={summaryRef} className="order-3 min-w-0 lg:sticky lg:top-24 self-start" data-reveal data-rx="32" data-ry="10" data-rdelay="240">
           <div className="rounded-3xl border border-zinc-200 bg-zinc-50 p-5 space-y-4">
             <h3 className="text-sm font-bold">Ringkasan</h3>
             <dl className="space-y-2.5 text-[13px]">
@@ -319,14 +334,16 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
 
 
       {/* Generate melayang (mobile): selalu terjangkau jempol di atas bottom nav */}
-      <div className="generate-float fixed z-40 lg:hidden" data-reveal data-rx="0" data-ry="44" data-rdelay="300">
-        <div className="flex items-center gap-3 rounded-full border border-zinc-200 bg-white/92 backdrop-blur-md shadow-[0_16px_44px_rgba(0,0,0,0.16)] p-2 pl-4">
+      <div aria-hidden={summaryVisible}
+        className={`generate-float fixed z-40 lg:hidden transition-[opacity,transform] duration-300 ${summaryVisible ? 'pointer-events-none opacity-0 translate-y-4' : 'opacity-100 translate-y-0'}`}
+        data-reveal data-rx="0" data-ry="44" data-rdelay="300">
+        <div className="flex items-center gap-2.5 rounded-full border border-zinc-200 bg-white shadow-[0_16px_44px_rgba(0,0,0,0.16)] p-2 pl-4">
           <div className="min-w-0 flex-1 leading-tight">
             <span className="block text-xs font-bold truncate">{selectedArchetype.label}</span>
             <span className="block text-[11px] text-zinc-500">{CHAOS_WORDS[chaosLevel - 1]} · {sceneCount} scene · {narrationStyle}</span>
           </div>
-          <button onClick={handleGenerate} disabled={isProcessing || !productImg}
-            className={`h-[52px] px-6 rounded-full text-sm font-bold shrink-0 ${isProcessing || !productImg ? 'bg-zinc-200 text-zinc-400 cursor-not-allowed' : 'bg-zinc-950 hover:bg-zinc-800 text-white shadow-sm'}`}>
+          <button onClick={handleGenerate} disabled={isProcessing || !productImg} tabIndex={summaryVisible ? -1 : 0}
+            className={`h-[52px] px-4 sm:px-6 rounded-full text-[13px] sm:text-sm font-bold shrink-0 whitespace-nowrap ${isProcessing || !productImg ? 'bg-zinc-200 text-zinc-400 cursor-not-allowed' : 'bg-zinc-950 hover:bg-zinc-800 text-white shadow-sm'}`}>
             {isProcessing ? 'Menulis…' : !productImg ? 'Unggah foto dulu' : 'Generate 3 konsep'}
           </button>
         </div>

@@ -75,7 +75,7 @@ const HistoryGallery: React.FC<HistoryGalleryProps> = ({ onLoadItem, isActive })
   }
 
   return (
-    <div className="animate-fade-in w-full pb-20 px-2">
+    <div className="w-full pb-8 px-2">
         <div className="flex justify-between items-center mb-4">
             <span className="text-[11px] font-mono font-bold tracking-widest text-zinc-500 uppercase">
               {items.length} PROYEK TERSIMPAN

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 type NavPage = 'create' | 'library';
 
@@ -40,9 +40,39 @@ const NavButton = ({
 };
 
 const BottomNav: React.FC<BottomNavProps> = ({ activePage, setActivePage, revealed = true }) => {
+  const [hidden, setHidden] = useState(false);
+  const lastY = useRef(0);
+
+  // Nav melayang tidak menimpa konten saat membaca/scroll turun: sembunyi
+  // saat scroll turun, muncul lagi saat scroll naik, diam, atau di ujung.
+  useEffect(() => {
+    if (!revealed) { setHidden(false); return; }
+    let idle: number | undefined;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        ticking = false;
+        const y = window.scrollY;
+        const nearBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 96;
+        if (y < 140 || nearBottom || y < lastY.current - 6) setHidden(false);
+        else if (y > lastY.current + 10 && y > 220) setHidden(true);
+        lastY.current = y;
+        window.clearTimeout(idle);
+        idle = window.setTimeout(() => setHidden(false), 1100);
+      });
+    };
+    lastY.current = window.scrollY;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); window.clearTimeout(idle); };
+  }, [revealed, activePage]);
+
   return (
-    <div className={`bottom-nav-wrap fixed inset-x-0 z-50 flex justify-center pointer-events-none`} data-reveal data-rx="0" data-ry="36" data-rdelay="160">
-      <div className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-full bg-white/90 backdrop-blur-md border border-zinc-200 shadow-[0_8px_30px_rgba(0,0,0,0.08)]">
+    <div aria-hidden={hidden}
+      className={`bottom-nav-wrap fixed inset-x-0 z-50 flex justify-center pointer-events-none transition-[opacity,transform,visibility] duration-300 ${hidden ? 'invisible opacity-0 translate-y-[140%]' : 'visible opacity-100 translate-y-0'}`}
+      data-reveal data-rx="0" data-ry="36" data-rdelay="160">
+      <div className={`${hidden ? 'pointer-events-none' : 'pointer-events-auto'} flex items-center gap-1 p-1.5 rounded-full bg-white border border-zinc-200 shadow-[0_8px_30px_rgba(0,0,0,0.12)]`}>
         <NavButton
           page="create"
           label="Studio"
