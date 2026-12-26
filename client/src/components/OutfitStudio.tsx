@@ -3,6 +3,7 @@ import FileUpload from './FileUpload';
 import { UploadedImage, AnalysisResponse, NarrationStyle } from '../types';
 import { generateOutfitConcepts } from '../services/geminiService';
 import { ARCHETYPES } from './ArchetypeSelectorModal';
+import { uploadedImageSrc } from '../utils/imageSrc';
 
 interface OutfitStudioProps {
   onAnalysisComplete: (
@@ -179,7 +180,7 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
         </div>
       ) : (
         <div className="relative w-full aspect-[3/4] max-h-[520px] rounded-2xl overflow-hidden border border-zinc-200 bg-zinc-100 group">
-          <img src={img.previewUrl} alt={label} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+          <img src={uploadedImageSrc(img)} alt={label} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
           <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur text-[11px] font-semibold text-zinc-950">{label} · siap</span>
           <button onClick={onRemove} disabled={isProcessing} aria-label={`Hapus ${label.toLowerCase()}`}
             className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 backdrop-blur border border-zinc-200 text-zinc-700 hover:bg-zinc-950 hover:text-white flex items-center justify-center transition-colors">✕</button>

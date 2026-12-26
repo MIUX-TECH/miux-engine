@@ -11,6 +11,7 @@ import StudioBackground from './components/layout/StudioBackground';
 import { UploadedImage, AnalysisResponse, GenerationOptions, ToastMessage, ToastType, HistoryItem, NarrationStyle } from './types';
 import { regenerateSingleConcept } from './services/geminiService';
 import { saveHistoryItem } from './services/historyService';
+import { uploadedImageSrc, restoreUploadedImage } from './utils/imageSrc';
 import { parseApiKeys, sanitizeErrorMessage } from '../../shared/apiKeys'; 
 
 // TYPE DEFINITION FOR NAVIGATION
@@ -177,8 +178,8 @@ const App: React.FC = () => {
 
   // HANDLER: Load From History
   const handleLoadHistory = (item: HistoryItem) => {
-      setImage(item.image);
-      setBackImage(item.backImage || null);
+      setImage(restoreUploadedImage(item.image));
+      setBackImage(restoreUploadedImage(item.backImage));
       setAnalysis(item.analysis);
       setLastModelType(item.modelType);
       // Restore params if available, otherwise default
@@ -290,9 +291,9 @@ const App: React.FC = () => {
                          {/* Result Header */}
                          <div className="flex items-center gap-4 sm:gap-6 p-4 bg-white border border-zinc-200 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
                             <div className="flex gap-2 shrink-0">
-                                <img src={`data:${image.mimeType};base64,${image.base64}`} alt="Depan" className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-zinc-300 shadow-md" />
+                                <img src={uploadedImageSrc(image)} alt="Depan" className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-zinc-300 shadow-md" />
                                 {backImage && (
-                                    <img src={`data:${backImage.mimeType};base64,${backImage.base64}`} alt="Belakang" className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-zinc-300 shadow-md" />
+                                    <img src={uploadedImageSrc(backImage)} alt="Belakang" className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-zinc-300 shadow-md" />
                                 )}
                             </div>
                             <div className="flex-1 min-w-0">
