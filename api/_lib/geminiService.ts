@@ -29,7 +29,7 @@ import {
     findHardConflicts,
     pickLookAndLocation
 } from "./entropyEngine.js";
-import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan } from "./scenePlan.js";
+import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase } from "./scenePlan.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
 const HYPER_REALISM_BASE = `
@@ -321,30 +321,61 @@ export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiSt
     return explanation ? `${head} ${explanation}` : head;
 };
 
+
+// Fitur produk spesifik tidak terverifikasi dari referensi i2i tidak boleh
+// dikarang Gemini/pool: print/logo/zipper/grafis dsb dibuang per klausa.
+// Deskripsi produk tetap generik, permukaan persis foto referensi.
+const INVENTED_FEATURE_RE = /\b(print|printed|logo|graphic|zipper|embroidery|embroidered|pocket|collar|brand mark|chest emblem)\b/i;
+export const scrubInventedProductFeatures = (raw: any, fallback: string): string => {
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (!text) return fallback;
+    const kept = text.split(/(?<=[.!?])\s+|;\s*|,\s+(?=(?:with|wearing|holding|standing|sitting|walking)\b)/i)
+        .map(c => c.trim()).filter(c => c && !INVENTED_FEATURE_RE.test(c));
+    const out = kept.join(' ').replace(/\s{2,}/g, ' ').trim();
+    return out && !INVENTED_FEATURE_RE.test(out) ? out : fallback;
+};
+const GENERIC_PRODUCT = 'Product worn naturally, front surface exactly as in the reference photo, no invented print, logo, graphic, zipper or other unverified product features; product fully visible and unobstructed by hands, straps or props';
+
+// Validator koherensi prompt final vs ScenePlan (sumber tunggal).
+export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan): string[] => {
+    if (!plan) return [];
+    const errs: string[] = [...validateScenePlans([plan])];
+    const photoCore = imagePrompt.replace(/must NOT already perform it:[^.]*\./i, '');
+    if (!imagePrompt.includes(plan.photoSpot)) errs.push('photo-spot-missing');
+    if (!imagePrompt.includes(plan.photoLighting)) errs.push('photo-lighting-mismatch');
+    if (photoCore.includes(plan.spot) && plan.spot !== plan.photoSpot) errs.push('photo-video-spot-contradiction');
+    if (photoCore.toLowerCase().includes(plan.beats[0].action.toLowerCase())) errs.push('photo-beat1-verbatim');
+    if (photoCore.toLowerCase().includes(plan.targetAction.toLowerCase())) errs.push('photo-target-leak');
+    if (INVENTED_FEATURE_RE.test(photoCore.replace(/no invented[^.;]*/gi, ''))) errs.push('photo-invented-feature');
+    const camSection = videoPrompt.split('CAMERA MOTION & FRAMING:')[1]?.split('VISUAL TEXTURE')[0] || '';
+    for (const b of plan.beats) if (!camSection.includes(b.camera)) errs.push('camera-motion-contradicts-beats');
+    if (new Set(plan.beats.map(b => cameraBase(b.camera))).size !== plan.beats.length) errs.push('camera-repeat');
+    if (/\bfreeze\b/i.test(videoPrompt.replace(/no freeze[^.;]*/gi, ''))) errs.push('closing-freeze');
+    return [...new Set(errs)];
+};
+
 const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: boolean = false, plan?: ScenePlan): string => {
-    const planBlock = plan ? `\nSCENE PLAN (PHOTO COMPANION): nearby correlated spot: ${plan.photoSpot}; shot: ${plan.shot}; composition: ${plan.composition}; action: ${plan.photoAction}. Product always clearly visible and unobstructed. This photo is moments BEFORE the video target action and must NOT already perform it: ${plan.targetAction}.` : '';
     const l = logic || {};
+    // Dengan ScenePlan: Action/Lighting/Angle deterministik dari spot FOTO
+    // tetangga (sumber tunggal), bukan teks Gemini yang bisa menyebut spot
+    // video / aksi tujuan / fitur produk karangan.
+    const subjectRaw = scrubInventedProductFeatures(l.subject_desc, 'Authentic candid subject wearing the product exactly as in the reference');
+    const subject = plan ? subjectRaw.split(plan.spot).join(plan.photoSpot) : subjectRaw;
+    const action = plan ? plan.photoAction : scrubInventedProductFeatures(sanitizeActionText(l.action_pose), 'Natural relaxed pose, product fully visible');
+    const product = GENERIC_PRODUCT;
+    const lighting = plan ? plan.photoLighting : scrubInventedProductFeatures(l.lighting_atmosphere, 'Natural ambient lighting, product clearly readable');
+    const angle = plan ? `${plan.shot}, ${plan.composition}, at ${plan.photoSpot}` : scrubInventedProductFeatures(l.camera_angle, 'Eye-level handheld snapshot');
+    const planBlock = plan ? `\nSCENE PLAN (PHOTO COMPANION): photo spot: ${plan.photoSpot}; shot: ${plan.shot}; composition: ${plan.composition}; action: ${plan.photoAction}. Product always clearly visible and unobstructed; any prop stays low/beside and never covers the product. This photo is moments BEFORE the video target action and must NOT already perform it: ${plan.targetAction}.` : '';
     if (isFaceless) {
-        const subject = sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus');
-        const action = sanitizeFacelessText(sanitizeActionText(l.action_pose), 'Natural relaxed torso pose, hands resting naturally');
-        const product = sanitizeFacelessText(l.product_placement, 'Worn naturally on the torso');
-        const lighting = sanitizeFacelessText(l.lighting_atmosphere, 'Natural ambient lighting');
-        const angle = sanitizeFacelessText(l.camera_angle, 'Chest-level neck-down handheld snapshot, frame starts below the neck');
         return `${HYPER_REALISM_BASE_FACELESS}
-Subject: ${subject}
-Action: ${action}
+Subject: ${sanitizeFacelessText(subject, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')}
+Action: ${sanitizeFacelessText(action, 'Natural relaxed torso pose, hands resting naturally')}
 Product: ${product}
-Lighting: ${lighting}
-Angle: ${angle}
+Lighting: ${sanitizeFacelessText(lighting, 'Natural ambient lighting')}
+Angle: ${sanitizeFacelessText(angle, 'Chest-level neck-down handheld snapshot, frame starts below the neck')}${planBlock}
 ${FACELESS_LOCK}
 ${FACELESS_NEGATIVE}`.trim();
     }
-    const subject = l.subject_desc || fallbackDesc || 'Authentic candid lifestyle photo';
-    const action = sanitizeActionText(l.action_pose) || 'Natural relaxed pose';
-    const product = l.product_placement || 'Worn or placed naturally';
-    const lighting = l.lighting_atmosphere || 'Natural ambient lighting';
-    const angle = l.camera_angle || 'Eye-level handheld snapshot';
-
     return `${HYPER_REALISM_BASE}
 Subject: ${subject}
 Action: ${action}
@@ -357,19 +388,22 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
     const l = logic || {};
     const subject = isFaceless
         ? sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')
-        : (l.subject_desc || fallbackDesc || 'Authentic candid subject');
-    const movement = isFaceless
+        : scrubInventedProductFeatures(l.subject_desc || fallbackDesc, 'Authentic candid subject wearing the product exactly as in the reference');
+    const movement = plan
+        ? `Follow the 4 beats exactly in order; target action only in beat 4 (${plan.targetAction}); motion continues through the final frame without stopping before the closing beat ends`
+        : isFaceless
         ? sanitizeFacelessText(sanitizeActionText(l.subject_movement), 'Natural torso movement and subtle garment fabric sway, neck-down framing held')
-        : (sanitizeActionText(l.subject_movement) || 'Natural walking cadence and subtle garment fabric sway');
-    const product = isFaceless
-        ? sanitizeFacelessText(l.product_placement, 'Worn naturally on the torso with clear fabric drape and details')
-        : (l.product_placement || 'Worn naturally with clear fabric drape and details');
-    const scene = isFaceless
+        : scrubInventedProductFeatures(sanitizeActionText(l.subject_movement), 'Natural walking cadence and subtle garment fabric sway');
+    const product = GENERIC_PRODUCT;
+    const scene = plan ? `${plan.videoLighting}; video spot: ${plan.spot} (nearby correlated spot, same area as photo spot ${plan.photoSpot})`
+        : isFaceless
         ? sanitizeFacelessText(l.scene_atmosphere, 'Natural ambient lighting')
-        : (l.scene_atmosphere || 'Natural ambient lighting');
-    const camera = isFaceless
+        : scrubInventedProductFeatures(l.scene_atmosphere, 'Natural ambient lighting');
+    const camera = plan
+        ? plan.beats.map((b, i) => `Beat ${i + 1}: ${b.camera}`).join('; ')
+        : isFaceless
         ? sanitizeFacelessText(l.camera_motion, 'Smooth chest-level neck-down handheld glide pacing alongside the torso, frame starts below the neck')
-        : (l.camera_motion || 'Smooth eye-level handheld glide pacing alongside subject');
+        : scrubInventedProductFeatures(l.camera_motion, 'Smooth eye-level handheld glide pacing alongside subject');
     const rules = isFaceless
         ? sanitizeFacelessText(l.engine_safety_rules, 'strict neck-down framing lock, no 180-degree turns, stable lighting across frames')
         : (l.engine_safety_rules || 'strict single-perspective lock, no 180-degree turns, stable lighting across frames');
@@ -494,7 +528,13 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
         videoLogic.subject_desc = visualLogic.subject_desc;
     }
 
-    const compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless, plan);
+    if (plan) {
+        // Narasi/deskripsi/label satu sumber: spot foto scene ini.
+        for (const f of ['description', 'narration', 'title']) {
+            if (typeof scene[f] === 'string') scene[f] = scrubInventedProductFeatures(scene[f].split(plan.spot).join(plan.photoSpot), f === 'narration' ? `Produknya jelas terlihat di ${plan.photoSpot}, candid dan stylish.` : f === 'description' ? `Momen candid di ${plan.photoSpot}, produk terlihat jelas sebelum aksi tujuan video.` : scene[f]);
+        }
+    }
+    let compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless, plan);
 
     // Dynamically resolve camera motion per scene if not provided by Gemini, or use Gemini's if valid
     let sceneCamera = videoLogic?.camera_motion;
@@ -513,7 +553,13 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     }
     const artifacts = videoArtifacts || "Slight motion blur";
     const activeRef = scene.active_reference || 'front';
-    const compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan);
+    let compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan);
+    // Validator koherensi + resample deterministik: bila teks Gemini masih
+    // bocor, rakit ulang tanpa logic Gemini (plan saja) sampai bersih.
+    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan).length > 0) {
+        compiledImagePrompt = assembleImagePrompt(null, undefined, isFaceless, plan);
+        compiledVideoPrompt = assembleVideoPrompt(null, artifacts, false, undefined, activeRef, isFaceless, plan);
+    }
 
     const newScene = {
         ...scene,
