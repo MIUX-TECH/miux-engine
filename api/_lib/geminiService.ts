@@ -217,6 +217,60 @@ export const sanitizeActionText = (raw: any): string => {
     return before.replace(/[\s,;]+$/, '');
 };
 
+
+// Guard pasca-generate: pool sudah bersih dari angle belakang, tapi Gemini
+// kadang menulis sendiri frasa over-the-shoulder / back POV yang melawan
+// frontal lock. Ganti frasa itu dengan padanan frontal aman. Scene dengan
+// active_reference 'back' (ada foto belakang) tidak disentuh.
+const FRONTAL_REPLACEMENTS: Array<[RegExp, string]> = [
+    [/over[-\s]the[-\s]shoulder\s*(pov|view|shot|angle|perspective)?/gi, 'front-facing eye-level view'],
+    [/behind[-\s]the[-\s]shoulder\s*(pov|view|shot|angle|perspective)?/gi, 'front-facing eye-level view'],
+    [/\bover[-\s]shoulder\b/gi, 'front-facing'],
+    [/\b(rear|back)[-\s](view|pov|angle|shot|perspective)\b/gi, 'front view'],
+    [/\b(view|shot|angle|perspective)\s+from\s+behind\b/gi, 'front-facing view'],
+    [/\bcamera\s+behind\s+(her|him|them|the\s+(model|subject|girl|woman|man|person))\b/gi, 'camera in front of the subject'],
+    [/\bbehind\s+(her|his|their)\s+(back|shoulder|head)\b/gi, 'in front of the subject'],
+    [/\bback\s+of\s+(her|his|their|the)\s+(head|neck|shoulder)\b/gi, 'front of the subject'],
+    [/\b(turns?|turning|turned)\s+(her|his|their)?\s*back\s+(to|toward|towards)\s+(the\s+)?camera\b/gi, 'turns slightly toward the camera'],
+    [/\bwalking\s+away\s+from\s+(the\s+)?camera\b/gi, 'walking toward the camera'],
+    // Deskripsi Bahasa Indonesia
+    [/\bdari\s+belakang\b/gi, 'dari depan'],
+    [/\btampak\s+belakang\b/gi, 'tampak depan'],
+    [/\bsudut\s+belakang\b/gi, 'sudut depan'],
+];
+export const sanitizeFrontalAngleText = (raw: any, activeReference?: string): string => {
+    const text = typeof raw === 'string' ? raw : '';
+    if (!text || activeReference === 'back') return text;
+    let out = text;
+    for (const [re, replacement] of FRONTAL_REPLACEMENTS) {
+        out = out.replace(re, replacement);
+    }
+    return out.replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').trim();
+};
+
+// Label strategi diturunkan dari lock pool yang benar-benar terundi
+// (look/framing/hand + lokasi + aktivitas), bukan ditulis bebas Gemini,
+// supaya label selalu sinkron dengan look konsepnya. Penjelasan marketing
+// Gemini dipertahankan sesudahnya.
+export interface ConceptLockLabel { look?: string; location?: string; activity?: string }
+const shortenLabel = (label?: string, maxWords = 9): string => {
+    const text = (label || '').trim();
+    if (!text) return '';
+    const firstClause = text.split(/[,;—-]\s/)[0].trim();
+    const words = firstClause.split(/\s+/);
+    return words.length <= maxWords ? firstClause : words.slice(0, maxWords).join(' ') + '…';
+};
+export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiStrategy: any): string => {
+    const explanation = typeof geminiStrategy === 'string' ? geminiStrategy.trim() : '';
+    if (!lock || (!lock.look && !lock.location)) return explanation;
+    const parts: string[] = [];
+    if (lock.look) parts.push(`Look terkunci: ${shortenLabel(lock.look)}`);
+    if (lock.location) parts.push(`lokasi ${lock.location.toLowerCase()}`);
+    if (lock.activity) parts.push(`aktivitas ${shortenLabel(lock.activity, 7).toLowerCase()}`);
+    const head = parts.join(' · ') + '.';
+    return explanation ? `${head} ${explanation}` : head;
+};
+
 const assembleImagePrompt = (logic: any, fallbackDesc?: string): string => {
     const l = logic || {};
     const subject = l.subject_desc || fallbackDesc || 'Authentic candid lifestyle photo';
@@ -324,16 +378,29 @@ export const dedupeCaptionHashtags = (caption: any, hashtags: string[]): { viral
     return { viralCaption: text, hashtags: hashtags.filter(t => !seen.has(t.toLowerCase())) };
 };
 
-export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string): UGCConcept => {
+export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string, lock?: ConceptLockLabel): UGCConcept => {
   if (!concept || !Array.isArray(concept.scenes)) {
       if (!concept) return { title: "", strategy: "", viralCaption: "", hashtags: [], scenes: [] };
       const cleaned = dedupeCaptionHashtags(concept.viralCaption, sanitizeHashtags(concept.hashtags, modelType));
-      return { ...concept, viralCaption: cleaned.viralCaption, hashtags: cleaned.hashtags };
+      return { ...concept, strategy: deriveStrategyLabel(lock, concept.strategy), viralCaption: cleaned.viralCaption, hashtags: cleaned.hashtags };
   }
 
   const processedScenes = concept.scenes.map((scene: any) => {
     const visualLogic = scene.visual_logic || null;
     const videoLogic = scene.video_logic || null;
+    const activeRefEarly = scene.active_reference || 'front';
+    // Guard angle: teks Gemini tidak boleh melawan frontal lock.
+    if (visualLogic) {
+        for (const field of ['subject_desc', 'action_pose', 'camera_angle']) {
+            if (visualLogic[field]) visualLogic[field] = sanitizeFrontalAngleText(visualLogic[field], activeRefEarly);
+        }
+    }
+    if (videoLogic) {
+        for (const field of ['subject_desc', 'subject_movement', 'camera_motion', 'product_placement']) {
+            if (videoLogic[field]) videoLogic[field] = sanitizeFrontalAngleText(videoLogic[field], activeRefEarly);
+        }
+    }
+    if (scene.description) scene.description = sanitizeFrontalAngleText(scene.description, activeRefEarly);
 
     if (visualLogic && videoLogic && !videoLogic.subject_desc) {
         // Fallback to visual_logic if video_logic doesn't have a specific subject description
@@ -370,6 +437,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
   const cleaned = dedupeCaptionHashtags(concept.viralCaption, sanitizeHashtags(concept.hashtags, modelType));
   return {
       ...concept,
+      strategy: deriveStrategyLabel(lock, concept.strategy),
       viralCaption: cleaned.viralCaption,
       hashtags: cleaned.hashtags,
       scenes: processedScenes
@@ -447,6 +515,7 @@ export const executeWithKeyPool = async <T>(
         preferredModel?: string;
         isImageGeneration?: boolean;
         isAudioGeneration?: boolean;
+        budgetMs?: number;
     }
 ): Promise<T> => {
     const settings = getAiSettings();
@@ -503,10 +572,18 @@ export const executeWithKeyPool = async <T>(
 
     let attemptedErrors: string[] = [];
 
+    // Budget waktu server: function Vercel mati di 60 detik. Berhenti
+    // mencoba kombinasi baru sebelum batas itu dan kembalikan error
+    // terstruktur supaya klien bisa retry otomatis, bukan 504 mentah.
+    const budgetMs = options?.budgetMs ?? 50_000;
+    const startedAt = Date.now();
+    const remainingMs = () => budgetMs - (Date.now() - startedAt);
+
     for (let ki = 0; ki < prioritizedKeys.length; ki++) {
         const currentKey = prioritizedKeys[ki];
 
         for (let mi = 0; mi < candidateModels.length; mi++) {
+            if (remainingMs() < 8_000) break;
             const currentModel = candidateModels[mi];
             try {
                 const clientConfig: any = { apiKey: currentKey };
@@ -520,7 +597,15 @@ export const executeWithKeyPool = async <T>(
                     };
                 }
                 const ai = new GoogleGenAI(clientConfig);
-                return await operation(ai, currentModel, currentKey);
+                const attemptMs = Math.max(5_000, remainingMs() - 2_000);
+                return await Promise.race([
+                    operation(ai, currentModel, currentKey),
+                    new Promise<never>((_, reject) => {
+                        const timer = setTimeout(
+                            () => reject(Object.assign(new Error('GENERATION_TIMEOUT'), { status: 408 })), attemptMs);
+                        (timer as any)?.unref?.();
+                    }),
+                ]);
             } catch (err: any) {
                 const status = err.status || err.statusCode;
                 // Never let key material (whole or fragment) reach logs,
@@ -555,6 +640,9 @@ export const executeWithKeyPool = async <T>(
     console.error("[KeyPool Exhausted] Semua kombinasi API Key & Model gagal:\n" + detailedErr);
 
     let userFriendlyMsg = "Semua kombinasi model dan API Key gagal.";
+    if (detailedErr.includes("GENERATION_TIMEOUT") || remainingMs() < 8_000) {
+        userFriendlyMsg = "Generate melewati batas waktu server (GENERATION_TIMEOUT). Sistem akan mencoba lagi otomatis.";
+    }
     if (detailedErr.includes("denied access") || detailedErr.includes("403")) {
         userFriendlyMsg = "Akses ditolak (HTTP 403 - Project denied access). API Key Google AI Studio Anda ditolak atau project dinonaktifkan. Silakan buat API Key baru gratis di https://aistudio.google.com/app/apikey.";
     } else if (detailedErr.includes("API_KEY_INVALID") || detailedErr.includes("401")) {
@@ -737,6 +825,7 @@ export const generateOutfitConcepts = async (
             coreCameraAngle: { label: string };
             selectedLocationDesc: string;
             promptBlock: string;
+            lock: ConceptLockLabel;
         }
 
         // P1: validasi pasca-rakit + resample terbatas dimensi yang konflik keras.
@@ -775,7 +864,7 @@ export const generateOutfitConcepts = async (
             - Imperfections: ${overlayImperfections.length > 0 ? overlayImperfections.join(" + ") : "None (Clean)"}
             - Video Motion Artifact: ${videoArtifacts.label}
             `;
-                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock };
+                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreHand.label, location: coreLocation.name, activity: coreActivity.label } };
             } else if (isFacelessBody) {
                 const styleKey = mapModelToStyleKey(modelType);
                 const { look: coreFraming0, location: coreLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
@@ -808,7 +897,7 @@ export const generateOutfitConcepts = async (
             - Imperfections: ${overlayImperfections.length > 0 ? overlayImperfections.join(" + ") : "Clean (Level 1)"}
             - Video Motion Artifact: ${videoArtifacts.label}
             `;
-                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock };
+                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreFraming.label, location: coreLocation.name, activity: coreActivity.label } };
             } else {
                 const styleKey = mapModelToStyleKey(modelType);
                 const { look: coreLook0, location: coreLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
@@ -841,7 +930,7 @@ export const generateOutfitConcepts = async (
             - Imperfections: ${overlayImperfections.length > 0 ? overlayImperfections.join(" + ") : "Clean (Level 1)"}
             - Video Motion Artifact: ${videoArtifacts.label}
             `;
-                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock };
+                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreLook.label, location: coreLocation.name, activity: coreActivity.label } };
             }
         };
 
@@ -1076,7 +1165,7 @@ export const generateOutfitConcepts = async (
         // Pass each concept's respective selectedLocationDesc and videoArtifacts to processConcept
         data.concepts = data.concepts.map((c, idx) => {
             const entropy = conceptEntropies[idx] || conceptEntropies[0];
-            return processConcept(c, options, entropy.videoArtifacts.label, entropy.selectedLocationDesc, videoChaosLevel, modelType);
+            return processConcept(c, options, entropy.videoArtifacts.label, entropy.selectedLocationDesc, videoChaosLevel, modelType, entropy.lock);
         });
 
         return data;
@@ -1107,6 +1196,7 @@ export const regenerateSingleConcept = async (
     let specificPrompt = "";
     let negativePrompt = RAW_NEGATIVE_PROMPT;
     let selectedLocationDesc = "";
+    let regenLock: ConceptLockLabel | undefined;
     
     const videoChaosLevel = Math.min(chaosLevel, 3);
     const videoArtifacts = pickWeightedRandom(POOL_VIDEO_ARTIFACTS, videoChaosLevel);
@@ -1124,7 +1214,8 @@ export const regenerateSingleConcept = async (
              const activity = pickConditioned(getHandActivityPool(options.isWearable), chaosLevel, recentPicks, location);
              const flaw = pickConditioned(POOL_HAND_IMPERFECTION, chaosLevel, recentPicks, location);
              selectedLocationDesc = `${location.name} ${location.desc}`;
-             
+             regenLock = { look: hand.label, location: location.name, activity: activity.label };
+
              specificPrompt = `
              MODE: Product Realism Regeneration.
              
@@ -1170,6 +1261,7 @@ export const regenerateSingleConcept = async (
              const selectedActivity = pickConditioned(getHumanActivityPool(options.isWearable ?? true, !!backImage), chaosLevel, recentPicks, selectedLocation);
              const selectedImperfection = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, recentPicks, selectedLocation);
              selectedLocationDesc = `${selectedLocation.name} ${selectedLocation.desc}`;
+             regenLock = { look: selectedFraming.label, location: selectedLocation.name, activity: selectedActivity.label };
 
              specificPrompt = `
              MODE: Faceless / Body Only Outfit Regeneration.
@@ -1217,6 +1309,7 @@ export const regenerateSingleConcept = async (
              const selectedActivity = pickConditioned(getHumanActivityPool(options.isWearable ?? true, !!backImage), chaosLevel, recentPicks, selectedLocation);
              const selectedImperfection = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, recentPicks, selectedLocation);
              selectedLocationDesc = `${selectedLocation.name} ${selectedLocation.desc}`;
+             regenLock = { look: selectedStyle.label, location: selectedLocation.name, activity: selectedActivity.label };
 
              specificPrompt = `
              MODE: Human Realism Regeneration.
@@ -1337,7 +1430,7 @@ export const regenerateSingleConcept = async (
 
     const parsed = safeJsonParse(response.text || "{}");
     const concept = (parsed.concepts && Array.isArray(parsed.concepts) && parsed.concepts[0]) ? parsed.concepts[0] : parsed;
-    return processConcept(concept, options, videoArtifacts.label, selectedLocationDesc, videoChaosLevel, modelType);
+    return processConcept(concept, options, videoArtifacts.label, selectedLocationDesc, videoChaosLevel, modelType, regenLock);
 
   } catch (error) {
     throw error;

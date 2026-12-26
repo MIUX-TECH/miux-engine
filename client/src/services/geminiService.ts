@@ -13,6 +13,48 @@ const getClientAiConfig = () => {
   return { baseUrl, model };
 };
 
+
+// Retry otomatis klien: generate sesekali menabrak batas function Vercel
+// 60 detik (504) atau timeout server terstruktur. User tidak perlu melihat
+// kegagalan itu — coba lagi dengan jeda, rotasi key/model di server akan
+// mengambil kombinasi berikutnya. Error permanen (400/401/403) tidak di-retry.
+const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+async function fetchWithRetry(path: string, body: unknown, apiKey: string): Promise<any> {
+  const maxAttempts = 3;
+  let lastError: Error | null = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 55_000);
+    try {
+      const res = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (res.ok) return res.json();
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      const message = sanitizeErrorMessage(err.error || 'Generation failed', parseApiKeys(apiKey));
+      lastError = new Error(message);
+      const retryable = RETRYABLE_STATUS.has(res.status) || /GENERATION_TIMEOUT|timeout|timed out/i.test(message);
+      if (!retryable || attempt === maxAttempts) throw lastError;
+    } catch (e: any) {
+      clearTimeout(timer);
+      if (e === lastError) throw e;
+      // Abort (timeout klien) dan error jaringan: retryable.
+      lastError = e?.name === 'AbortError'
+        ? new Error('Generate melewati batas waktu, mencoba lagi otomatis…')
+        : e;
+      if (attempt === maxAttempts) throw lastError;
+    }
+    await sleep(attempt === 1 ? 1_500 : 4_000);
+  }
+  throw lastError || new Error('Generation failed');
+}
+
 export async function generateOutfitConcepts(
   apiKey: string,
   base64: string,
@@ -25,16 +67,7 @@ export async function generateOutfitConcepts(
   isWearable?: boolean
 ): Promise<AnalysisResponse> {
   const { baseUrl, model } = getClientAiConfig();
-  const res = await fetch(`${API_BASE}/analyze-outfit`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ apiKey, base64, mimeType, modelType, sceneCount, chaosLevel, narrationStyle, backImage, baseUrl, model, isWearable }),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(sanitizeErrorMessage(err.error || 'Generation failed', parseApiKeys(apiKey)));
-  }
-  return res.json();
+  return fetchWithRetry(`${API_BASE}/analyze-outfit`, { apiKey, base64, mimeType, modelType, sceneCount, chaosLevel, narrationStyle, backImage, baseUrl, model, isWearable }, apiKey);
 }
 
 export async function regenerateSingleConcept(
@@ -47,16 +80,7 @@ export async function regenerateSingleConcept(
   backImage?: UploadedImage | null
 ): Promise<UGCConcept> {
   const { baseUrl, model } = getClientAiConfig();
-  const res = await fetch(`${API_BASE}/regenerate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ apiKey, base64, mimeType, options, modelType, chaosLevel, backImage, baseUrl, model }),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(sanitizeErrorMessage(err.error || 'Regeneration failed', parseApiKeys(apiKey)));
-  }
-  return res.json();
+  return fetchWithRetry(`${API_BASE}/regenerate`, { apiKey, base64, mimeType, options, modelType, chaosLevel, backImage, baseUrl, model }, apiKey);
 }
 
 export async function generateEditedImage(
@@ -67,16 +91,7 @@ export async function generateEditedImage(
   references?: UploadedImage | null
 ): Promise<string> {
   const { baseUrl, model } = getClientAiConfig();
-  const res = await fetch(`${API_BASE}/edit-image`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ apiKey, base64, mimeType, prompt, references, baseUrl, model }),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(sanitizeErrorMessage(err.error || 'Image edit failed', parseApiKeys(apiKey)));
-  }
-  const data = await res.json();
+  const data = await fetchWithRetry(`${API_BASE}/edit-image`, { apiKey, base64, mimeType, prompt, references, baseUrl, model }, apiKey);
   return data.image;
 }
 
@@ -86,16 +101,7 @@ export async function generateSpeech(
   config: any
 ): Promise<string> {
   const { baseUrl, model } = getClientAiConfig();
-  const res = await fetch(`${API_BASE}/generate-audio`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ apiKey, text, config, baseUrl, model }),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(sanitizeErrorMessage(err.error || 'Speech generation failed', parseApiKeys(apiKey)));
-  }
-  const data = await res.json();
+  const data = await fetchWithRetry(`${API_BASE}/generate-audio`, { apiKey, text, config, baseUrl, model }, apiKey);
   return data.audio;
 }
 
