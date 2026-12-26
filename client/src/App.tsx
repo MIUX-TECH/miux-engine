@@ -95,10 +95,10 @@ const App: React.FC = () => {
       const delay = Number(el.dataset.rdelay || 0);
       el.animate(
         [
-          { opacity: 0, transform: `translate3d(${x}px, ${y}px, 0) scale(.97)` },
+          { opacity: 0.25, transform: `translate3d(${x}px, ${y}px, 0)` },
           { opacity: 1, transform: 'none' },
         ],
-        { duration: 680, delay, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' },
+        { duration: 560, delay, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' },
       );
     });
   }, [revealed]);
@@ -284,14 +284,14 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className={`min-h-dvh relative text-zinc-800 font-sans overflow-hidden selection:bg-zinc-100 selection:text-zinc-700 flex flex-col bg-white ${revealed ? '' : 'pre-reveal'}`}>
+    <div className={`min-h-dvh relative text-zinc-800 font-sans overflow-hidden selection:bg-zinc-100 selection:text-zinc-700 flex flex-col bg-[#fafafa] ${revealed ? '' : 'pre-reveal'}`}>
 
       <ToastContainer toasts={toasts} removeToast={removeToast} />
 
       {/* STUDIO BACKGROUND */}
       <StudioBackground />
 
-      <WelcomeModal key={introKey} isOpen={showWelcome} onClose={() => { setShowWelcome(false); setRevealed(true); }} />
+      <WelcomeModal key={introKey} isOpen={showWelcome} onRevealStart={() => setRevealed(true)} onClose={() => setShowWelcome(false)} />
       <ApiKeyModal isOpen={showApiKeyModal} onSave={handleSaveApiKey} onClose={() => setShowApiKeyModal(false)} />
 
       {/* HEADER: STUDIO EDITION */}
