@@ -29,7 +29,7 @@ import {
     findHardConflicts,
     pickLookAndLocation
 } from "./entropyEngine.js";
-import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit } from "./scenePlan.js";
+import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID } from "./scenePlan.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
 const HYPER_REALISM_BASE = `
@@ -310,12 +310,19 @@ const shortenLabel = (label?: string, maxWords = 9): string => {
     const words = firstClause.split(/\s+/);
     return words.length <= maxWords ? firstClause : words.slice(0, maxWords).join(' ') + '…';
 };
-export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiStrategy: any): string => {
-    const explanation = typeof geminiStrategy === 'string' ? geminiStrategy.trim() : '';
+export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiStrategy: any, area?: string): string => {
+    const rawExplanation = typeof geminiStrategy === 'string' ? geminiStrategy.trim() : '';
+    const explanation = scrubForeignLocationText(rawExplanation, area);
     if (!lock || (!lock.look && !lock.location)) return explanation;
     const parts: string[] = [];
     if (lock.look) parts.push(`Look terkunci: ${shortenLabel(lock.look)}`);
-    if (lock.location) parts.push(`lokasi ${lock.location.toLowerCase()}`);
+    if (lock.location) {
+        const lockArea = locationAreaExplicit(lock.location);
+        const locationLabel = area && lockArea && lockArea !== area
+            ? (AREA_LABEL_ID[area] || area)
+            : lock.location.toLowerCase();
+        parts.push(`lokasi ${locationLabel}`);
+    }
     if (lock.activity) parts.push(`aktivitas ${shortenLabel(lock.activity, 7).toLowerCase()}`);
     const head = parts.join(' · ') + '.';
     return explanation ? `${head} ${explanation}` : head;
@@ -500,8 +507,9 @@ export const dedupeCaptionHashtags = (caption: any, hashtags: string[]): { viral
 export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string, lock?: ConceptLockLabel, scenePlans?: ScenePlan[]): UGCConcept => {
   if (!concept || !Array.isArray(concept.scenes)) {
       if (!concept) return { title: "", strategy: "", viralCaption: "", hashtags: [], scenes: [] };
-      const cleaned = dedupeCaptionHashtags(concept.viralCaption, sanitizeHashtags(concept.hashtags, modelType));
-      return { ...concept, strategy: deriveStrategyLabel(lock, concept.strategy), viralCaption: cleaned.viralCaption, hashtags: cleaned.hashtags };
+      const area0 = locationDesc ? areaKeyFor(locationDesc) : undefined;
+      const cleaned = dedupeCaptionHashtags(scrubForeignLocationText(concept.viralCaption || '', area0) || concept.viralCaption, sanitizeHashtags(concept.hashtags, modelType));
+      return { ...concept, strategy: deriveStrategyLabel(lock, concept.strategy, area0), viralCaption: cleaned.viralCaption, hashtags: cleaned.hashtags };
   }
 
   const isFaceless = isFacelessModel(modelType);
@@ -588,10 +596,12 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     delete newScene.video_logic;
     return newScene;
   });
-  const cleaned = dedupeCaptionHashtags(concept.viralCaption, sanitizeHashtags(concept.hashtags, modelType));
+  const conceptArea = scenePlans?.[0]?.area || (locationDesc ? areaKeyFor(locationDesc) : undefined);
+  const cleanedCaption = scrubForeignLocationText(concept.viralCaption || '', conceptArea);
+  const cleaned = dedupeCaptionHashtags(cleanedCaption || 'Candid stylish, produk terlihat jelas.', sanitizeHashtags(concept.hashtags, modelType));
   return {
       ...concept,
-      strategy: deriveStrategyLabel(lock, concept.strategy),
+      strategy: deriveStrategyLabel(lock, concept.strategy, conceptArea),
       viralCaption: cleaned.viralCaption,
       hashtags: cleaned.hashtags,
       scenes: processedScenes

@@ -37,7 +37,7 @@ export const POOL_CHAIN = combo(
   ['reveal the product to camera', 'reveal the product front with a hem tug', 'turn three-quarter for the drape', 'touch the fabric edge then drop the hand', 'let the fabric settle in flash light'],
   ' -> '); // 40
 
-// --- Spot berdekatan per area (16 area x 12 = 192). Area diturunkan dari
+// --- Spot berdekatan per area (17 area x 12 = 204). Area diturunkan dari
 // lokasi konsep terundi (areaKeyFor); spot WAJIB satu area dengan lokasi itu,
 // bukan selalu street. Urutan spot = rute jalan kaki, tetangga indeks berdekatan.
 const SPOT_AREAS: Record<string, string[]> = {
@@ -56,15 +56,16 @@ const SPOT_AREAS: Record<string, string[]> = {
   rooftop: ['rooftop stair door threshold', 'railing skyline overlook', 'water tank shadow side', 'drying rack terrace line', 'ledge seating edge', 'planter box corner', 'string light pole', 'pool deck lounger row', 'infinity pool glass edge', 'pergola shade frame', 'city view corner', 'rooftop garden path'],
   venue: ['venue entrance queue barrier', 'ticket gate side', 'poster wall lightbox', 'arcade cabinet row glow', 'stage barrier front row', 'amplifier stack side', 'dance floor edge', 'booth seating corner', 'neon sign backdrop', 'photobox curtain entrance', 'bowling lane approach', 'foyer staircase landing'],
   studio: ['studio door glass', 'gallery white wall bench', 'workshop workbench edge', 'shelving aisle gap', 'fitting curtain entrance', 'mirror frame side', 'display table corner', 'record shelf row', 'pottery wheel side', 'flower plinth row', 'warehouse rack aisle', 'skylight pool on floor'],
+  airport: ['departure hall glass wall', 'check-in counter row side', 'luggage carousel edge', 'boarding gate seating row', 'terminal pillar with flight board', 'security queue barrier side', 'duty-free storefront glow', 'arrival hall railing', 'terminal escalator glass', 'passport control counter side', 'waiting bench by the window', 'baggage trolley row'],
   interior: ['doorway threshold frame', 'mirror wall edge', 'window light corner', 'seat edge by the wall', 'curtain backdrop side', 'desk corner glow', 'wardrobe door side', 'sofa arm perch', 'floor cushion corner', 'balcony door glass', 'hallway pillar shadow', 'staircase bottom step'],
 };
 export const POOL_SPOT = Object.values(SPOT_AREAS).flat(); // 192
 
-// --- Shot & komposisi (40), kamera bermotivasi (60)
+// --- Shot & komposisi (56), kamera bermotivasi (60)
 export const POOL_SHOT = combo(
   ['wide full shot', 'medium shot', 'medium close shot', 'detail close shot', 'low wide shot', 'high candid shot', 'over-shoulder-free three-quarter shot', 'waist-up shot'],
-  ['subject left third, foreground prop blur', 'subject center, leading lines to product', 'subject right third, negative space left', 'subject low in frame, spot towering', 'tight crop, product fills center'],
-  ', '); // 40
+  ['subject left third, foreground prop blur', 'subject center, leading lines to product', 'subject right third, negative space left', 'subject low in frame, spot towering', 'tight crop, product fills center', 'off-center subject, spot depth behind', 'subject left third, leading lines to product'],
+  ', '); // 56
 export const POOL_CAMERA_BEAT = combo(
   ['retreats two steps as subject enters', 'pushes in on the product then holds', 'tilts down following the hem', 'pans short with the turn', 'handheld bob pacing alongside', 'drops to waist level for the reveal', 'rises slightly through the closing action', 'arcs within the frontal 35 degree arc', 'holds still, micro-shake only', 'pulls back revealing the spot', 'slides sideways past a foreground prop', 'leans in close then settles'],
   ['motivated by the action', 'one direction change only', 'flash-synced stop', 'candid amateur timing', 'product stays centered'],
@@ -112,6 +113,7 @@ const pickDistinct = (pool: string[], n: number, recent: Set<string>): string[] 
 // atas kata umum di deskripsinya (cafe, curb, street). Tanpa kata kunci
 // eksplisit, fallback area terdekat = street (area publik generik).
 const AREA_RULES: [RegExp, string][] = [
+  [/airport|bandara|boarding pass|luggage carousel|passport control|departure terminal|terminal glass/, 'airport'],
   [/laundromat|laundry/, 'laundry'],
   [/minimarket|indomaret|alfamart|convenience store|supermarket/, 'minimarket'],
   [/pier|harbor|seaside|promenade|canal|coastal|pantjokan|pik 2/, 'coastal'],
@@ -120,7 +122,7 @@ const AREA_RULES: [RegExp, string][] = [
   [/thrift|gallery|workshop|boutique|record|cassette|flower studio|ceramics|warehouse|vinyl|listening (booth|bar)|antique furniture/, 'studio'],
   [/padel|climbing|bouldering|\bgym\b|fitness|workout/, 'gym'],
   [/mall|atrium|food court|fitting room queue|escalator/, 'mall'],
-  [/station|stasiun|train|krl|mrt|platform|transit|bus stop|busway|airport|ojol|pickup point|pedestrian bridge|jpo|underpass|passageway|shuttle/, 'transit'],
+  [/station|stasiun|train|krl|mrt|platform|transit|bus stop|busway|ojol|pickup point|pedestrian bridge|jpo|underpass|passageway|shuttle/, 'transit'],
   [/campus|kampus|university|sekolah|library|graduation|amphitheater/, 'campus'],
   [/night market|traditional market|pasar|market stall|kaki lima|pecel lele|market morning/, 'market'],
   [/cafe|coffee|kopi|warung|warteg|kuliner|angkringan|izakaya|diner|warkop|bakery|matcha|roastery|fast food|restaurant|bukber|brunch|boba/, 'cafe'],
@@ -174,8 +176,8 @@ const propAreaOk = (prop: string, area: string): boolean => {
 const spotSemanticOk = (text: string, area: string): boolean => {
   const x = text.toLowerCase();
   if (/\bcurb\b/.test(x) && !['street', 'market'].includes(area)) return false;
-  if (/\bcounter\b/.test(x) && !['cafe', 'minimarket', 'market', 'mall', 'home', 'laundry', 'venue', 'studio', 'interior'].includes(area)) return false;
-  if (/\bbench\b/.test(x) && !['campus', 'transit', 'nature', 'mall', 'market', 'laundry', 'coastal', 'venue', 'studio', 'rooftop', 'interior', 'cafe', 'gym', 'home'].includes(area)) return false;
+  if (/\bcounter\b/.test(x) && !['cafe', 'minimarket', 'market', 'mall', 'home', 'laundry', 'venue', 'studio', 'interior', 'airport'].includes(area)) return false;
+  if (/\bbench\b/.test(x) && !['campus', 'transit', 'nature', 'mall', 'market', 'laundry', 'coastal', 'venue', 'studio', 'rooftop', 'interior', 'cafe', 'gym', 'home', 'airport'].includes(area)) return false;
   if (/\baisle\b/.test(x) && !['minimarket', 'market', 'gym', 'home', 'studio', 'laundry'].includes(area)) return false;
   return true;
 };
@@ -239,6 +241,9 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string): s
   const areaSpots = area ? SPOT_AREAS[area] : [];
   const uniq = (vals: string[], name: string) => { if (new Set(vals).size !== vals.length) errs.push(`repeat:${name}`); };
   uniq(plans.map(p => p.spot), 'spot'); uniq(plans.map(p => p.photoSpot), 'photoSpot');
+  // Kuota skala shot: detail-close maks 1 per 5 scene (jangan dua detail-close).
+  const detailCount = plans.filter(p => p.shot.toLowerCase().startsWith('detail close shot')).length;
+  if (detailCount > Math.max(1, Math.ceil(plans.length / 5))) errs.push('shot-quota:detail-close');
   uniq(plans.map(p => targetSemanticKey(p.targetAction)), 'targetSemantic');
   const camCounts = new Map<string, number>();
   plans.forEach(p => p.beats.forEach(b => camCounts.set(cameraBase(b.camera), (camCounts.get(cameraBase(b.camera)) || 0) + 1)));
@@ -269,29 +274,95 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string): s
   return errs;
 };
 
+// Label area Bahasa Indonesia untuk label strategi: diturunkan dari area
+// spot yang benar-benar dipakai, bukan nama lokasi bebas Gemini/lock.
+export const AREA_LABEL_ID: Record<string, string> = {
+  street: 'jalanan', cafe: 'kafe', minimarket: 'minimarket', campus: 'kampus',
+  transit: 'stasiun/transit', airport: 'bandara', home: 'rumah/kos', market: 'pasar',
+  mall: 'mall', gym: 'gym', nature: 'alam terbuka', laundry: 'laundromat',
+  coastal: 'pesisir/pier', rooftop: 'rooftop', venue: 'venue acara',
+  studio: 'studio/galeri', interior: 'interior',
+};
+// Istilah tempat dalam teks bebas (strategi/caption Gemini) yang areanya
+// bukan area spot konsep = lokasi karangan/asing, klausanya dibuang.
+const PLACE_TERMS: [RegExp, string[]][] = [
+  [/\b(airport|bandara)\b/i, ['airport']],
+  [/\b(stasiun|station|krl|peron|platform kereta)\b/i, ['transit']],
+  [/\b(laundromat|laundry)\b/i, ['laundry']],
+  [/\b(pier|dermaga|pelabuhan|harbor)\b/i, ['coastal']],
+  [/\b(pantai|beach)\b/i, ['coastal', 'nature']],
+  [/\b(mall|atrium)\b/i, ['mall']],
+  [/\b(minimarket|indomaret|alfamart)\b/i, ['minimarket']],
+  [/\b(kafe|cafe|coffee shop|warung kopi)\b/i, ['cafe']],
+  [/\b(kampus|campus|universitas)\b/i, ['campus']],
+  [/\b(pasar|night market)\b/i, ['market']],
+  [/\brooftop\b/i, ['rooftop']],
+  [/\b(gym|fitness center)\b/i, ['gym']],
+  [/\b(konser|concert|arcade)\b/i, ['venue']],
+  [/\b(galeri|gallery|thrift shop)\b/i, ['studio']],
+];
+export const scrubForeignLocationText = (text: string, area?: string): string => {
+  if (!text || !area) return text || '';
+  const foreign = (clause: string) => PLACE_TERMS.some(([re, areas]) => re.test(clause) && !areas.includes(area));
+  const kept = text.split(/(?<=[.!?])\s+/).flatMap(sentence =>
+    sentence.split(/,\s+/).filter(clause => clause.trim() && !foreign(clause)));
+  return kept.join(', ').replace(/\s{2,}/g, ' ').replace(/\s+([.!?])/g, '$1').trim();
+};
+// Overlap spot video antar konsep: dengan anti-repeat lintas konsep, pasangan
+// konsep se-area tidak boleh berbagi lebih dari 3 dari 5 spot video.
+export const validateConceptSet = (sets: ScenePlan[][]): string[] => {
+  const errs: string[] = [];
+  for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) {
+    if (sets[i][0]?.area !== sets[j][0]?.area) continue;
+    const a = new Set(sets[i].map(p => p.spot));
+    const shared = sets[j].filter(p => a.has(p.spot)).length;
+    if (shared > 3) errs.push(`spot-overlap:${i}-${j}:${shared}`);
+  }
+  return errs;
+};
+
 const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] => {
   const n = Math.max(1, opts.sceneCount || 5);
   const area = areaKeyFor(opts.locationDesc);
   const clean = (pool: string[]) => pool.filter(p =>
     !(opts.isFaceless && FACE_RE.test(p)) && !(opts.isHijab && HIJAB_RE.test(p)) && spotSemanticOk(p, area));
   const areaSpots = SPOT_AREAS[area];
-  const spots = pickDistinct(areaSpots, n, recent);
-  const usedSpots = new Set(spots);
+  const spotUseCount = (sp: string) => [1, 2, 3, 4].filter(k => recent.has(`__spotuse:${sp}:${k}`)).length;
+  const freshSpots = shuffle(areaSpots.filter(sp => !recent.has(sp)));
+  const reusedSpots = shuffle(areaSpots.filter(sp => recent.has(sp)))
+    .sort((a, b) => spotUseCount(a) - spotUseCount(b));
+  const spots = [...freshSpots, ...reusedSpots].slice(0, n);
+  spots.forEach(sp => { recent.add(sp); recent.add(`__spotuse:${sp}:${spotUseCount(sp) + 1}`); });
+  const usedPhotoSpots = new Set<string>();
   const photoSpots = spots.map(sp => {
     const idx = areaSpots.indexOf(sp);
-    const neighbors = [1, -1, 2, -2].map(d => areaSpots[idx + d]).filter(x => x && !usedSpots.has(x) && !recent.has(x));
-    const anyNeighbor = [1, -1, 2, -2].map(d => areaSpots[idx + d]).filter(x => x && !usedSpots.has(x));
-    const pick = neighbors[0] || anyNeighbor[0] || areaSpots.find(x => x !== sp) || sp;
-    usedSpots.add(pick); recent.add(pick); return pick;
+    const neighbors = [1, -1, 2, -2].map(d => areaSpots[idx + d]).filter(x => x && x !== sp && !usedPhotoSpots.has(x));
+    // Urutan: spot video scene lain (hemat pool, anti-overlap antar konsep)
+    // > spot segar belum terpakai konsep lain > tetangga mana pun.
+    const pick = neighbors.find(x => spots.includes(x))
+      || neighbors.find(x => !recent.has(x))
+      || neighbors[0]
+      || areaSpots.find(x => x !== sp && !usedPhotoSpots.has(x)) || sp;
+    usedPhotoSpots.add(pick); return pick;
   });
   const shotsArc = ['wide full shot', 'medium shot', 'detail close shot', 'medium close shot', 'medium shot'];
   const shotPool = clean(POOL_SHOT).filter(shotCompositionOk);
-  const shots = Array.from({ length: n }, (_, i) => {
+  const detailQuota = Math.max(1, Math.ceil(n / 5));
+  const shots: string[] = [];
+  for (let i = 0; i < n; i++) {
     const want = shotsArc[i % shotsArc.length];
-    const cands = shotPool.filter(s => s.startsWith(want) && !recent.has(s));
-    const pick = cands.length ? cands[Math.floor(Math.random() * cands.length)] : pickDistinct(shotPool, 1, recent)[0];
-    recent.add(pick); return pick;
-  });
+    const detailUsed = shots.filter(s => s.startsWith('detail close shot')).length;
+    const quotaOk = (s: string) => !s.startsWith('detail close shot') || detailUsed < detailQuota;
+    const tiers = [
+      shotPool.filter(s => s.startsWith(want) && !recent.has(s) && quotaOk(s)),
+      shotPool.filter(s => s.startsWith(want) && quotaOk(s)),
+      shotPool.filter(s => !recent.has(s) && quotaOk(s)),
+      shotPool.filter(quotaOk),
+    ];
+    const cands = tiers.find(t => t.length) || shotPool;
+    const pick = cands[Math.floor(Math.random() * cands.length)];
+    shots.push(pick); recent.add(pick);
+  }
   const families = shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction'])
     .concat(shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction'])).slice(0, n);
   const enterPool = clean(POOL_BEAT_ENTER);
@@ -331,10 +402,22 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     const pick = cands[0] || fallback[0] || photoActionPool.find(ok) || photoActionPool[0];
     photoActions.push(pick); recent.add(pick);
   }
+  const targets: string[] = [];
+  {
+    const usedTargetSem = new Set<string>();
+    for (let i = 0; i < n; i++) {
+      let t = families[i] === 'prop-interaction' ? props[i] : closings[i];
+      if (usedTargetSem.has(targetSemanticKey(t))) {
+        const alt = closings.find(c => !usedTargetSem.has(targetSemanticKey(c)) && !targets.includes(c));
+        if (alt) t = alt;
+      }
+      targets.push(t); usedTargetSem.add(targetSemanticKey(t));
+    }
+  }
   const cameraPool = clean(POOL_CAMERA_BEAT);
   const camUse = new Map<string, number>();
   return Array.from({ length: n }, (_, i) => {
-    const target = families[i] === 'prop-interaction' ? props[i] : closings[i];
+    const target = targets[i];
     const interrupt = opts.chaosLevel >= 4 ? ` Interruption: ${interruptions[i]}.` : '';
     // Kamera: 4 gerakan dasar berbeda dalam satu video.
     const cams: string[] = []; const usedBase = new Set<string>();
