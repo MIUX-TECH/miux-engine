@@ -6,6 +6,7 @@ interface BottomNavProps {
   activePage: NavPage;
   setActivePage: (page: NavPage) => void;
   revealed?: boolean;
+  forceHidden?: boolean;
 }
 
 const NavButton = ({
@@ -39,8 +40,11 @@ const NavButton = ({
   );
 };
 
-const BottomNav: React.FC<BottomNavProps> = ({ activePage, setActivePage, revealed = true }) => {
-  const [hidden, setHidden] = useState(false);
+const BottomNav: React.FC<BottomNavProps> = ({ activePage, setActivePage, revealed = true, forceHidden = false }) => {
+  const [scrollHidden, setHidden] = useState(false);
+  // Generate melayang dan bottom nav tidak pernah tampil bersamaan:
+  // saat bar Generate tampil, nav sembunyi (navigasi ada di bar Generate).
+  const hidden = scrollHidden || forceHidden;
   const lastY = useRef(0);
 
   // Nav melayang tidak menimpa konten saat membaca/scroll turun: sembunyi
