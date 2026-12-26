@@ -15,7 +15,7 @@ const combo = (a: string[], b: string[], joiner = ', '): string[] =>
   a.flatMap(x => b.map(y => `${x}${joiner}${y}`));
 
 // --- Pool beat (target rencana: masuk 60, reveal 70, detail 50, penutup 60)
-const ENTER_A = ['steps into frame mid-stride', 'pushes through the doorway toward camera', 'slides into frame from the left', 'walks in from the right edge', 'drops into the seat beside the spot', 'comes down the last steps', 'leans in from behind a foreground prop', 'crosses the frame then stops short', 'backs into frame then turns three-quarter', 'hops off the curb into frame', 'emerges from the crowd gap', 'swings around the corner post'];
+const ENTER_A = ['steps into frame mid-stride', 'pushes through the doorway toward camera', 'slides into frame from the left', 'walks in from the right edge', 'drops into the seat beside the spot', 'comes down the last steps', 'leans in from behind a foreground prop', 'crosses the frame then stops short', 'steps in sideways then settles three-quarter facing camera', 'hops off the curb into frame', 'emerges from the crowd gap', 'swings around the corner post'];
 const ENTER_B = ['hem swinging with the stride', 'product catching the first flash', 'shoulders loose, candid energy', 'one hand already brushing the fabric', 'gaze off-camera, caught mid-moment'];
 export const POOL_BEAT_ENTER = combo(ENTER_A, ENTER_B); // 60
 
@@ -37,7 +37,7 @@ export const POOL_CHAIN = combo(
   ['reveal the product to camera', 'reveal the product front with a hem tug', 'turn three-quarter for the drape', 'touch the fabric edge then drop the hand', 'let the fabric settle in flash light'],
   ' -> '); // 40
 
-// --- Spot berdekatan per area (19 area, street 18, rooftop 16, total 226). Area diturunkan dari
+// --- Spot berdekatan per area (20 area, street 18, rooftop 16, total 250). Area diturunkan dari
 // lokasi konsep terundi (areaKeyFor); spot WAJIB satu area dengan lokasi itu,
 // bukan selalu street. Urutan spot = rute jalan kaki, tetangga indeks berdekatan.
 const SPOT_AREAS: Record<string, string[]> = {
@@ -55,13 +55,14 @@ const SPOT_AREAS: Record<string, string[]> = {
   coastal: ['promenade palm shade', 'pier entrance gate', 'mooring post row', 'harbor railing overlook', 'wooden pier plank stretch', 'boat rope coil side', 'canal stone embankment', 'beach rock perch', 'lifeguard tower base', 'seaside bench row', 'sunset viewpoint fence', 'harbor lamp pool of light'],
   rooftop: ['rooftop stair door threshold', 'railing skyline overlook', 'water tank shadow side', 'drying rack terrace line', 'ledge seating edge', 'planter box corner', 'string light pole', 'glass balustrade corner', 'outdoor sofa terrace edge', 'pool deck lounger row', 'infinity pool glass edge', 'pergola shade frame', 'terrace bar ledge side', 'skyline bench row', 'city view corner', 'rooftop garden path'],
   venue: ['venue entrance queue barrier', 'ticket gate side', 'poster wall lightbox', 'arcade cabinet row glow', 'stage barrier front row', 'amplifier stack side', 'dance floor edge', 'booth seating corner', 'neon sign backdrop', 'photobox curtain entrance', 'bowling lane approach', 'foyer staircase landing'],
-  studio: ['studio door glass', 'gallery white wall bench', 'workshop workbench edge', 'shelving aisle gap', 'fitting curtain entrance', 'mirror frame side', 'display table corner', 'record shelf row', 'pottery wheel side', 'flower plinth row', 'warehouse rack aisle', 'skylight pool on floor'],
+  studio: ['studio door glass', 'gallery white wall bench', 'craft workbench edge', 'shelving aisle gap', 'fitting curtain entrance', 'mirror frame side', 'display table corner', 'record shelf row', 'pottery wheel side', 'flower plinth row', 'warehouse rack aisle', 'skylight pool on floor'],
+  workshop: ['open garage doorway daylight', 'cafe racer display side', 'wrench rack wall', 'motorcycle workbench edge', 'tool cabinet corner', 'leather saddle display stand', 'chrome parts shelf row', 'coffee counter beside the workshop window', 'cafe stool row by the garage glass', 'pendant lamp table corner', 'helmet shelf row', 'tire stack beside the roller door'],
   airport: ['departure hall glass wall', 'check-in counter row side', 'luggage carousel edge', 'boarding gate seating row', 'terminal pillar with flight board', 'security queue barrier side', 'duty-free storefront glow', 'arrival hall railing', 'terminal escalator glass', 'passport control counter side', 'waiting bench by the window', 'baggage trolley row'],
   parking: ['basement parking pillar', 'concrete ramp edge', 'parked car row gap', 'fluorescent tube pool of light', 'painted parking line corner', 'ventilation duct shadow', 'ticket machine side', 'concrete wall pipe run', 'stairwell door of the basement', 'motorbike parking row end', 'speed bump crossing point', 'exit sign glow corner'],
   library: ['bookshelf stack aisle', 'reading table lamp row', 'window seat between stacks', 'catalog shelf end', 'quiet corner carrel', 'staircase between floors', 'book return counter side', 'tall shelf ladder side', 'reading amphitheater step', 'archive shelf gap', 'study table partition edge', 'library entrance glass door'],
   interior: ['doorway threshold frame', 'mirror wall edge', 'window light corner', 'seat edge by the wall', 'curtain backdrop side', 'desk corner glow', 'wardrobe door side', 'sofa arm perch', 'floor cushion corner', 'balcony door glass', 'hallway pillar shadow', 'staircase bottom step'],
 };
-export const POOL_SPOT = Object.values(SPOT_AREAS).flat(); // 192
+export const POOL_SPOT = Object.values(SPOT_AREAS).flat(); // 250
 
 // --- Shot & komposisi (56), kamera bermotivasi (60)
 export const POOL_SHOT = combo(
@@ -122,8 +123,9 @@ const AREA_RULES: [RegExp, string][] = [
   [/minimarket|indomaret|alfamart|convenience store|supermarket/, 'minimarket'],
   [/pier|harbor|seaside|promenade|canal|coastal|pantjokan|pik 2/, 'coastal'],
   [/rooftop|infinity pool|pool deck|drying rack terrace/, 'rooftop'],
+  [/motorcycle workshop|workshop (cafe|coffee)|bengkel( motor)?|garage cafe|custom (bike|motorcycle)|cafe racer (workshop|garage|cafe)/, 'workshop'],
   [/concert|club bathroom|arcade|bowling|cinema|bioskop|\bgig\b|festival ground|photobox|photobooth|warnet|live music|music basement|venue gate/, 'venue'],
-  [/thrift|gallery|workshop|boutique|record|cassette|flower studio|ceramics|warehouse|vinyl|listening (booth|bar)|antique furniture/, 'studio'],
+  [/thrift|gallery|boutique|record|cassette|flower studio|ceramics|warehouse|vinyl|listening (booth|bar)|antique furniture|craft workshop|pottery workshop/, 'studio'],
   [/padel|climbing|bouldering|\bgym\b|fitness|workout/, 'gym'],
   [/mall|atrium|food court|fitting room queue|escalator/, 'mall'],
   [/station|stasiun|train|krl|mrt|platform|transit|bus stop|busway|ojol|pickup point|pedestrian bridge|jpo|underpass|passageway|shuttle/, 'transit'],
@@ -173,10 +175,16 @@ const ACCESSORY_FAMILIES: [RegExp, RegExp][] = [
   [/\bbeanie\b/i, /\bbeanie\b/i],
   [/\bsunglasses\b/i, /\b(sunglasses|glasses|shades)\b/i],
   [/\bhelmet\b/i, /\bhelmet\b/i],
+  [/\bbandana\b/i, /\bbandana\b/i],
 ];
+// Look bandana: rambut terikat/tertutup bandana, aksi fix/tuck hair tidak
+// masuk akal dan harus disaring dari target/pool/teks Gemini.
+const HAIR_ACTION_RE = /\b(fixes?|fixing|tucks?|tucking|adjusts?|adjusting|smooths?|smoothing|brushes?|brushing|runs? (a |her |his )?hand through)\b[^,.;]*\bhair\b|\bhair\b[^,.;]*\bbehind (the |her |his )?ear\b/i;
+export const hairActionOk = (text: string, lookDesc?: string): boolean =>
+  !(/\bbandana\b/i.test(lookDesc || '') && HAIR_ACTION_RE.test(text));
 export const accessoryOk = (text: string, lookDesc?: string): boolean => {
   if (!lookDesc) return true;
-  return ACCESSORY_FAMILIES.every(([inText, inLook]) => !inText.test(text) || inLook.test(lookDesc));
+  return hairActionOk(text, lookDesc) && ACCESSORY_FAMILIES.every(([inText, inLook]) => !inText.test(text) || inLook.test(lookDesc));
 };
 export const scrubAccessoryText = (text: string, lookDesc?: string): string => {
   if (!text || !lookDesc || accessoryOk(text, lookDesc)) return text || '';
@@ -190,20 +198,20 @@ const INVENTED_FEATURE_RE = /\b(print|printed|logo|graphic|zipper|embroidery|emb
 export const stripConditionalHood = (t: string): string => t.replace(/hood only if present in the reference/gi, '').replace(/if (a |the )?hood (is )?present[^,.;]*/gi, '');
 const propAreaOk = (prop: string, area: string): boolean => {
   const x = prop.toLowerCase();
-  if (/helmet/.test(x)) return ['street', 'transit', 'market', 'parking'].includes(area);
-  if (/iced tea|snack/.test(x)) return ['cafe', 'market', 'minimarket', 'mall', 'street', 'campus', 'nature', 'laundry', 'venue', 'studio', 'rooftop', 'coastal', 'interior'].includes(area);
-  if (/paper bag/.test(x)) return ['mall', 'market', 'minimarket', 'street', 'cafe', 'studio', 'venue', 'laundry'].includes(area);
-  if (/sunglasses/.test(x)) return ['street', 'cafe', 'nature', 'campus', 'market', 'transit', 'coastal', 'rooftop', 'venue', 'studio', 'parking'].includes(area);
-  if (/\bcap\b/.test(x)) return ['street', 'cafe', 'nature', 'campus', 'market', 'transit', 'coastal', 'rooftop', 'venue', 'studio', 'parking', 'library', 'mall', 'minimarket'].includes(area);
-  if (/water bottle/.test(x)) return ['gym', 'transit', 'campus', 'street', 'nature', 'home', 'laundry', 'venue', 'studio', 'rooftop', 'coastal'].includes(area);
+  if (/helmet/.test(x)) return ['street', 'transit', 'market', 'parking', 'workshop'].includes(area);
+  if (/iced tea|snack/.test(x)) return ['cafe', 'market', 'minimarket', 'mall', 'street', 'campus', 'nature', 'laundry', 'venue', 'studio', 'rooftop', 'coastal', 'interior', 'workshop'].includes(area);
+  if (/paper bag/.test(x)) return ['mall', 'market', 'minimarket', 'street', 'cafe', 'studio', 'venue', 'laundry', 'workshop'].includes(area);
+  if (/sunglasses/.test(x)) return ['street', 'cafe', 'nature', 'campus', 'market', 'transit', 'coastal', 'rooftop', 'venue', 'studio', 'parking', 'workshop'].includes(area);
+  if (/\bcap\b/.test(x)) return ['street', 'cafe', 'nature', 'campus', 'market', 'transit', 'coastal', 'rooftop', 'venue', 'studio', 'parking', 'library', 'mall', 'minimarket', 'workshop'].includes(area);
+  if (/water bottle/.test(x)) return ['gym', 'transit', 'campus', 'street', 'nature', 'home', 'laundry', 'venue', 'studio', 'rooftop', 'coastal', 'workshop'].includes(area);
   return true;
 };
 const spotSemanticOk = (text: string, area: string): boolean => {
   const x = text.toLowerCase();
   if (/\bcurb\b/.test(x) && !['street', 'market'].includes(area)) return false;
-  if (/\bcounter\b/.test(x) && !['cafe', 'minimarket', 'market', 'mall', 'home', 'laundry', 'venue', 'studio', 'interior', 'airport', 'library'].includes(area)) return false;
-  if (/\bbench\b/.test(x) && !['campus', 'transit', 'nature', 'mall', 'market', 'laundry', 'coastal', 'venue', 'studio', 'rooftop', 'interior', 'cafe', 'gym', 'home', 'airport'].includes(area)) return false;
-  if (/\baisle\b/.test(x) && !['minimarket', 'market', 'gym', 'home', 'studio', 'laundry', 'library'].includes(area)) return false;
+  if (/\bcounter\b/.test(x) && !['cafe', 'minimarket', 'market', 'mall', 'home', 'laundry', 'venue', 'studio', 'interior', 'airport', 'library', 'workshop'].includes(area)) return false;
+  if (/\bbench\b/.test(x) && !['campus', 'transit', 'nature', 'mall', 'market', 'laundry', 'coastal', 'venue', 'studio', 'rooftop', 'interior', 'cafe', 'gym', 'home', 'airport', 'workshop'].includes(area)) return false;
+  if (/\baisle\b/.test(x) && !['minimarket', 'market', 'gym', 'home', 'studio', 'laundry', 'library', 'workshop'].includes(area)) return false;
   return true;
 };
 // Spot harus cocok konteks lokasi, bukan cuma area: drying rack/water tank
@@ -300,6 +308,10 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
     if (!propAreaOk(p.prop, p.area)) errs.push(`prop-area:${p.index}`);
     if (/helmet/i.test(p.targetAction) && !propAreaOk(p.targetAction, p.area)) errs.push(`helmet-area:${p.index}`);
     if (!accessoryOk(`${p.targetAction} ${p.prop}`, lookDesc)) errs.push(`accessory-look:${p.index}`);
+    if (!hairActionOk(all, lookDesc)) errs.push(`bandana-hair-action:${p.index}`);
+    // Entry membelakangi kamera = risiko perspektif belakang melawan
+    // frontal lock (backs into frame lalu berbalik 180 derajat).
+    if (/\bbacks? into (the )?frame\b|\benters? backwards\b|\bback[- ]first\b|\bback to (the )?camera\b|\brear[- ]facing entry\b/i.test(all)) errs.push(`perspective-risk-back-entry:${p.index}`);
     if (!spotContextOk(p.spot, p.area, locationDesc) || !spotContextOk(p.photoSpot, p.area, locationDesc)) errs.push(`spot-context:${p.index}`);
     if (/against the (chest|product)|strap across|covering the product/.test(p.prop)) errs.push(`prop-covers:${p.index}`);
     if (/\bfreeze\b/i.test(all)) errs.push(`early-freeze:${p.index}`);
@@ -325,7 +337,7 @@ export const AREA_LABEL_ID: Record<string, string> = {
   transit: 'stasiun/transit', airport: 'bandara', home: 'rumah/kos', market: 'pasar',
   mall: 'mall', gym: 'gym', nature: 'alam terbuka', laundry: 'laundromat',
   coastal: 'pesisir/pier', rooftop: 'rooftop', venue: 'venue acara',
-  studio: 'studio/galeri', interior: 'interior', parking: 'parkiran basement', library: 'perpustakaan',
+  studio: 'studio/galeri', workshop: 'bengkel motor/kafe workshop', interior: 'interior', parking: 'parkiran basement', library: 'perpustakaan',
 };
 // Istilah tempat dalam teks bebas (strategi/caption Gemini) yang areanya
 // bukan area spot konsep = lokasi karangan/asing, klausanya dibuang.
@@ -337,7 +349,9 @@ const PLACE_TERMS: [RegExp, string[]][] = [
   [/\b(pantai|beach)\b/i, ['coastal', 'nature']],
   [/\b(mall|atrium)\b/i, ['mall']],
   [/\b(minimarket|indomaret|alfamart)\b/i, ['minimarket']],
-  [/\b(kafe|cafe|coffee shop|warung kopi)\b/i, ['cafe']],
+  [/\b(kafe|cafe|coffee shop|warung kopi)\b/i, ['cafe', 'workshop']],
+  [/\b(workshop|bengkel|garage cafe|cafe racer)\b/i, ['workshop']],
+  [/\b(studio|fitting room)\b/i, ['studio', 'mall', 'gym']],
   [/\b(kampus|campus|universitas)\b/i, ['campus']],
   [/\b(pasar|night market)\b/i, ['market']],
   [/\brooftop\b/i, ['rooftop']],
@@ -472,9 +486,9 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   const interruptions = pickDistinct(clean(POOL_INTERRUPTION).filter(x => {
     const t = x.toLowerCase();
     if (/motorbike|rain starts|wind gusts/.test(t)) return ['street','market','transit','minimarket','nature','campus','coastal','rooftop'].includes(area);
-    if (/cat crosses/.test(t)) return ['street','market','cafe','home','nature','campus'].includes(area);
-    if (/door chime/.test(t)) return ['cafe','minimarket','mall','home','campus','laundry','venue','studio'].includes(area);
-    if (/steals a fry/.test(t)) return ['cafe','mall','market','minimarket','campus','street','venue','rooftop','coastal'].includes(area);
+    if (/cat crosses/.test(t)) return ['street','market','cafe','home','nature','campus','workshop'].includes(area);
+    if (/door chime/.test(t)) return ['cafe','minimarket','mall','home','campus','laundry','venue','studio','workshop'].includes(area);
+    if (/steals a fry/.test(t)) return ['cafe','mall','market','minimarket','campus','street','venue','rooftop','coastal','workshop'].includes(area);
     return true;
   }), n, recent);
   // Aksi foto per scene: seated/perched hanya bila spot foto bisa diduduki.

@@ -263,6 +263,9 @@ const FRONTAL_REPLACEMENTS: Array<[RegExp, string]> = [
     [/\bback\s+of\s+(her|his|their|the)\s+(head|neck|shoulder)\b/gi, 'front of the subject'],
     [/\b(turns?|turning|turned)\s+(her|his|their)?\s*back\s+(to|toward|towards)\s+(the\s+)?camera\b/gi, 'turns slightly toward the camera'],
     [/\bwalking\s+away\s+from\s+(the\s+)?camera\b/gi, 'walking toward the camera'],
+    [/\bbacks?\s+into\s+(the\s+)?frame(\s+then\s+turns?\s+three[-\s]quarter)?\b/gi, 'steps into frame three-quarter facing camera'],
+    [/\benters?\s+backwards?(\s+into\s+(the\s+)?frame)?\b/gi, 'enters facing camera three-quarter'],
+    [/\bback[-\s]first\s+(entry|entrance)\b/gi, 'front three-quarter entry'],
     // Deskripsi Bahasa Indonesia
     [/\bdari\s+belakang\b/gi, 'dari depan'],
     [/\btampak\s+belakang\b/gi, 'tampak depan'],
@@ -279,6 +282,9 @@ const FACELESS_FRONTAL_REPLACEMENTS: Array<[RegExp, string]> = [
     [/\bback\s+of\s+(her|his|their|the)\s+(head|neck|shoulder)\b/gi, 'front of the torso below the neck'],
     [/\b(turns?|turning|turned)\s+(her|his|their)?\s*back\s+(to|toward|towards)\s+(the\s+)?camera\b/gi, 'turns the torso slightly'],
     [/\bwalking\s+away\s+from\s+(the\s+)?camera\b/gi, 'walking toward the camera, neck-down framing'],
+    [/\bbacks?\s+into\s+(the\s+)?frame(\s+then\s+turns?\s+three[-\s]quarter)?\b/gi, 'steps into frame neck-down front torso'],
+    [/\benters?\s+backwards?(\s+into\s+(the\s+)?frame)?\b/gi, 'enters neck-down front torso'],
+    [/\bback[-\s]first\s+(entry|entrance)\b/gi, 'neck-down front torso entry'],
     [/\bdari\s+belakang\b/gi, 'dari depan torso'],
     [/\btampak\s+belakang\b/gi, 'tampak depan torso'],
     [/\bsudut\s+belakang\b/gi, 'sudut depan torso'],
@@ -356,7 +362,8 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (INVENTED_FEATURE_RE.test(stripConditionalHood(photoCore.replace(/no invented[^.;]*/gi, '')))) errs.push('photo-invented-feature');
     if (INVENTED_FEATURE_RE.test(stripConditionalHood(videoPrompt.replace(/no invented[^.;]*/gi, '')))) errs.push('video-invented-feature');
     // Helmet hanya area jalan/transit/pasar (bukan minimarket/indoor).
-    if (/helmet/i.test(imagePrompt + videoPrompt) && !['street', 'transit', 'market', 'parking'].includes(plan.area)) errs.push('helmet-area');
+    if (/helmet/i.test(imagePrompt + videoPrompt) && !['street', 'transit', 'market', 'parking', 'workshop'].includes(plan.area)) errs.push('helmet-area');
+    if (/\bbacks? into (the )?frame\b|\benters? backwards\b|\bback[- ]first\b/i.test(imagePrompt + videoPrompt)) errs.push('perspective-risk-back-entry');
     if (!spotContextOk(plan.spot, plan.area, locationDesc) || !spotContextOk(plan.photoSpot, plan.area, locationDesc)) errs.push('spot-context');
     const camSection = videoPrompt.split('CAMERA MOTION & FRAMING:')[1]?.split('VISUAL TEXTURE')[0] || '';
     for (const b of plan.beats) if (!camSection.includes(b.camera)) errs.push('camera-motion-contradicts-beats');
