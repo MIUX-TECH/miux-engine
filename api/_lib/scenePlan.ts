@@ -14,7 +14,7 @@ export interface ScenePlan {
 const combo = (a: string[], b: string[], joiner = ', '): string[] =>
   a.flatMap(x => b.map(y => `${x}${joiner}${y}`));
 
-// --- Pool beat (target rencana: masuk 60, reveal 70, detail 50, penutup 60)
+// --- Pool beat (masuk 60, reveal 70, detail 50, penutup 190)
 const ENTER_A = ['steps into frame mid-stride', 'pushes through the doorway toward camera', 'slides into frame from the left', 'walks in from the right edge', 'drops into the seat beside the spot', 'comes down the last steps', 'leans in from behind a foreground prop', 'crosses the frame then stops short', 'steps in sideways then settles three-quarter facing camera', 'hops off the curb into frame', 'emerges from the crowd gap', 'swings around the corner post'];
 const ENTER_B = ['hem swinging with the stride', 'product catching the first flash', 'shoulders loose, candid energy', 'one hand already brushing the fabric', 'gaze off-camera, caught mid-moment'];
 export const POOL_BEAT_ENTER = combo(ENTER_A, ENTER_B); // 60
@@ -27,9 +27,13 @@ const DETAIL_A = ['fingertips trace the fabric edge', 'camera pushes to the seam
 const DETAIL_B = ['while the walk continues', 'with handheld micro-shake', 'product still the hero', 'background melting into bokeh', 'candid, not a studio macro'];
 export const POOL_BEAT_DETAIL = combo(DETAIL_A, DETAIL_B); // 50
 
-const CLOSE_A = ['drops onto the curb laughing', 'leans too close into the lens grinning', 'fixes hair with both hands, product still centered', 'throws a casual peace sign past the chest', 'checks the phone then looks up caught', 'sips the iced drink held low beside the hip', 'adjusts the cap brim with one hand', 'covers a laugh with the sleeve cuff', 'points toward the product then at camera', 'shrugs with palms up, still moving candidly', 'tucks hair behind the ear smiling', 'waves off-camera mid-laugh'];
+const CLOSE_A = ['drops onto the curb laughing', 'leans too close into the lens grinning', 'fixes hair with both hands, product still centered', 'throws a casual peace sign past the chest', 'checks the phone then looks up caught', 'sips the iced drink held low beside the hip', 'adjusts the cap brim with one hand', 'covers a laugh with the sleeve cuff', 'points toward the product then at camera', 'shrugs with palms up, still moving candidly', 'tucks hair behind the ear smiling', 'waves off-camera mid-laugh',
+  // Aksi penutup tambahan semantik berbeda & aman Faceless/Hijab (tanpa
+  // wajah/rambut/aksesori) agar target bisa unik lintas 3 konsep.
+  'bounces on both heels twice, product bouncing with the motion', 'does a tiny shoulder dance in place', 'snaps fingers to an imaginary beat beside the hip', 'stretches both arms overhead then drops them loose', 'fist-pumps the air once beside the shoulder', 'rolls both shoulders back confidently', 'side-steps in a quick shuffle then settles', 'sways hips to an imaginary beat, product swinging', 'claps hands low twice in rhythm', 'taps one heel side to side in rhythm', 'waves one hand overhead at someone off-camera', 'gives a thumbs-up toward camera beside the chest', 'does playful jazz hands low beside the hips', 'dips into a playful half-bow, product still centered', 'marches in place for two candid steps', 'leans side to side in a loose sway', 'twists shoulders three-quarter then returns front, drape swinging', 'shakes both shoulders loose with a bounce', 'steps back once then hops forward into frame', 'taps the product front twice with fingertips then drops the hand',
+  'adjusts the sleeve cuff over the knuckles then shakes the hand loose', 'brushes dust off the product front lightly with one palm', 'pats the hem flat twice then steps sideways', 'rotates both wrists in a loose circle beside the hips', 'taps one foot twice then steps sideways candidly', 'lifts one knee in a playful step, product swinging'];
 const CLOSE_B = ['flash blowout, raw snapshot', 'motion blur on the hands only', 'product readable through the gesture', 'edgy candid motion continuing to the last frame', 'loop-ready back to the entry pose'];
-export const POOL_BEAT_CLOSING = combo(CLOSE_A, CLOSE_B); // 60
+export const POOL_BEAT_CLOSING = combo(CLOSE_A, CLOSE_B); // 190
 
 // --- Rantai aksi siap pakai (40)
 export const POOL_CHAIN = combo(
@@ -74,9 +78,9 @@ export const POOL_CAMERA_BEAT = combo(
   ['motivated by the action', 'one direction change only', 'flash-synced stop', 'candid amateur timing', 'product stays centered'],
   ', '); // 60
 
-// --- Interaksi properti (50), fabric physics (30), interupsi (40)
+// --- Interaksi properti (60), fabric physics (30), interupsi (40)
 export const POOL_PROP = combo(
-  ['holds an iced tea low beside the hip, away from the product front', 'tosses a tote over one shoulder with the strap routed beside, never across, the product front', 'balances a snack bag low beside the hip, clear of the product', 'swings a keychain low beside the hip', 'lifts a helmet by the strap beside the torso', 'holds a phone low beside the hip', 'carries a paper bag low by the hip', 'spins a cap on one finger low beside the hip', 'holds sunglasses low in one hand beside the hip', 'grips a water bottle at waist level'],
+  ['holds an iced tea low beside the hip, away from the product front', 'tosses a tote over one shoulder with the strap routed beside, never across, the product front', 'balances a snack bag low beside the hip, clear of the product', 'swings a keychain low beside the hip', 'lifts a helmet by the strap beside the torso', 'holds a phone low beside the hip', 'carries a paper bag low by the hip', 'spins a cap on one finger low beside the hip', 'holds sunglasses low in one hand beside the hip', 'grips a water bottle at waist level', 'holds a notebook low beside the hip, clear of the product', 'swings a lanyard low beside the hip, away from the product front'],
   ['condensation catching light', 'prop never covers the product', 'candid mid-gesture', 'edgy street styling', 'product remains the hero'],
   ', '); // 50
 export const POOL_FABRIC = combo(
@@ -165,6 +169,31 @@ export const targetSemanticKey = (t: string): string => {
   if (/leans too close/.test(x)) return 'lean-lens';
   if (/curb/.test(x)) return 'curb-sit';
   if (/waves/.test(x)) return 'wave';
+  if (/bounces on both heels/.test(x)) return 'heel-bounce';
+  if (/shoulder dance/.test(x)) return 'shoulder-dance';
+  if (/snaps fingers/.test(x)) return 'finger-snap';
+  if (/stretches both arms/.test(x)) return 'arm-stretch';
+  if (/fist-pumps/.test(x)) return 'fist-pump';
+  if (/rolls both shoulders/.test(x)) return 'shoulder-roll';
+  if (/side-steps/.test(x)) return 'side-shuffle';
+  if (/sways hips/.test(x)) return 'hip-sway';
+  if (/claps hands/.test(x)) return 'low-clap';
+  if (/taps one heel/.test(x)) return 'heel-tap';
+  if (/thumbs-up/.test(x)) return 'thumbs-up';
+  if (/jazz hands/.test(x)) return 'jazz-hands';
+  if (/half-bow/.test(x)) return 'half-bow';
+  if (/marches in place/.test(x)) return 'march-in-place';
+  if (/leans side to side/.test(x)) return 'side-lean';
+  if (/twists shoulders/.test(x)) return 'shoulder-twist';
+  if (/shakes both shoulders/.test(x)) return 'shoulder-shake';
+  if (/hops forward/.test(x)) return 'hop-forward';
+  if (/taps the product front/.test(x)) return 'product-tap';
+  if (/sleeve cuff over the knuckles/.test(x)) return 'cuff-adjust';
+  if (/brushes dust off/.test(x)) return 'dust-brush';
+  if (/pats the hem flat/.test(x)) return 'hem-pat';
+  if (/rotates both wrists/.test(x)) return 'wrist-roll';
+  if (/taps one foot/.test(x)) return 'foot-tap';
+  if (/lifts one knee/.test(x)) return 'knee-lift';
   if (/iced tea|snack|tote|keychain|helmet|paper bag|sunglasses|water bottle/.test(x)) return 'prop:' + x.split(' ').slice(0, 4).join(' ');
   return x.split(',')[0].trim();
 };
@@ -199,11 +228,11 @@ export const stripConditionalHood = (t: string): string => t.replace(/hood only 
 const propAreaOk = (prop: string, area: string): boolean => {
   const x = prop.toLowerCase();
   if (/helmet/.test(x)) return ['street', 'transit', 'market', 'parking', 'workshop'].includes(area);
-  if (/iced tea|snack/.test(x)) return ['cafe', 'market', 'minimarket', 'mall', 'street', 'campus', 'nature', 'laundry', 'venue', 'studio', 'rooftop', 'coastal', 'interior', 'workshop'].includes(area);
-  if (/paper bag/.test(x)) return ['mall', 'market', 'minimarket', 'street', 'cafe', 'studio', 'venue', 'laundry', 'workshop'].includes(area);
+  if (/iced tea|snack/.test(x)) return ['cafe', 'market', 'minimarket', 'mall', 'street', 'campus', 'nature', 'laundry', 'venue', 'studio', 'rooftop', 'coastal', 'interior', 'workshop', 'parking', 'transit', 'airport', 'home'].includes(area);
+  if (/paper bag/.test(x)) return ['mall', 'market', 'minimarket', 'street', 'cafe', 'studio', 'venue', 'laundry', 'workshop', 'library', 'parking', 'campus', 'home', 'interior', 'gym', 'coastal', 'nature', 'rooftop', 'airport', 'transit'].includes(area);
   if (/sunglasses/.test(x)) return ['street', 'cafe', 'nature', 'campus', 'market', 'transit', 'coastal', 'rooftop', 'venue', 'studio', 'parking', 'workshop'].includes(area);
   if (/\bcap\b/.test(x)) return ['street', 'cafe', 'nature', 'campus', 'market', 'transit', 'coastal', 'rooftop', 'venue', 'studio', 'parking', 'library', 'mall', 'minimarket', 'workshop'].includes(area);
-  if (/water bottle/.test(x)) return ['gym', 'transit', 'campus', 'street', 'nature', 'home', 'laundry', 'venue', 'studio', 'rooftop', 'coastal', 'workshop'].includes(area);
+  if (/water bottle/.test(x)) return ['gym', 'transit', 'campus', 'street', 'nature', 'home', 'laundry', 'venue', 'studio', 'rooftop', 'coastal', 'workshop', 'library', 'parking', 'mall', 'minimarket', 'airport', 'market', 'cafe', 'interior', 'venue'].includes(area);
   return true;
 };
 const spotSemanticOk = (text: string, area: string): boolean => {
@@ -249,15 +278,38 @@ const enterSpotOk = (enter: string, spot: string): boolean => {
 const condensationOk = (prop: string): boolean =>
   !/condensation/i.test(prop) || /iced tea|iced drink|water bottle/i.test(prop);
 // Aksi duduk/perched hanya di spot yang memang bisa diduduki (bukan tiang
-// bus stop, zebra crossing, dinding, dsb).
+// bus stop, zebra crossing, dinding, tangga/stair landing, dsb).
 export const seatSpotOk = (spot: string): boolean =>
-  /seat|bench|stool|sofa|chair|cushion|perch|ledge|steps?\b|rock|embankment|table edge|booth|lounger|stair/.test(spot.toLowerCase());
+  /seat|bench|stool|sofa|chair|cushion|perch|ledge|rock|embankment|table edge|booth|lounger/.test(spot.toLowerCase());
 // Komposisi "subject low, spot towering" hanya masuk akal di shot lebar/rendah,
 // bukan medium/medium-close/detail.
 export const shotCompositionOk = (shot: string): boolean => {
   const s = shot.toLowerCase();
   if (!/subject low in frame, spot towering/.test(s)) return true;
   return /^(wide full shot|low wide shot)/.test(s);
+};
+// Artefak video harus cocok area: fluorescent hanya indoor berfluorescent,
+// hujan/pavement basah/sky banding hanya outdoor, debu hanya indoor.
+// Frasa flicker/exposure-shift/white-balance-shifting/focus-hunting selalu
+// ditolak karena melawan negative prompt "no flicker / no lighting shift /
+// no blur pumping" dan aturan lighting konsisten.
+const FLUORESCENT_AREAS = ['cafe', 'minimarket', 'mall', 'gym', 'laundry', 'library', 'parking', 'transit', 'airport', 'interior', 'home', 'studio', 'workshop', 'campus', 'venue'];
+const OUTDOOR_AREAS = ['street', 'market', 'coastal', 'nature', 'rooftop', 'campus', 'transit', 'minimarket', 'cafe'];
+const DUST_AREAS = ['home', 'studio', 'library', 'interior', 'workshop', 'cafe', 'mall', 'gym', 'laundry', 'venue'];
+export const artifactOkForArea = (artifact: string, area?: string): boolean => {
+  const x = (artifact || '').toLowerCase();
+  if (/flicker/.test(x)) return false;
+  if (/exposure shift|exposure pulse|white balance shifting|flash firing randomly|auto-focus hunting|blur pumping/.test(x)) return false;
+  if (!area) return true;
+  if (/fluorescent/.test(x)) return FLUORESCENT_AREAS.includes(area);
+  if (/rain droplets|wet pavement|banding in the sky/.test(x)) return OUTDOOR_AREAS.includes(area);
+  if (/dust particles/.test(x)) return DUST_AREAS.includes(area);
+  return true;
+};
+export const sanitizeVideoArtifact = (artifact: string, area?: string): string => {
+  if (artifactOkForArea(artifact, area)) return artifact;
+  if (/fluorescent/i.test(artifact || '') && area && FLUORESCENT_AREAS.includes(area)) return 'Steady fluorescent tube glow in the background';
+  return 'Slight motion blur on fast movements';
 };
 const lightingFor = (spot: string, area: string): string => {
   const x = spot.toLowerCase();
@@ -296,7 +348,11 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
   uniq(plans.map(p => targetSemanticKey(p.targetAction)), 'targetSemantic');
   const camCounts = new Map<string, number>();
   plans.forEach(p => p.beats.forEach(b => camCounts.set(cameraBase(b.camera), (camCounts.get(cameraBase(b.camera)) || 0) + 1)));
-  camCounts.forEach((c, b) => { if (c > 2) errs.push(`camera-overused:${b}`); });
+  // Kuota kamera berskala jumlah scene: 4n slot dari 12 gerakan dasar
+  // (n=5 -> maks 2, n=10 -> maks 4); kuota tetap 2 mustahil di n besar dan
+  // membuat semua retry sampling gagal.
+  const camQuota = Math.max(2, Math.ceil(plans.length / 3));
+  camCounts.forEach((c, b) => { if (c > camQuota) errs.push(`camera-overused:${b}`); });
   for (const p of plans) {
     if (!areaSpots.includes(p.spot) || !areaSpots.includes(p.photoSpot)) errs.push(`spot-area:${p.index}`);
     if (p.spot === p.photoSpot) errs.push(`photo-spot-same:${p.index}`);
@@ -374,13 +430,31 @@ export const scrubForeignLocationText = (text: string, area?: string): string =>
 export const validateConceptSet = (sets: ScenePlan[][]): string[] => {
   const errs: string[] = [];
   for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) {
+    // Target tidak boleh berulang antar konsep (persis maupun semantik),
+    // apa pun areanya.
+    const aTargets = new Set(sets[i].map(p => p.targetAction));
+    const sharedTarget = sets[j].filter(p => aTargets.has(p.targetAction)).length;
+    if (sharedTarget > 0) errs.push(`target-repeat:${i}-${j}:${sharedTarget}`);
+    const aTargetSem = new Set(sets[i].map(p => targetSemanticKey(p.targetAction)));
+    const sharedTargetSem = sets[j].filter(p => aTargetSem.has(targetSemanticKey(p.targetAction))).length;
+    if (sharedTargetSem > 0) errs.push(`target-semantic-repeat:${i}-${j}:${sharedTargetSem}`);
     if (sets[i][0]?.area !== sets[j][0]?.area) continue;
+    // Batas overlap berskala: di area 12 spot dengan n=10, overlap minimum
+    // matematis 8; batas tetap 2/3 hanya feasible untuk n=5.
+    const areaCount = contextSpots(sets[i][0].area).length || 12;
+    const sameArea = sets.filter(x => x[0]?.area === sets[i][0].area);
+    const denom = Math.max(1, sameArea.length - 1);
     const aVideo = new Set(sets[i].map(p => p.spot));
     const sharedVideo = sets[j].filter(p => aVideo.has(p.spot)).length;
-    if (sharedVideo > 2) errs.push(`spot-overlap:${i}-${j}:${sharedVideo}`);
+    const totalVideo = sameArea.reduce((a, x) => a + x.length, 0);
+    const maxVideo = Math.max(2, Math.ceil(Math.max(0, totalVideo - areaCount) / denom));
+    if (sharedVideo > maxVideo) errs.push(`spot-overlap:${i}-${j}:${sharedVideo}`);
     const aAll = new Set(sets[i].flatMap(p => [p.spot, p.photoSpot]));
-    const sharedAll = new Set(sets[j].flatMap(p => [p.spot, p.photoSpot]).filter(sp => aAll.has(sp))).size;
-    if (sharedAll > 3) errs.push(`spot-union-overlap:${i}-${j}:${sharedAll}`);
+    const bAll = new Set(sets[j].flatMap(p => [p.spot, p.photoSpot]));
+    const sharedAll = [...bAll].filter(sp => aAll.has(sp)).length;
+    const totalUnion = sameArea.reduce((a, x) => a + new Set(x.flatMap(p => [p.spot, p.photoSpot])).size, 0);
+    const maxUnion = Math.max(3, Math.ceil(Math.max(0, totalUnion - areaCount) / denom));
+    if (sharedAll > maxUnion) errs.push(`spot-union-overlap:${i}-${j}:${sharedAll}`);
   }
   return errs;
 };
@@ -474,13 +548,27 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   }
   const reveals = pickDistinct(clean(POOL_BEAT_REVEAL), n, recent);
   const details = pickDistinct(clean(POOL_BEAT_DETAIL), n, recent);
+  // Anti-repeat target lintas konsep: semantik target konsep sebelumnya
+  // dicatat di recentPicks (__targetsem:<key>:<hitungan>); sampling
+  // mengutamakan semantik yang belum pernah jadi target konsep lain.
+  const prevTargetSemCount = (key: string): number =>
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(k => recent.has(`__targetsem:${key}:${k}`)).length;
   // Target semantik unik dalam konsep: satu keluarga makna per scene.
-  const closingPool = shuffle(clean(POOL_BEAT_CLOSING));
+  const closingPool = shuffle(clean(POOL_BEAT_CLOSING))
+    .sort((a, b) => prevTargetSemCount(targetSemanticKey(a)) - prevTargetSemCount(targetSemanticKey(b)));
   const closings: string[] = []; const usedSem = new Set<string>();
-  for (const c of closingPool) { const k = targetSemanticKey(c); if (!usedSem.has(k) && !recent.has(c)) { closings.push(c); usedSem.add(k); if (closings.length === n) break; } }
+  for (const c of closingPool) { const k = targetSemanticKey(c); if (!usedSem.has(k) && prevTargetSemCount(k) === 0 && !recent.has(c)) { closings.push(c); usedSem.add(k); if (closings.length === n) break; } }
+  for (const c of closingPool) { if (closings.length === n) break; const k = targetSemanticKey(c); if (!usedSem.has(k) && prevTargetSemCount(k) === 0 && !closings.includes(c)) { closings.push(c); usedSem.add(k); } }
   for (const c of closingPool) { if (closings.length === n) break; const k = targetSemanticKey(c); if (!usedSem.has(k) && !closings.includes(c)) { closings.push(c); usedSem.add(k); } }
   closings.forEach(c => recent.add(c));
-  const props = pickDistinct(clean(POOL_PROP).filter(p => propAreaOk(p, area) && condensationOk(p)), n, recent);
+  // Prop: utamakan semantik yang belum jadi target konsep sebelumnya dan
+  // berbeda semantik antar-scene, baru distinct persis.
+  const propPool = shuffle(clean(POOL_PROP).filter(p => propAreaOk(p, area) && condensationOk(p)))
+    .sort((a, b) => prevTargetSemCount(targetSemanticKey(a)) - prevTargetSemCount(targetSemanticKey(b)));
+  const props: string[] = []; const propSem = new Set<string>();
+  for (const p of propPool) { if (props.length === n) break; const k = targetSemanticKey(p); if (!propSem.has(k) && !recent.has(p)) { props.push(p); propSem.add(k); } }
+  for (const p of propPool) { if (props.length === n) break; if (!props.includes(p)) props.push(p); }
+  props.forEach(p => recent.add(p));
   const fabrics = pickDistinct(clean(POOL_FABRIC), n, recent);
   const chains = pickDistinct(clean(POOL_CHAIN), n, recent);
   const interruptions = pickDistinct(clean(POOL_INTERRUPTION).filter(x => {
@@ -504,14 +592,33 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   const targets: string[] = [];
   {
     const usedTargetSem = new Set<string>();
+    const targetBad = (t: string) => usedTargetSem.has(targetSemanticKey(t)) || prevTargetSemCount(targetSemanticKey(t)) > 0;
     for (let i = 0; i < n; i++) {
       let t = families[i] === 'prop-interaction' ? props[i] : closings[i];
-      if (usedTargetSem.has(targetSemanticKey(t))) {
-        const alt = closings.find(c => !usedTargetSem.has(targetSemanticKey(c)) && !targets.includes(c));
-        if (alt) t = alt;
+      if (targetBad(t)) {
+        // Prop target bisa ditukar dengan prop scene non-prop-interaction
+        // yang semantiknya segar; bila tidak ada, pakai closing cadangan
+        // yang belum jadi target (semantik segar lintas konsep diutamakan).
+        let swapped = false;
+        if (families[i] === 'prop-interaction') {
+          const j = props.findIndex((p, pj) => pj !== i && families[pj] !== 'prop-interaction' && !targetBad(p));
+          if (j >= 0) { [props[i], props[j]] = [props[j], props[i]]; t = props[i]; swapped = true; }
+        }
+        if (!swapped) {
+          const alt = closings.find(c => !targets.includes(c) && !targetBad(c))
+            || closings.find(c => !targets.includes(c) && !usedTargetSem.has(targetSemanticKey(c)));
+          if (alt) t = alt;
+        }
       }
       targets.push(t); usedTargetSem.add(targetSemanticKey(t));
     }
+    // Catat semantik target konsep ini untuk anti-repeat konsep berikutnya.
+    // recent di sini trial copy sampleSceneMatrix: hanya ter-commit bila
+    // validasi lolos, jadi retry tidak mengotori hitungan.
+    targets.forEach(t => {
+      const k = targetSemanticKey(t);
+      recent.add(`__targetsem:${k}:${prevTargetSemCount(k) + 1}`);
+    });
   }
   const cameraPool = clean(POOL_CAMERA_BEAT);
   const camUse = new Map<string, number>();
@@ -552,14 +659,19 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
 export const sampleSceneMatrix = (opts: SceneMatrixOptions): ScenePlan[] => {
   const baseRecent = opts.recentPicks || new Set<string>();
   let last: ScenePlan[] = [];
+  let lastTrialRecent: Set<string> | null = null;
   for (let attempt = 0; attempt < 25; attempt++) {
     const trialRecent = new Set(baseRecent);
     last = sampleOnce(opts, trialRecent);
+    lastTrialRecent = trialRecent;
     if (validateScenePlans(last, opts.locationDesc, opts.lookDesc).length === 0) {
       trialRecent.forEach(x => baseRecent.add(x));
       return last;
     }
   }
+  // Semua attempt gagal validasi: state anti-repeat attempt terakhir tetap
+  // di-commit agar konsep berikutnya tidak mengulang spot/target konsep ini.
+  lastTrialRecent?.forEach(x => baseRecent.add(x));
   return last;
 };
 
