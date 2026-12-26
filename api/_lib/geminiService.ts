@@ -29,7 +29,7 @@ import {
     findHardConflicts,
     pickLookAndLocation
 } from "./entropyEngine.js";
-import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk } from "./scenePlan.js";
+import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk, accessoryOk, scrubAccessoryText } from "./scenePlan.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
 const HYPER_REALISM_BASE = `
@@ -312,7 +312,7 @@ const shortenLabel = (label?: string, maxWords = 9): string => {
 };
 export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiStrategy: any, area?: string): string => {
     const rawExplanation = typeof geminiStrategy === 'string' ? geminiStrategy.trim() : '';
-    const explanation = scrubForeignLocationText(rawExplanation, area);
+    const explanation = scrubAccessoryText(scrubForeignLocationText(rawExplanation, area), lock?.look);
     if (!lock || (!lock.look && !lock.location)) return explanation;
     const parts: string[] = [];
     if (lock.look) parts.push(`Look terkunci: ${shortenLabel(lock.look)}`);
@@ -323,7 +323,7 @@ export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiSt
             : lock.location.toLowerCase();
         parts.push(`lokasi ${locationLabel}`);
     }
-    if (lock.activity) parts.push(`aktivitas ${shortenLabel(lock.activity, 7).toLowerCase()}`);
+    if (lock.activity && accessoryOk(lock.activity, lock.look)) parts.push(`aktivitas ${shortenLabel(lock.activity, 7).toLowerCase()}`);
     const head = parts.join(' · ') + '.';
     return explanation ? `${head} ${explanation}` : head;
 };
@@ -356,7 +356,7 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (INVENTED_FEATURE_RE.test(stripConditionalHood(photoCore.replace(/no invented[^.;]*/gi, '')))) errs.push('photo-invented-feature');
     if (INVENTED_FEATURE_RE.test(stripConditionalHood(videoPrompt.replace(/no invented[^.;]*/gi, '')))) errs.push('video-invented-feature');
     // Helmet hanya area jalan/transit/pasar (bukan minimarket/indoor).
-    if (/helmet/i.test(imagePrompt + videoPrompt) && !['street', 'transit', 'market'].includes(plan.area)) errs.push('helmet-area');
+    if (/helmet/i.test(imagePrompt + videoPrompt) && !['street', 'transit', 'market', 'parking'].includes(plan.area)) errs.push('helmet-area');
     if (!spotContextOk(plan.spot, plan.area, locationDesc) || !spotContextOk(plan.photoSpot, plan.area, locationDesc)) errs.push('spot-context');
     const camSection = videoPrompt.split('CAMERA MOTION & FRAMING:')[1]?.split('VISUAL TEXTURE')[0] || '';
     for (const b of plan.beats) if (!camSection.includes(b.camera)) errs.push('camera-motion-contradicts-beats');
@@ -522,7 +522,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
   if (scenePlans?.length && locationDesc && scenePlans[0].area !== areaKeyFor(locationDesc)) {
       scenePlans = sampleSceneMatrix({
           sceneCount: concept.scenes.length, chaosLevel, locationDesc,
-          isFaceless, isHijab: /hijab/i.test(modelType || ''),
+          isFaceless, isHijab: /hijab/i.test(modelType || ''), lookDesc: lock?.look,
       });
   }
   // Judul Gemini tidak boleh mengarang lokasi area lain dari spot-nya.
@@ -551,6 +551,10 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
         }
     }
     if (scene.description) scene.description = sanitizeFrontalAngleText(scene.description, activeRefEarly, isFaceless);
+    // Aksesori karangan Gemini (cap/sunglasses/helmet) tanpa look terkunci dibuang.
+    for (const logic of [visualLogic, videoLogic]) {
+        if (logic?.subject_desc) logic.subject_desc = scrubAccessoryText(logic.subject_desc, lock?.look) || 'Authentic candid subject wearing the product exactly as in the reference';
+    }
 
     if (visualLogic && videoLogic && !videoLogic.subject_desc) {
         // Fallback to visual_logic if video_logic doesn't have a specific subject description
@@ -601,7 +605,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     return newScene;
   });
   const conceptArea = scenePlans?.[0]?.area || (locationDesc ? areaKeyFor(locationDesc) : undefined);
-  const cleanedCaption = scrubForeignLocationText(concept.viralCaption || '', conceptArea);
+  const cleanedCaption = scrubAccessoryText(scrubForeignLocationText(concept.viralCaption || '', conceptArea), lock?.look);
   const cleaned = dedupeCaptionHashtags(cleanedCaption || 'Candid stylish, produk terlihat jelas.', sanitizeHashtags(concept.hashtags, modelType));
   return {
       ...concept,
@@ -1110,7 +1114,7 @@ export const generateOutfitConcepts = async (
         const conceptScenePlans = conceptEntropies.map(e => sampleSceneMatrix({
             sceneCount, chaosLevel, locationDesc: e.selectedLocationDesc,
             isFaceless: isFacelessBody, isHijab: /hijab/i.test(modelType),
-            isHandsOnly: isProductOnly, recentPicks,
+            isHandsOnly: isProductOnly, recentPicks, lookDesc: e.lock.look,
         }));
 
         const voicePersona = getVoicePersonaPrompt(narrationStyle);
@@ -1552,7 +1556,7 @@ export const regenerateSingleConcept = async (
         sceneCount: options.sceneCount, chaosLevel, locationDesc: selectedLocationDesc,
         isFaceless: !!modelType && isFacelessModel(modelType),
         isHijab: !!modelType && /hijab/i.test(modelType),
-        isHandsOnly: !!modelType && /hands|review/i.test(modelType), recentPicks,
+        isHandsOnly: !!modelType && /hands|review/i.test(modelType), recentPicks, lookDesc: regenLock.look,
     });
     const requestContents = {
       parts: [
