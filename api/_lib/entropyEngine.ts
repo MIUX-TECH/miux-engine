@@ -1186,19 +1186,19 @@ export const resolveCameraMotion = (locationDesc: string, chaosLevel: number): {
 
 const RAW_VIDEO_ARTIFACTS = [
     "Clean 4k, no artifacts", "Slight motion blur on fast movements",
-    "Heavy motion blur, low shutter speed look", "Auto-focus hunting (blurring in and out)",
+    "Heavy motion blur, low shutter speed look", "Brief focus settle at the start, then locked focus",
     "Digital noise in dark areas (high ISO)", "Rolling shutter distortion (jello effect) on fast pan",
-    "Lens flare from a passing light source", "Sudden exposure shift (auto-exposure adjusting)",
+    "Lens flare from a passing light source", "Auto-exposure settles in the first frame, then stable",
     "Compression artifacts (blocky pixels) in shadows", "Color banding in the sky/background",
     "Dust particles visible floating in the light", "Smudged lens effect (soft glow around lights)",
-    "Dropped frames (slight stutter)", "Flickering fluorescent lights in the background",
+    "Dropped frames (slight stutter)", "Steady fluorescent tube glow in the background",
     "Vignetting (dark corners)", "Chromatic aberration (color fringing) on edges",
     "Overexposed highlights blowing out", "Underexposed subject, silhouette effect",
-    "White balance shifting mid-shot", "Flash firing randomly",
+    "White balance locked, consistent color across frames", "Soft flash fill, consistent across frames",
     "Natural rolling shutter micro-sway on movement",
     "Subtle ISO noise grain in deep shadow folds",
     "Lens flare bloom when angled towards ambient light source",
-    "Slight frame exposure pulse mimicking smartphone auto-exposure",
+    "Smartphone auto-exposure locked after the first frame",
     "Rain droplets on lens corner", "Flash reflection bloom on wet pavement",
     "Slight frame tilt from one-handed grip"
 ];

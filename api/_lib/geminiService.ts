@@ -29,7 +29,7 @@ import {
     findHardConflicts,
     pickLookAndLocation
 } from "./entropyEngine.js";
-import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk, accessoryOk, scrubAccessoryText } from "./scenePlan.js";
+import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk, accessoryOk, scrubAccessoryText, artifactOkForArea, sanitizeVideoArtifact, seatSpotOk } from "./scenePlan.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
 const HYPER_REALISM_BASE = `
@@ -94,6 +94,14 @@ const HYPER_REALISM_VIDEO_BASE = `
 (RAW VIDEO, IPHONE 15 PRO MAX FOOTAGE).
 viral tiktok style, authentic kinetic realism, unedited, natural film grain, realistic fabric drape and gravity physics, no cinematic grading, no HDR look.
 `;
+
+// Artefak video dipilih setelah lokasi konsep diketahui, difilter per area
+// indoor/outdoor lokasi itu (fluorescent bukan outdoor, hujan bukan indoor).
+export const pickVideoArtifact = (locationDesc: string, chaosLevel: number, recentPicks: Set<string>): { label: string; weight: number } => {
+    const area = areaKeyFor(locationDesc);
+    const pool = POOL_VIDEO_ARTIFACTS.filter(a => artifactOkForArea(a.label, area));
+    return pickWeightedRandom(pool.length ? pool : POOL_VIDEO_ARTIFACTS, chaosLevel, true, recentPicks);
+};
 
 const VIDEO_TRAINING_RULES = `
 >>> VIDEO GENERATION TRAINING & KINETIC RULES <<<
@@ -369,6 +377,15 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     for (const b of plan.beats) if (!camSection.includes(b.camera)) errs.push('camera-motion-contradicts-beats');
     if (new Set(plan.beats.map(b => cameraBase(b.camera))).size !== plan.beats.length) errs.push('camera-repeat');
     if (/\bfreeze\b/i.test(videoPrompt.replace(/no freeze[^.;]*/gi, ''))) errs.push('closing-freeze');
+    // Flicker positif melawan negative "no flicker" + lighting konsisten.
+    const flickerCore = (imagePrompt + '\n' + videoPrompt).replace(/no flicker/gi, '');
+    if (/flicker/i.test(flickerCore)) errs.push('flicker-contradiction');
+    // Fluorescent hanya indoor berfluorescent, bukan outdoor.
+    if (/fluorescent/i.test(videoPrompt) && !artifactOkForArea('fluorescent', plan.area)) errs.push('fluorescent-outdoor');
+    // Seated/perched hanya di spot foto/video yang bisa diduduki
+    // (stair landing bukan tempat duduk).
+    if (/seated or perched|\bseated\b|\bperched\b/i.test(photoCore) && !seatSpotOk(plan.photoSpot)) errs.push('seated-spot-mismatch');
+    if (/seated or perched|\bseated\b|\bperched\b/i.test(videoPrompt) && !seatSpotOk(plan.spot)) errs.push('seated-video-spot-mismatch');
     return [...new Set(errs)];
 };
 
@@ -403,6 +420,9 @@ Angle: ${angle}${planBlock}`.trim();
 };
 
 export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string, isFaceless: boolean = false, plan?: ScenePlan): string => {
+    // Artefak difilter per area spot: fluorescent outdoor / flicker yang
+    // melawan "no flicker" diganti artefak aman deterministik.
+    videoArtifacts = sanitizeVideoArtifact(videoArtifacts, plan?.area);
     const l = logic || {};
     const subject = isFaceless
         ? sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')
@@ -1019,7 +1039,6 @@ export const generateOutfitConcepts = async (
         };
 
         const sampleConceptEntropy = (conceptNum: number): ConceptEntropy => {
-            const videoArtifacts = pickWeightedRandom(POOL_VIDEO_ARTIFACTS, videoChaosLevel);
             let coreCameraAngle = pickWeightedRandom(getCameraAnglePool(isFacelessBody, !!backImage), chaosLevel, true, recentPicks);
 
             if (isProductOnly) {
@@ -1033,6 +1052,7 @@ export const generateOutfitConcepts = async (
                 if (chaosLevel >= 4) overlayImperfections.push(pickConditioned(POOL_HAND_IMPERFECTION, chaosLevel, recentPicks, coreLocation).label);
                 if (chaosLevel === 5) overlayImperfections.push(pickConditioned(POOL_HAND_IMPERFECTION, chaosLevel, recentPicks, coreLocation).label);
 
+                const videoArtifacts = pickVideoArtifact(selectedLocationDesc, videoChaosLevel, recentPicks);
                 const promptBlock = `
             >>> KONSEP ${conceptNum} VISUAL LOCK (POOL KHUSUS KONSEP ${conceptNum}) <<<
             - Hand Detail: ${coreHand.label}
@@ -1065,6 +1085,7 @@ export const generateOutfitConcepts = async (
                         else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label; }
                     });
 
+                const videoArtifacts = pickVideoArtifact(selectedLocationDesc, videoChaosLevel, recentPicks);
                 const promptBlock = `
             >>> KONSEP ${conceptNum} VISUAL LOCK (POOL KHUSUS KONSEP ${conceptNum}) <<<
             - Framing & Silhouette: ${coreFraming.label}
@@ -1098,6 +1119,7 @@ export const generateOutfitConcepts = async (
                         else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label; }
                     });
 
+                const videoArtifacts = pickVideoArtifact(selectedLocationDesc, videoChaosLevel, recentPicks);
                 const promptBlock = `
             >>> KONSEP ${conceptNum} VISUAL LOCK (POOL KHUSUS KONSEP ${conceptNum}) <<<
             - Look & Aesthetic: ${coreLook.label}
@@ -1387,7 +1409,7 @@ export const regenerateSingleConcept = async (
     let regenLock: ConceptLockLabel | undefined;
     
     const videoChaosLevel = Math.min(chaosLevel, 3);
-    const videoArtifacts = pickWeightedRandom(POOL_VIDEO_ARTIFACTS, videoChaosLevel);
+    let videoArtifacts = pickWeightedRandom(POOL_VIDEO_ARTIFACTS, videoChaosLevel);
 
     if (modelType) {
         const lowerType = modelType.toLowerCase();
@@ -1559,6 +1581,13 @@ export const regenerateSingleConcept = async (
         `;
     }
 
+    // Artefak regenerate difilter per area lokasi terundi; label di
+    // specificPrompt diganti bila artefak awal tidak cocok area.
+    if (selectedLocationDesc && !artifactOkForArea(videoArtifacts.label, areaKeyFor(selectedLocationDesc))) {
+        const replacement = pickVideoArtifact(selectedLocationDesc, videoChaosLevel, recentPicks);
+        specificPrompt = specificPrompt.split(videoArtifacts.label).join(replacement.label);
+        videoArtifacts = replacement;
+    }
     const regenScenePlans = sampleSceneMatrix({
         sceneCount: options.sceneCount, chaosLevel, locationDesc: selectedLocationDesc,
         isFaceless: !!modelType && isFacelessModel(modelType),
