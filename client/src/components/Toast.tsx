@@ -15,9 +15,9 @@ const ToastItem: React.FC<{ toast: ToastMessage; removeToast: (id: string) => vo
   }, [toast.id, removeToast]);
 
   const bgColors = {
-    success: 'bg-zinc-950/90 border-emerald-500/50 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.15)]',
-    error: 'bg-zinc-950/90 border-red-500/50 text-red-400 shadow-[0_0_15px_rgba(220,38,38,0.2)]',
-    info: 'bg-zinc-950/90 border-zinc-700/60 text-zinc-300 shadow-[0_0_15px_rgba(255,255,255,0.05)]',
+    success: 'bg-zinc-950 border-zinc-950 text-white',
+    error: 'bg-white border-zinc-950 text-zinc-950',
+    info: 'bg-white border-zinc-200 text-zinc-950',
   };
 
   const icons = {
@@ -39,7 +39,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; removeToast: (id: string) => vo
   };
 
   return (
-    <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-md shadow-xl transition-all animate-fade-in mb-2 min-w-[300px] ${bgColors[toast.type]}`}>
+    <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-md shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all animate-fade-in mb-2 min-w-[300px] ${bgColors[toast.type]}`}>
       <div className="shrink-0">{icons[toast.type]}</div>
       <p className="text-xs font-bold">{toast.message}</p>
       <button onClick={() => removeToast(toast.id)} className="ml-auto opacity-50 hover:opacity-100">

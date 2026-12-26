@@ -24,10 +24,10 @@ const NavButton = ({
   return (
     <button
       onClick={() => setActivePage(page)}
-      className={`flex flex-col items-center gap-1 px-5 py-2 rounded-2xl transition-all duration-200 ${
+      className={`flex items-center gap-2 px-5 h-11 rounded-full transition-all duration-200 ${
         isActive
-          ? 'text-red-400 bg-red-950/40 border border-red-600/50 shadow-[0_0_15px_rgba(220,38,38,0.2)]'
-          : 'text-zinc-500 hover:text-zinc-300'
+          ? 'text-white bg-zinc-950 shadow-sm'
+          : 'text-zinc-500 hover:text-zinc-800'
       }`}
     >
       {icon}
@@ -40,8 +40,8 @@ const NavButton = ({
 
 const BottomNav: React.FC<BottomNavProps> = ({ activePage, setActivePage }) => {
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-zinc-950/90 backdrop-blur-2xl border-t border-zinc-800/80 pb-5 pt-2.5 z-50">
-      <div className="max-w-md mx-auto flex justify-around items-center px-4">
+    <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
+      <div className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-full bg-white/90 backdrop-blur-md border border-zinc-200 shadow-[0_8px_30px_rgba(0,0,0,0.08)]">
         <NavButton
           page="create"
           label="Studio"
@@ -55,7 +55,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ activePage, setActivePage }) => {
         />
         <NavButton
           page="library"
-          label="History"
+          label="Arsip"
           activePage={activePage}
           setActivePage={setActivePage}
           icon={

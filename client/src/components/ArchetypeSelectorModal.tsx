@@ -194,31 +194,31 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6 animate-fade-in">
       <div
-        className="absolute inset-0 bg-black/85 backdrop-blur-md transition-opacity"
+        className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
-      <div className="relative bg-zinc-950 border border-zinc-800 w-full max-w-2xl max-h-[88vh] rounded-2xl flex flex-col shadow-2xl overflow-hidden">
+      <div className="relative bg-white border border-zinc-200 w-full max-w-2xl max-h-[88vh] rounded-2xl flex flex-col shadow-[0_24px_64px_rgba(0,0,0,0.16)] overflow-hidden">
         {/* Top Accent Line */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-red-600 to-transparent" />
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-white to-transparent" />
 
         {/* Modal Header */}
-        <div className="p-5 border-b border-zinc-800/80 flex items-center justify-between shrink-0 bg-zinc-950/80">
+        <div className="p-5 border-b border-zinc-200 flex items-center justify-between shrink-0 bg-white">
           <div>
             <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-              <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-red-500 font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-zinc-950 animate-pulse" />
+              <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-zinc-950 font-semibold">
                 Katalog Subjek & Model
               </span>
             </div>
-            <h2 className="text-lg font-bold text-white tracking-tight mt-0.5">
+            <h2 className="text-lg font-bold text-zinc-950 tracking-tight mt-0.5">
               Pilih Karakter Visual Target
             </h2>
           </div>
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-white hover:border-zinc-700 flex items-center justify-center transition-colors text-xs font-mono"
+            className="w-8 h-8 rounded-lg border border-zinc-200 bg-zinc-100 text-zinc-400 hover:text-zinc-950 hover:border-zinc-300 flex items-center justify-center transition-colors text-xs font-mono"
             aria-label="Tutup"
           >
             ✕
@@ -226,7 +226,7 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
         </div>
 
         {/* Search & Category Filter Bar */}
-        <div className="p-4 border-b border-zinc-800/60 bg-zinc-900/30 flex flex-col gap-3 shrink-0">
+        <div className="p-4 border-b border-zinc-200 bg-zinc-100 flex flex-col gap-3 shrink-0">
           {/* Search Input */}
           <div className="relative">
             <svg
@@ -244,12 +244,12 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
               placeholder="Cari archetype, gaya, atau tag..."
               value={searchQuery}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-              className="w-full bg-black/70 border border-zinc-800 rounded-lg pl-10 pr-4 py-2 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-red-600/80 transition-colors font-mono"
+              className="w-full bg-zinc-100 border border-zinc-200 rounded-lg pl-10 pr-4 py-2 text-xs text-zinc-900 placeholder-zinc-500 focus:outline-none focus:border-zinc-950 transition-colors font-mono"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 text-xs"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-800 text-xs"
               >
                 Clear
               </button>
@@ -269,8 +269,8 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
                 onClick={() => setActiveCategory(cat.id as any)}
                 className={`px-3 py-1.5 rounded-md text-[11px] font-mono tracking-wider transition-all whitespace-nowrap border ${
                   activeCategory === cat.id
-                    ? 'bg-red-600/15 border-red-600/60 text-red-400 font-semibold'
-                    : 'bg-zinc-900/40 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                    ? 'bg-zinc-950 border-zinc-950 text-zinc-950 font-semibold'
+                    : 'bg-zinc-100 border-zinc-200 text-zinc-400 hover:text-zinc-900 hover:border-zinc-300'
                 }`}
               >
                 {cat.label}
@@ -298,17 +298,17 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
                     }}
                     className={`group relative p-3.5 rounded-xl border text-left cursor-pointer transition-all duration-200 ${
                       isSelected
-                        ? 'bg-red-950/20 border-red-600/70 shadow-[0_0_20px_rgba(220,38,38,0.15)] ring-1 ring-red-600/40'
-                        : 'bg-zinc-900/40 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/80'
+                        ? 'bg-zinc-100 border-zinc-950 shadow-sm ring-1 ring-zinc-950/40'
+                        : 'bg-zinc-100 border-zinc-200 hover:border-zinc-300 hover:bg-zinc-100'
                     }`}
                   >
                     {/* Header info */}
                     <div className="flex items-start justify-between gap-2 mb-1.5">
-                      <span className="text-[9px] font-mono uppercase tracking-widest text-zinc-500 group-hover:text-red-400/80 transition-colors">
+                      <span className="text-[9px] font-mono uppercase tracking-widest text-zinc-500 group-hover:text-zinc-950/80 transition-colors">
                         {item.categoryLabel}
                       </span>
                       {isSelected ? (
-                        <span className="text-[9px] font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-red-600 text-white shrink-0">
+                        <span className="text-[9px] font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-zinc-950 text-white shrink-0">
                           TERPILIH
                         </span>
                       ) : (
@@ -320,7 +320,7 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
 
                     {/* Title */}
                     <h3 className={`text-xs font-bold tracking-tight mb-1 transition-colors ${
-                      isSelected ? 'text-white' : 'text-zinc-200 group-hover:text-white'
+                      isSelected ? 'text-white' : 'text-zinc-900 group-hover:text-zinc-950'
                     }`}>
                       {item.label}
                     </h3>
@@ -335,7 +335,7 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
                       {item.tags.map((tag: string) => (
                         <span
                           key={tag}
-                          className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/60 border border-zinc-800/90 text-zinc-400"
+                          className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 border border-zinc-200 text-zinc-400"
                         >
                           #{tag}
                         </span>
@@ -349,11 +349,11 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-3.5 border-t border-zinc-800/80 bg-zinc-950 flex items-center justify-between text-[11px] font-mono text-zinc-500 shrink-0">
+        <div className="p-3.5 border-t border-zinc-200 bg-white flex items-center justify-between text-[11px] font-mono text-zinc-500 shrink-0">
           <span>{filteredArchetypes.length} Karakter Tersedia</span>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white transition-colors"
+            className="px-4 py-1.5 rounded-lg border border-zinc-200 hover:border-zinc-300 text-zinc-800 hover:text-zinc-950 transition-colors"
           >
             Tutup
           </button>
