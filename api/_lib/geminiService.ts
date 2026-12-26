@@ -357,8 +357,34 @@ export const scrubInventedProductFeatures = (raw: any, fallback: string): string
 };
 const GENERIC_PRODUCT = 'Product worn naturally, front surface exactly as in the reference photo, no invented print, logo, graphic, zipper or other unverified product features; product fully visible and unobstructed by hands, straps or props';
 
+// Bagian negative prompt memang menyebut kata terlarang (mis. "no logo
+// distortion", "logo" di daftar negative). Validator tidak boleh
+// menghitung kata di bagian itu sebagai fitur karangan positif — bug
+// lama: "logo" di VIDEO_NEGATIVE_PROMPT sendiri memicu
+// video-invented-feature di SETIAP scene, fallback membuang subject_desc
+// Gemini, dan ciri khas karakter hilang dari semua prompt final.
+export const stripNegativeSections = (prompt: string): string => prompt
+    // CHARACTER LOCK adalah teks pool sistem terpercaya (mis. look sah
+    // "loosening collar button"), bukan karangan Gemini.
+    .replace(/CHARACTER LOCK[^\n]*/gi, '')
+    .replace(/NEGATIVE PROMPT:[\s\S]*$/i, '')
+    .replace(/NEGATIVE \(FACELESS\):[^\n]*/gi, '')
+    .replace(/no invented[^.;]*/gi, '')
+    .replace(/no logo distortion/gi, '')
+    .replace(/^\s*no [^\n]*$/gim, '');
+
+// CHARACTER LOCK: look/ciri khas terundi sistem ditempel deterministik ke
+// prompt foto+video manusia (sejajar FACELESS_LOCK), tidak bergantung
+// parafrase subject_desc Gemini. Faceless & hands-only dikecualikan.
+export const isHandsOnlyModel = (modelType?: string): boolean => /hands|review/i.test(modelType || '');
+export const characterLockBlock = (look?: string, modelType?: string): string => {
+    const trait = (look || '').trim();
+    if (!trait || isFacelessModel(modelType) || isHandsOnlyModel(modelType)) return '';
+    return `CHARACTER LOCK (MANDATORY, SAME PERSON IN EVERY SCENE): ${trait} Keep this exact hairstyle, makeup, expression and signature accessory unchanged in photo and video; do not redesign the character.`;
+};
+
 // Validator koherensi prompt final vs ScenePlan (sumber tunggal).
-export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string): string[] => {
+export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string, characterLook?: string): string[] => {
     if (!plan) return [];
     const errs: string[] = [...validateScenePlans([plan], locationDesc)];
     const photoCore = imagePrompt.replace(/must NOT already perform it:[^.]*\./i, '');
@@ -367,10 +393,16 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (photoCore.includes(plan.spot) && plan.spot !== plan.photoSpot) errs.push('photo-video-spot-contradiction');
     if (photoCore.toLowerCase().includes(plan.beats[0].action.toLowerCase())) errs.push('photo-beat1-verbatim');
     if (photoCore.toLowerCase().includes(plan.targetAction.toLowerCase())) errs.push('photo-target-leak');
-    if (INVENTED_FEATURE_RE.test(stripConditionalHood(photoCore.replace(/no invented[^.;]*/gi, '')))) errs.push('photo-invented-feature');
-    if (INVENTED_FEATURE_RE.test(stripConditionalHood(videoPrompt.replace(/no invented[^.;]*/gi, '')))) errs.push('video-invented-feature');
+    if (INVENTED_FEATURE_RE.test(stripConditionalHood(stripNegativeSections(photoCore)))) errs.push('photo-invented-feature');
+    if (INVENTED_FEATURE_RE.test(stripConditionalHood(stripNegativeSections(videoPrompt)))) errs.push('video-invented-feature');
+    // Ciri khas terkunci wajib hadir verbatim di kedua prompt final.
+    const trait = (characterLook || '').trim();
+    if (trait) {
+        if (!imagePrompt.includes('CHARACTER LOCK') || !imagePrompt.includes(trait)) errs.push('trait-missing-photo');
+        if (!videoPrompt.includes('CHARACTER LOCK') || !videoPrompt.includes(trait)) errs.push('trait-missing-video');
+    }
     // Helmet hanya area jalan/transit/pasar (bukan minimarket/indoor).
-    if (/helmet/i.test(imagePrompt + videoPrompt) && !['street', 'transit', 'market', 'parking', 'workshop'].includes(plan.area)) errs.push('helmet-area');
+    if (/helmet/i.test(stripNegativeSections(imagePrompt + videoPrompt)) && !['street', 'transit', 'market', 'parking', 'workshop'].includes(plan.area)) errs.push('helmet-area');
     if (/\bbacks? into (the )?frame\b|\benters? backwards\b|\bback[- ]first\b/i.test(imagePrompt + videoPrompt)) errs.push('perspective-risk-back-entry');
     if (!spotContextOk(plan.spot, plan.area, locationDesc) || !spotContextOk(plan.photoSpot, plan.area, locationDesc)) errs.push('spot-context');
     const camSection = videoPrompt.split('CAMERA MOTION & FRAMING:')[1]?.split('VISUAL TEXTURE')[0] || '';
@@ -389,7 +421,7 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     return [...new Set(errs)];
 };
 
-const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: boolean = false, plan?: ScenePlan): string => {
+const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: boolean = false, plan?: ScenePlan, characterLook?: string, modelType?: string): string => {
     const l = logic || {};
     // Dengan ScenePlan: Action/Lighting/Angle deterministik dari spot FOTO
     // tetangga (sumber tunggal), bukan teks Gemini yang bisa menyebut spot
@@ -411,15 +443,16 @@ Angle: ${sanitizeFacelessText(angle, 'Chest-level neck-down handheld snapshot, f
 ${FACELESS_LOCK}
 ${FACELESS_NEGATIVE}`.trim();
     }
+    const charLock = characterLockBlock(characterLook, modelType);
     return `${HYPER_REALISM_BASE}
-Subject: ${subject}
+${charLock ? charLock + '\n' : ''}Subject: ${subject}
 Action: ${action}
 Product: ${product}
 Lighting: ${lighting}
 Angle: ${angle}${planBlock}`.trim();
 };
 
-export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string, isFaceless: boolean = false, plan?: ScenePlan): string => {
+export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string, isFaceless: boolean = false, plan?: ScenePlan, characterLook?: string, modelType?: string): string => {
     // Artefak difilter per area spot: fluorescent outdoor / flicker yang
     // melawan "no flicker" diganti artefak aman deterministik.
     videoArtifacts = sanitizeVideoArtifact(videoArtifacts, plan?.area);
@@ -454,9 +487,10 @@ CONTINUITY LOCK: same model, outfit, product, lighting and nearby correlated are
 ${plan.beats.map((b, i) => `BEAT ${i + 1} (${b.time} ${b.role}): ${b.action}. Camera: ${b.camera}. Product: ${b.product}.`).join('\n')}
 Chain: ${plan.chain}. Prop: ${plan.prop}. Fabric: ${plan.fabric}.
 ` : '';
+    const charLock = characterLockBlock(characterLook, modelType);
     return `${HYPER_REALISM_VIDEO_BASE}
 
-${beatBlock}SUBJECT:
+${charLock ? charLock + '\n\n' : ''}${beatBlock}SUBJECT:
 ${subject}
 
 ACTION & KINETIC DYNAMICS:
@@ -594,7 +628,8 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
             if (typeof scene[f] === 'string') scene[f] = scrubInventedProductFeatures(scene[f].split(plan.spot).join(plan.photoSpot), f === 'narration' ? `Produknya jelas terlihat di ${plan.photoSpot}, candid dan stylish.` : f === 'description' ? `Momen candid di ${plan.photoSpot}, produk terlihat jelas sebelum aksi tujuan video.` : scene[f]);
         }
     }
-    let compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless, plan);
+    const characterLook = (!isFaceless && !isHandsOnlyModel(modelType)) ? lock?.look : undefined;
+    let compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless, plan, characterLook, modelType);
 
     // Dynamically resolve camera motion per scene if not provided by Gemini, or use Gemini's if valid
     let sceneCamera = videoLogic?.camera_motion;
@@ -613,12 +648,19 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     }
     const artifacts = videoArtifacts || "Slight motion blur";
     const activeRef = scene.active_reference || 'front';
-    let compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan);
+    let compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan, characterLook, modelType);
     // Validator koherensi + resample deterministik: bila teks Gemini masih
     // bocor, rakit ulang tanpa logic Gemini (plan saja) sampai bersih.
-    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc).length > 0) {
-        compiledImagePrompt = assembleImagePrompt(null, undefined, isFaceless, plan);
-        compiledVideoPrompt = assembleVideoPrompt(null, artifacts, false, undefined, activeRef, isFaceless, plan);
+    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc, characterLook).length > 0) {
+        // Rakit ulang dari plan saja, TAPI subject_desc Gemini yang sudah
+        // ter-scrub dipertahankan — ciri khas karakter tidak boleh hilang
+        // hanya karena teks scene lain bocor.
+        const keptSubject = scrubAccessoryText(
+            scrubInventedProductFeatures(visualLogic?.subject_desc || videoLogic?.subject_desc, ''),
+            lock?.look) || undefined;
+        const keptLogic = keptSubject ? { subject_desc: keptSubject } : null;
+        compiledImagePrompt = assembleImagePrompt(keptLogic, undefined, isFaceless, plan, characterLook, modelType);
+        compiledVideoPrompt = assembleVideoPrompt(keptLogic, artifacts, false, undefined, activeRef, isFaceless, plan, characterLook, modelType);
     }
 
     const newScene = {
