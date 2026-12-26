@@ -29,7 +29,7 @@ import {
     findHardConflicts,
     pickLookAndLocation
 } from "./entropyEngine.js";
-import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase } from "./scenePlan.js";
+import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit } from "./scenePlan.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
 const HYPER_REALISM_BASE = `
@@ -337,9 +337,9 @@ export const scrubInventedProductFeatures = (raw: any, fallback: string): string
 const GENERIC_PRODUCT = 'Product worn naturally, front surface exactly as in the reference photo, no invented print, logo, graphic, zipper or other unverified product features; product fully visible and unobstructed by hands, straps or props';
 
 // Validator koherensi prompt final vs ScenePlan (sumber tunggal).
-export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan): string[] => {
+export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string): string[] => {
     if (!plan) return [];
-    const errs: string[] = [...validateScenePlans([plan])];
+    const errs: string[] = [...validateScenePlans([plan], locationDesc)];
     const photoCore = imagePrompt.replace(/must NOT already perform it:[^.]*\./i, '');
     if (!imagePrompt.includes(plan.photoSpot)) errs.push('photo-spot-missing');
     if (!imagePrompt.includes(plan.photoLighting)) errs.push('photo-lighting-mismatch');
@@ -505,6 +505,23 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
   }
 
   const isFaceless = isFacelessModel(modelType);
+  // Spot-area wajib mengikuti lokasi konsep terundi: bila plan lama/beda area
+  // (mis. lokasi laundromat tapi spot street), sample ulang matriksnya.
+  if (scenePlans?.length && locationDesc && scenePlans[0].area !== areaKeyFor(locationDesc)) {
+      scenePlans = sampleSceneMatrix({
+          sceneCount: concept.scenes.length, chaosLevel, locationDesc,
+          isFaceless, isHijab: /hijab/i.test(modelType || ''),
+      });
+  }
+  // Judul Gemini tidak boleh mengarang lokasi area lain dari spot-nya.
+  if (scenePlans?.length && typeof concept.title === 'string') {
+      const titleArea = locationAreaExplicit(concept.title);
+      if (titleArea && titleArea !== scenePlans[0].area) {
+          concept.title = lock?.location
+              ? `${lock.location.toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())} Candid`
+              : `Candid di ${scenePlans[0].photoSpot}`;
+      }
+  }
   const processedScenes = concept.scenes.map((scene: any, sceneIdx: number) => {
     const plan = scenePlans?.[sceneIdx];
     const visualLogic = scene.visual_logic || null;
@@ -556,7 +573,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     let compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan);
     // Validator koherensi + resample deterministik: bila teks Gemini masih
     // bocor, rakit ulang tanpa logic Gemini (plan saja) sampai bersih.
-    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan).length > 0) {
+    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc).length > 0) {
         compiledImagePrompt = assembleImagePrompt(null, undefined, isFaceless, plan);
         compiledVideoPrompt = assembleVideoPrompt(null, artifacts, false, undefined, activeRef, isFaceless, plan);
     }
