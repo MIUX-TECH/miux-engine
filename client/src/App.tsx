@@ -139,14 +139,34 @@ const App: React.FC = () => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
+  const scrollTopInstant = () => {
+    // behavior auto mengalahkan scroll-behavior smooth global: posisi lama
+    // (mis. dalam di arsip) tidak terbawa ke halaman hasil/input.
+    window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'auto' }));
+  };
+
   // Transisi halaman terarah: elemen lama keluar, halaman baru masuk dari arah tujuannya.
   const navigate = (page: NavPage) => {
-    if (page === activePage || pageLeaving) return;
+    if (pageLeaving) return;
+    if (page === activePage) {
+      // STUDIO saat hasil tampil = kembali ke input studio, bukan no-op.
+      if (page === 'create' && analysis && !isLoading) {
+        setPageLeaving(true);
+        window.setTimeout(() => {
+          setAnalysis(null);
+          setPageLeaving(false);
+          scrollTopInstant();
+        }, 190);
+      } else {
+        scrollTopInstant();
+      }
+      return;
+    }
     setPageLeaving(true);
     window.setTimeout(() => {
       setActivePage(page);
       setPageLeaving(false);
-      window.scrollTo({ top: 0 });
+      scrollTopInstant();
     }, 190);
   };
 
@@ -201,6 +221,7 @@ const App: React.FC = () => {
       setCurrentChaosLevel(chaosLevel);
       setCurrentNarrationStyle(narrationStyle);
       setResultKey(k => k + 1);
+      scrollTopInstant();
       showToast("Visual Studio Tercipta.", 'success');
       autoSaveToHistory(mainImage, result, modelType, sceneCount, chaosLevel, narrationStyle, secondaryImage);
   }
@@ -223,7 +244,9 @@ const App: React.FC = () => {
           setCurrentNarrationStyle('monolog');
       }
       setResultKey(k => k + 1);
+      setPageLeaving(false);
       setActivePage('create');
+      scrollTopInstant();
       showToast("Arsip Studio Dimuat.", 'success');
   };
 
@@ -269,6 +292,7 @@ const App: React.FC = () => {
 
   const backToStudio = () => {
     setAnalysis(null);
+    scrollTopInstant();
   };
 
   const handleClearImage = () => {
@@ -300,7 +324,7 @@ const App: React.FC = () => {
       <main className={`app-main max-w-7xl mx-auto px-4 sm:px-6 flex-grow w-full relative z-10 ${revealed ? '' : 'pointer-events-none'}`}>
 
         {activePage === 'create' && (
-            <div key={`create-${analysis ? resultKey : 'studio'}`} className={`w-full ${pageLeaving ? 'tx-exit tx-from-left' : 'tx tx-from-left'}`}>
+            <div key={`create-${analysis ? resultKey : 'studio'}`} className={`w-full min-w-0 ${pageLeaving ? 'tx-exit tx-from-left' : analysis ? 'tx-result' : 'tx tx-from-left'}`} style={analysis && !pageLeaving ? { ["--tx-opacity" as string]: ".65", ["--tx-x" as string]: "0px", ["--tx-y" as string]: "10px", ["--tx-dur" as string]: ".38s" } : undefined}>
                 {!analysis ? (
                     <div className="bg-white border border-zinc-200 rounded-3xl shadow-[0_24px_64px_rgba(0,0,0,0.16)] relative" data-reveal data-rx="0" data-ry="38" data-rdelay="70">
                          {/* Top Accent Line */}
@@ -317,9 +341,9 @@ const App: React.FC = () => {
                          />
                     </div>
                 ) : (
-                    <div className="space-y-8">
+                    <div className="space-y-8 w-full min-w-0">
                          {/* Result Header */}
-                         <div className="tx tx-from-top flex items-center gap-4 sm:gap-6 p-4 bg-white border border-zinc-200 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                         <div className="tx-result flex items-center gap-4 sm:gap-6 p-4 bg-white border border-zinc-200 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04)]" style={{ ["--tx-opacity" as string]: ".6", ["--tx-delay" as string]: "20ms", ["--tx-x" as string]: "0px", ["--tx-y" as string]: "-14px" }}>
                             <div className="flex gap-2 shrink-0">
                                 <img src={uploadedImageSrc(image)} alt="Depan" className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-zinc-300 shadow-md" />
                                 {backImage && (
@@ -358,9 +382,9 @@ const App: React.FC = () => {
 
                          {/* Concepts */}
                          {analysis && (
-                             <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3 items-start">
+                             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3 items-start w-full min-w-0">
                                  {analysis.concepts.map((concept, idx) => (
-                                    <div key={idx} className="tx" style={{ ["--tx-delay" as string]: `${120 + idx * 130}ms`, ["--tx-x" as string]: `${(idx - 1) * 38}px`, ["--tx-y" as string]: "34px" }}>
+                                    <div key={idx} className="tx-result w-full min-w-0" style={{ ["--tx-opacity" as string]: ".55", ["--tx-delay" as string]: `${45 + idx * 45}ms`, ["--tx-x" as string]: `${(idx - 1) * 22}px`, ["--tx-y" as string]: "20px" }}>
                                     <ConceptCard
                                         key={idx}
                                         concept={concept}
