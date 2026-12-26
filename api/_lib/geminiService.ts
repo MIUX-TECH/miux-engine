@@ -63,6 +63,32 @@ no artificial glow
 no beauty filter
 `;
 
+// Faceless: base tanpa aturan kulit/wajah/rambut/mata sama sekali.
+const HYPER_REALISM_BASE_FACELESS = `
+(RAW PHOTO, IPHONE 15 PRO MAX SNAPSHOT 9 16). style of viral tiktok photo, amateur photography style, authentic look, unedited, natural film grain.
+BODY-ONLY RULES: neck-down torso framing only, authentic fabric texture, imperfect lighting, raw candid photo, 4k, ultra-realistic.
+DETAILS: realistic garment drape, seam and fabric texture without AI smoothing.
+`;
+export const FACELESS_LOCK = `FACELESS / BODY-ONLY LOCK (MANDATORY, OVERRIDES EVERYTHING ABOVE): Neck-down crop only. The frame starts below the neck at collarbone level. Head and face completely outside the frame for the entire shot. Focus only on torso, arms, hands, garment drape, silhouette, and fabric motion.`;
+export const FACELESS_NEGATIVE = `NEGATIVE (FACELESS): no face, no head, no eyes, no mouth, no chin, no jawline, no ears, no hair, no makeup, no portrait, no headshot, no eye-level framing, no facial expression.`;
+export const isFacelessModel = (modelType?: string): boolean => {
+    const t = (modelType || '').toLowerCase();
+    return t.includes('faceless') || t.includes('body only');
+};
+// Scrub deterministik teks Gemini untuk Faceless: klausa yang menyebut
+// wajah/kepala/rambut/ekspresi dibuang utuh, bukan diganti kata per kata,
+// supaya prompt final tidak membawa instruksi berwajah yang tersisa.
+const FACELESS_LEAK_RE = /\b(face|facial|head|chin|jawline|ears?|eyes?|eyelash|mouth|lips?|teeth|smile|smiling|grin|laughing|laugh|hair|makeup|lipstick|sunglasses|glasses|forehead|cheeks?|nose|portrait|headshot|selfie|expression|gaze|blink|eyeliner|mascara|freckles|blush|pupils|temples)\b|eye[-\s]level|looking (at|towards?|into) (the )?camera|eye contact/i;
+export const sanitizeFacelessText = (raw: any, fallback: string): string => {
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (!text) return fallback;
+    const clauses = text.split(/(?<=[.!?])\s+|;\s*|,\s+(?=(?:with|wearing|holding|standing|sitting|walking|looking|smiling|laughing)\b)/i)
+        .map(c => c.trim()).filter(Boolean);
+    const kept = clauses.filter(c => !FACELESS_LEAK_RE.test(c));
+    const out = kept.join(' ').replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').trim();
+    return out && !FACELESS_LEAK_RE.test(out) ? out : fallback;
+};
+
 const HYPER_REALISM_VIDEO_BASE = `
 (RAW VIDEO, IPHONE 15 PRO MAX FOOTAGE).
 viral tiktok style, authentic kinetic realism, unedited, natural film grain, realistic fabric drape and gravity physics, no cinematic grading, no HDR look.
@@ -238,11 +264,31 @@ const FRONTAL_REPLACEMENTS: Array<[RegExp, string]> = [
     [/\btampak\s+belakang\b/gi, 'tampak depan'],
     [/\bsudut\s+belakang\b/gi, 'sudut depan'],
 ];
-export const sanitizeFrontalAngleText = (raw: any, activeReference?: string): string => {
+const FACELESS_FRONTAL_REPLACEMENTS: Array<[RegExp, string]> = [
+    [/over[-\s]the[-\s]shoulder\s*(pov|view|shot|angle|perspective)?/gi, 'neck-down front torso view'],
+    [/behind[-\s]the[-\s]shoulder\s*(pov|view|shot|angle|perspective)?/gi, 'neck-down front torso view'],
+    [/\bover[-\s]shoulder\b/gi, 'neck-down torso'],
+    [/\b(rear|back)[-\s](view|pov|angle|shot|perspective)\b/gi, 'front torso view'],
+    [/\b(view|shot|angle|perspective)\s+from\s+behind\b/gi, 'front torso view'],
+    [/\bcamera\s+behind\s+(her|him|them|the\s+(model|subject|girl|woman|man|person))\b/gi, 'camera in front of the torso'],
+    [/\bbehind\s+(her|his|their)\s+(back|shoulder|head)\b/gi, 'in front of the torso'],
+    [/\bback\s+of\s+(her|his|their|the)\s+(head|neck|shoulder)\b/gi, 'front of the torso below the neck'],
+    [/\b(turns?|turning|turned)\s+(her|his|their)?\s*back\s+(to|toward|towards)\s+(the\s+)?camera\b/gi, 'turns the torso slightly'],
+    [/\bwalking\s+away\s+from\s+(the\s+)?camera\b/gi, 'walking toward the camera, neck-down framing'],
+    [/\bdari\s+belakang\b/gi, 'dari depan torso'],
+    [/\btampak\s+belakang\b/gi, 'tampak depan torso'],
+    [/\bsudut\s+belakang\b/gi, 'sudut depan torso'],
+    [/eye[-\s]level/gi, 'chest-level neck-down'],
+];
+export const sanitizeFrontalAngleText = (raw: any, activeReference?: string, isFaceless: boolean = false): string => {
     const text = typeof raw === 'string' ? raw : '';
-    if (!text || activeReference === 'back') return text;
+    if (!text) return text;
+    // Scene back tetap boleh belakang, tapi Faceless tetap neck-down.
+    if (activeReference === 'back' && !isFaceless) return text;
     let out = text;
-    for (const [re, replacement] of FRONTAL_REPLACEMENTS) {
+    const replacements = isFaceless ? FACELESS_FRONTAL_REPLACEMENTS : FRONTAL_REPLACEMENTS;
+    for (const [re, replacement] of replacements) {
+        if (isFaceless && activeReference === 'back' && /rear|back|belakang|behind/.test(re.source) && !/over|behind[-\s]the/.test(re.source)) continue;
         out = out.replace(re, replacement);
     }
     return out.replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').trim();
@@ -271,8 +317,23 @@ export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiSt
     return explanation ? `${head} ${explanation}` : head;
 };
 
-const assembleImagePrompt = (logic: any, fallbackDesc?: string): string => {
+const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: boolean = false): string => {
     const l = logic || {};
+    if (isFaceless) {
+        const subject = sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus');
+        const action = sanitizeFacelessText(sanitizeActionText(l.action_pose), 'Natural relaxed torso pose, hands resting naturally');
+        const product = sanitizeFacelessText(l.product_placement, 'Worn naturally on the torso');
+        const lighting = sanitizeFacelessText(l.lighting_atmosphere, 'Natural ambient lighting');
+        const angle = sanitizeFacelessText(l.camera_angle, 'Chest-level neck-down handheld snapshot, frame starts below the neck');
+        return `${HYPER_REALISM_BASE_FACELESS}
+Subject: ${subject}
+Action: ${action}
+Product: ${product}
+Lighting: ${lighting}
+Angle: ${angle}
+${FACELESS_LOCK}
+${FACELESS_NEGATIVE}`.trim();
+    }
     const subject = l.subject_desc || fallbackDesc || 'Authentic candid lifestyle photo';
     const action = sanitizeActionText(l.action_pose) || 'Natural relaxed pose';
     const product = l.product_placement || 'Worn or placed naturally';
@@ -287,15 +348,29 @@ Lighting: ${lighting}
 Angle: ${angle}`.trim();
 };
 
-export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string): string => {
+export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string, isFaceless: boolean = false): string => {
     const l = logic || {};
-    const subject = l.subject_desc || fallbackDesc || 'Authentic candid subject';
-    const movement = sanitizeActionText(l.subject_movement) || 'Natural walking cadence and subtle garment fabric sway';
-    const product = l.product_placement || 'Worn naturally with clear fabric drape and details';
-    const scene = l.scene_atmosphere || 'Natural ambient lighting';
-    const camera = l.camera_motion || 'Smooth eye-level handheld glide pacing alongside subject';
-    const rules = l.engine_safety_rules || 'strict single-perspective lock, no 180-degree turns, stable lighting across frames';
-    const ref = (activeReference === 'back') ? 'BACK / REAR PERSPECTIVE ONLY' : 'FRONTAL / THREE-QUARTER PERSPECTIVE ONLY';
+    const subject = isFaceless
+        ? sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')
+        : (l.subject_desc || fallbackDesc || 'Authentic candid subject');
+    const movement = isFaceless
+        ? sanitizeFacelessText(sanitizeActionText(l.subject_movement), 'Natural torso movement and subtle garment fabric sway, neck-down framing held')
+        : (sanitizeActionText(l.subject_movement) || 'Natural walking cadence and subtle garment fabric sway');
+    const product = isFaceless
+        ? sanitizeFacelessText(l.product_placement, 'Worn naturally on the torso with clear fabric drape and details')
+        : (l.product_placement || 'Worn naturally with clear fabric drape and details');
+    const scene = isFaceless
+        ? sanitizeFacelessText(l.scene_atmosphere, 'Natural ambient lighting')
+        : (l.scene_atmosphere || 'Natural ambient lighting');
+    const camera = isFaceless
+        ? sanitizeFacelessText(l.camera_motion, 'Smooth chest-level neck-down handheld glide pacing alongside the torso, frame starts below the neck')
+        : (l.camera_motion || 'Smooth eye-level handheld glide pacing alongside subject');
+    const rules = isFaceless
+        ? sanitizeFacelessText(l.engine_safety_rules, 'strict neck-down framing lock, no 180-degree turns, stable lighting across frames')
+        : (l.engine_safety_rules || 'strict single-perspective lock, no 180-degree turns, stable lighting across frames');
+    const ref = isFaceless
+        ? ((activeReference === 'back') ? 'NECK-DOWN REAR TORSO PERSPECTIVE ONLY' : 'NECK-DOWN FRONT / THREE-QUARTER TORSO PERSPECTIVE ONLY')
+        : ((activeReference === 'back') ? 'BACK / REAR PERSPECTIVE ONLY' : 'FRONTAL / THREE-QUARTER PERSPECTIVE ONLY');
 
     return `${HYPER_REALISM_VIDEO_BASE}
 
@@ -326,8 +401,8 @@ PERSPECTIVE LOCK & ENGINE SAFETY RULES:
 - Keep lighting and color grading strictly consistent across all frames; no flicker.
 - ${rules}
 
-NEGATIVE PROMPT:
-${VIDEO_NEGATIVE_PROMPT}`.trim();
+${isFaceless ? FACELESS_LOCK + '\n' : ''}NEGATIVE PROMPT:
+${VIDEO_NEGATIVE_PROMPT}${isFaceless ? '\n' + FACELESS_NEGATIVE : ''}`.trim();
 };
 
 // P0: hashtag guard per archetype. Hashtag hijab hanya untuk archetype hijab,
@@ -385,6 +460,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
       return { ...concept, strategy: deriveStrategyLabel(lock, concept.strategy), viralCaption: cleaned.viralCaption, hashtags: cleaned.hashtags };
   }
 
+  const isFaceless = isFacelessModel(modelType);
   const processedScenes = concept.scenes.map((scene: any) => {
     const visualLogic = scene.visual_logic || null;
     const videoLogic = scene.video_logic || null;
@@ -392,22 +468,22 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     // Guard angle: teks Gemini tidak boleh melawan frontal lock.
     if (visualLogic) {
         for (const field of ['subject_desc', 'action_pose', 'camera_angle']) {
-            if (visualLogic[field]) visualLogic[field] = sanitizeFrontalAngleText(visualLogic[field], activeRefEarly);
+            if (visualLogic[field]) visualLogic[field] = sanitizeFrontalAngleText(visualLogic[field], activeRefEarly, isFaceless);
         }
     }
     if (videoLogic) {
         for (const field of ['subject_desc', 'subject_movement', 'camera_motion', 'product_placement']) {
-            if (videoLogic[field]) videoLogic[field] = sanitizeFrontalAngleText(videoLogic[field], activeRefEarly);
+            if (videoLogic[field]) videoLogic[field] = sanitizeFrontalAngleText(videoLogic[field], activeRefEarly, isFaceless);
         }
     }
-    if (scene.description) scene.description = sanitizeFrontalAngleText(scene.description, activeRefEarly);
+    if (scene.description) scene.description = sanitizeFrontalAngleText(scene.description, activeRefEarly, isFaceless);
 
     if (visualLogic && videoLogic && !videoLogic.subject_desc) {
         // Fallback to visual_logic if video_logic doesn't have a specific subject description
         videoLogic.subject_desc = visualLogic.subject_desc;
     }
 
-    const compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title);
+    const compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless);
 
     // Dynamically resolve camera motion per scene if not provided by Gemini, or use Gemini's if valid
     let sceneCamera = videoLogic?.camera_motion;
@@ -421,9 +497,12 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
         isCinematic = sceneCamera.toLowerCase().includes('cinematic') || sceneCamera.toLowerCase().includes('smooth') || sceneCamera.toLowerCase().includes('tracking');
     }
 
+    if (isFaceless && videoLogic) {
+        videoLogic.camera_motion = sanitizeFacelessText(sceneCamera, 'Smooth chest-level neck-down handheld glide pacing alongside the torso, frame starts below the neck');
+    }
     const artifacts = videoArtifacts || "Slight motion blur";
     const activeRef = scene.active_reference || 'front';
-    const compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef);
+    const compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless);
 
     const newScene = {
         ...scene,
@@ -810,8 +889,8 @@ export const generateOutfitConcepts = async (
             coreStyle = `FOCUS: PRODUCT DETAILS & HANDS ONLY. NO FACES. NO FULL BODY.`;
             negativePrompt += ` face, head, eyes, mouth, human body, full body, cinematic, studio lighting, perfect composition.`;
         } else if (isFacelessBody) {
-            coreStyle = `TARGET FRAMING: FACELESS / BODY ONLY. The model MUST WEAR the product. Keep camera framed neck-down, chin cropped out, or headless torso angle. Focus on outfit drape, silhouette, and fabric motion.`;
-            negativePrompt += ` face, head, eyes, mouth, smiling face, portrait, headshot.`;
+            coreStyle = `TARGET FRAMING: FACELESS / BODY ONLY. The model MUST WEAR the product. Neck-down crop only: frame starts below the neck at collarbone level, head and face completely outside the frame in every scene. Never describe hair, makeup, eyes, smile, or facial expression. Focus on outfit drape, silhouette, and fabric motion.`;
+            negativePrompt += ` face, head, eyes, mouth, chin, jawline, ears, hair, makeup, smiling face, portrait, headshot, eye-level framing.`;
         } else {
             coreStyle = `TARGET MODEL BASE: "${modelType}"`;
         }
@@ -869,7 +948,7 @@ export const generateOutfitConcepts = async (
                 const styleKey = mapModelToStyleKey(modelType);
                 const { look: coreFraming0, location: coreLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
                 let coreFraming = coreFraming0;
-                let coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, recentPicks, coreLocation);
+                let coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
                 const overlayImperfections: string[] = [];
@@ -881,7 +960,7 @@ export const generateOutfitConcepts = async (
                     () => ({ look: coreFraming.label, location: coreLocation, activity: coreActivity.label, angle: coreCameraAngle.label, imperfections: overlayImperfections }),
                     (dim) => {
                         if (dim === 'look') coreFraming = pickConditioned(getStylePool(styleKey, !!backImage), chaosLevel, recentPicks, coreLocation);
-                        else if (dim === 'activity') coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, recentPicks, coreLocation);
+                        else if (dim === 'activity') coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
                         else if (dim === 'angle') coreCameraAngle = pickConditioned(getCameraAnglePool(true, !!backImage), chaosLevel, recentPicks, coreLocation);
                         else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label; }
                     });
@@ -902,7 +981,7 @@ export const generateOutfitConcepts = async (
                 const styleKey = mapModelToStyleKey(modelType);
                 const { look: coreLook0, location: coreLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
                 let coreLook = coreLook0;
-                let coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, recentPicks, coreLocation);
+                let coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
                 const overlayImperfections: string[] = [];
@@ -914,7 +993,7 @@ export const generateOutfitConcepts = async (
                     () => ({ look: coreLook.label, location: coreLocation, activity: coreActivity.label, angle: coreCameraAngle.label, imperfections: overlayImperfections }),
                     (dim) => {
                         if (dim === 'look') coreLook = pickConditioned(getStylePool(styleKey, !!backImage), chaosLevel, recentPicks, coreLocation);
-                        else if (dim === 'activity') coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage), chaosLevel, recentPicks, coreLocation);
+                        else if (dim === 'activity') coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
                         else if (dim === 'angle') coreCameraAngle = pickConditioned(getCameraAnglePool(false, !!backImage), chaosLevel, recentPicks, coreLocation);
                         else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label; }
                     });
@@ -977,8 +1056,12 @@ export const generateOutfitConcepts = async (
         ${conceptEntropies.map(c => c.promptBlock).join("\n")}
 
         CRITICAL VISUAL INSTRUCTIONS:
-        - Hair and makeup should match the requested vibe (can be messy or neat, but must look real).
-        - Eyes must be sharp but natural.
+        ${isFacelessBody
+            ? `- FACELESS LOCK: neck-down crop only, frame starts below the neck, head and face completely outside the frame in every scene. NEVER mention hair, makeup, eyes, smile, or facial expression in visual_logic or video_logic. Camera is chest-level or waist-level, never eye-level.`
+            : isProductOnly
+            ? `- No faces, no full body. Hands and product only.`
+            : `- Hair and makeup should match the requested vibe (can be messy or neat, but must look real).
+        - Eyes must be sharp but natural.`}
         - Background must feel like a real, lived-in space.
 
         >>> YOUR JOB (COPYWRITING, SCENE BREAKDOWN & STRATEGY) <<<
@@ -1255,17 +1338,18 @@ export const regenerateSingleConcept = async (
              ${VIDEO_TRAINING_RULES}
              `;
         } else if (isFacelessBody) {
+             negativePrompt += ` face, head, eyes, mouth, chin, jawline, ears, hair, makeup, smiling face, portrait, headshot, eye-level framing.`;
              const styleKey = mapModelToStyleKey(modelType);
              
              const { look: selectedFraming, location: selectedLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, 2);
-             const selectedActivity = pickConditioned(getHumanActivityPool(options.isWearable ?? true, !!backImage), chaosLevel, recentPicks, selectedLocation);
+             const selectedActivity = pickConditioned(getHumanActivityPool(options.isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, selectedLocation);
              const selectedImperfection = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, recentPicks, selectedLocation);
              selectedLocationDesc = `${selectedLocation.name} ${selectedLocation.desc}`;
              regenLock = { look: selectedFraming.label, location: selectedLocation.name, activity: selectedActivity.label };
 
              specificPrompt = `
              MODE: Faceless / Body Only Outfit Regeneration.
-             BASE MODEL: ${modelType} (TARGET FRAMING: Neck-down, chin cropped out, or headless torso angle. Focus on outfit drape, silhouette, and fabric motion)
+             BASE MODEL: ${modelType} (TARGET FRAMING: Neck-down crop only, frame starts below the neck at collarbone level, head and face completely outside the frame in every scene. Never describe hair, makeup, eyes, smile, or facial expression. Camera chest-level or waist-level, never eye-level. Focus on outfit drape, silhouette, and fabric motion)
              
              >>> STRICT VISUAL LOCK (FROM SYSTEM) <<<
              YOU MUST USE THESE EXACT VISUALS FOR ALL SCENES (DO NOT INVENT NEW ONES):
@@ -1276,8 +1360,8 @@ export const regenerateSingleConcept = async (
              - Imperfection: ${selectedImperfection.label}
              - Camera Angle: ${coreCameraAngle.label}
              - Video Artifact: ${videoArtifacts.label}
-             - Camera: Choose a suitable camera motion for each scene.
-             No Faces.
+             - Camera: Chest-level or waist-level neck-down motion only, never eye-level.
+             No Faces. No head, hair, makeup, eyes, smile, or facial expression in any scene text.
              
              >>> YOUR JOB (COPYWRITING, SCENE BREAKDOWN & STRATEGY) <<<
              - Tulis 'title': Judul konsep yang singkat, catchy, dan relevan (Bahasa Indonesia).
@@ -1306,7 +1390,7 @@ export const regenerateSingleConcept = async (
              const styleKey = mapModelToStyleKey(modelType);
 
              const { look: selectedStyle, location: selectedLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, 2);
-             const selectedActivity = pickConditioned(getHumanActivityPool(options.isWearable ?? true, !!backImage), chaosLevel, recentPicks, selectedLocation);
+             const selectedActivity = pickConditioned(getHumanActivityPool(options.isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, selectedLocation);
              const selectedImperfection = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, recentPicks, selectedLocation);
              selectedLocationDesc = `${selectedLocation.name} ${selectedLocation.desc}`;
              regenLock = { look: selectedStyle.label, location: selectedLocation.name, activity: selectedActivity.label };
