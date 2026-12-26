@@ -175,24 +175,24 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
         <span className="text-[11px] text-zinc-500">{sub}</span>
       </div>
       {!img ? (
-        <div className={`relative w-full aspect-[3/4] max-h-[520px] rounded-2xl overflow-hidden border border-dashed ${required ? 'border-zinc-400' : 'border-zinc-300'} hover:border-zinc-950 bg-zinc-50 hover:bg-zinc-100 transition-colors flex flex-col items-center justify-center`}>
+        <div className={`relative w-full aspect-[3/4] max-h-[420px] sm:max-h-[520px] rounded-2xl overflow-hidden border border-dashed ${required ? 'border-zinc-400' : 'border-zinc-300'} hover:border-zinc-950 bg-zinc-50 hover:bg-zinc-100 transition-colors flex flex-col items-center justify-center`}>
           <FileUpload variant="compact" onImageSelected={onPick} isLoading={isProcessing} />
         </div>
       ) : (
-        <div className="relative w-full aspect-[3/4] max-h-[520px] rounded-2xl overflow-hidden border border-zinc-200 bg-zinc-100 group">
+        <div className="relative w-full aspect-[3/4] max-h-[420px] sm:max-h-[520px] rounded-2xl overflow-hidden border border-zinc-200 bg-zinc-100 group">
           <img src={uploadedImageSrc(img)} alt={label} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
           <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur text-[11px] font-semibold text-zinc-950">{label} · siap</span>
           <button onClick={onRemove} disabled={isProcessing} aria-label={`Hapus ${label.toLowerCase()}`}
-            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 backdrop-blur border border-zinc-200 text-zinc-700 hover:bg-zinc-950 hover:text-white flex items-center justify-center transition-colors">✕</button>
+            className="absolute top-2 right-2 w-11 h-11 rounded-full bg-white/90 backdrop-blur border border-zinc-200 text-zinc-700 hover:bg-zinc-950 hover:text-white flex items-center justify-center transition-colors">✕</button>
         </div>
       )}
     </div>
   );
 
   return (
-    <div className="p-5 sm:p-8 text-zinc-950">
+    <div className="p-4 sm:p-8 pb-28 lg:pb-8 text-zinc-950">
       {/* Stepper */}
-      <ol className="flex items-center gap-2 sm:gap-3 mb-7" aria-label="Langkah">
+      <ol className="flex items-center gap-2 sm:gap-3 mb-7" aria-label="Langkah" data-reveal data-rx="-30" data-ry="0" data-rdelay="120">
         {['Foto produk', 'Gaya konten', 'Hasil'].map((label, i) => (
           <li key={label} className="flex items-center gap-2 sm:gap-3">
             <span className={`flex items-center gap-2 text-xs sm:text-sm font-semibold ${step === i + 1 ? 'text-zinc-950' : 'text-zinc-400'}`}>
@@ -204,28 +204,29 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
         ))}
       </ol>
 
-      <div className="mb-7">
+      <div className="mb-7" data-reveal data-rx="-24" data-ry="14" data-rdelay="170">
         <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Foto produk jadi konsep konten.</h2>
         <p className="text-sm text-zinc-500 mt-2 max-w-xl">Unggah foto, pilih gaya, dapat tiga konsep UGC lengkap dengan prompt, caption, dan narasi.</p>
       </div>
 
       <div className="grid gap-8 xl:grid-cols-[340px_minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_300px]">
         {/* Pilihan */}
-        <section className="order-2 xl:order-1 space-y-7" aria-label="Gaya konten">
+        <section className="order-2 xl:order-1 space-y-7" aria-label="Gaya konten" data-reveal data-rx="-32" data-ry="10" data-rdelay="200">
           <div>
             <div className="flex items-baseline justify-between mb-3">
               <h3 className="text-sm font-bold">Modelnya siapa?</h3>
               <span className="text-[11px] text-zinc-500">{ARCHETYPES.length} archetype</span>
             </div>
-            <div className="grid grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1" role="radiogroup" aria-label="Archetype model">
-              {ARCHETYPES.map(a => {
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Archetype model">
+              {ARCHETYPES.map((a, ai) => {
                 const sel = a.value === modelType;
                 return (
                   <button key={a.id} type="button" role="radio" aria-checked={sel} disabled={isProcessing}
                     onClick={() => setModelType(a.value)}
-                    className={`relative text-left p-3 rounded-2xl border transition-all active:scale-[.98] ${sel ? 'border-zinc-950 bg-zinc-950 text-white' : 'border-zinc-200 bg-white hover:border-zinc-400 text-zinc-950'}`}>
+                    style={{ ["--tx-delay" as string]: `${ai * 35}ms`, ["--tx-x" as string]: ai % 2 ? "22px" : "-22px", ["--tx-y" as string]: "16px" }}
+                    className={`tx tx-card relative text-left p-3 rounded-2xl border min-h-11 ${sel ? 'border-zinc-950 bg-zinc-950 text-white' : 'border-zinc-200 bg-white hover:border-zinc-400 text-zinc-950'}`}>
                     {sel && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-white text-zinc-950 text-[11px] font-bold flex items-center justify-center">✓</span>}
-                    <span className={`block text-[10px] font-semibold uppercase tracking-wider ${sel ? 'text-zinc-400' : 'text-zinc-500'}`}>{a.categoryLabel}</span>
+                    <span className={`block text-[11px] font-semibold uppercase tracking-wider ${sel ? 'text-zinc-400' : 'text-zinc-500'}`}>{a.categoryLabel}</span>
                     <span className="block text-[13px] font-bold leading-snug mt-1 pr-5">{a.label}</span>
                     <span className={`block text-[11px] leading-snug mt-1 line-clamp-2 ${sel ? 'text-zinc-300' : 'text-zinc-500'}`}>{a.description}</span>
                   </button>
@@ -243,7 +244,7 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
             <input type="range" min="1" max="5" step="1" value={chaosLevel} disabled={isProcessing}
               aria-label="Seberapa liar idenya" aria-valuetext={`${CHAOS_WORDS[chaosLevel - 1]}, level ${chaosLevel} dari 5`}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setChaosLevel(parseInt(e.target.value))} className="w-full" />
-            <div className="flex justify-between text-[10px] font-medium text-zinc-500 mt-2">
+            <div className="flex justify-between text-[11px] font-medium text-zinc-500 mt-2">
               {CHAOS_WORDS.map(w => <span key={w} className={w === CHAOS_WORDS[chaosLevel - 1] ? 'text-zinc-950 font-bold' : ''}>{w}</span>)}
             </div>
           </div>
@@ -255,10 +256,10 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <button type="button" aria-label="Kurangi scene" disabled={isProcessing || sceneCount <= 3} onClick={() => setSceneCount(c => Math.max(3, c - 1))}
-                className="w-10 h-10 rounded-full border border-zinc-200 bg-white text-lg font-semibold hover:border-zinc-950 disabled:opacity-30 transition">−</button>
+                className="w-11 h-11 rounded-full border border-zinc-200 bg-white text-lg font-semibold hover:border-zinc-950 disabled:opacity-30">−</button>
               <span className="w-8 text-center font-bold tabular-nums">{sceneCount}</span>
               <button type="button" aria-label="Tambah scene" disabled={isProcessing || sceneCount >= 10} onClick={() => setSceneCount(c => Math.min(10, c + 1))}
-                className="w-10 h-10 rounded-full border border-zinc-200 bg-white text-lg font-semibold hover:border-zinc-950 disabled:opacity-30 transition">+</button>
+                className="w-11 h-11 rounded-full border border-zinc-200 bg-white text-lg font-semibold hover:border-zinc-950 disabled:opacity-30">+</button>
             </div>
           </div>
 
@@ -268,7 +269,7 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
               {NARRATION_OPTIONS.map(o => (
                 <button key={o.value} type="button" role="radio" aria-checked={narrationStyle === o.value} disabled={isProcessing}
                   onClick={() => setNarrationStyle(o.value)}
-                  className={`h-9 px-3.5 rounded-full text-xs font-semibold transition-all active:scale-[.97] ${narrationStyle === o.value ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950'}`}>
+                  className={`h-11 px-4 rounded-full text-xs font-semibold ${narrationStyle === o.value ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950'}`}>
                   {o.label}
                 </button>
               ))}
@@ -277,8 +278,8 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
         </section>
 
         {/* Foto */}
-        <section className="order-1 xl:order-2" aria-label="Foto produk">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <section className="order-1 xl:order-2" aria-label="Foto produk" data-reveal data-rx="0" data-ry="30" data-rdelay="150">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {uploadSlot('Tampak depan', 'Wajib', productImg, handleUploadFront, () => { setProductImg(null); setProductImgBack(null); if (onClearImage) onClearImage(); }, true)}
             {uploadSlot('Tampak belakang', 'Opsional', productImgBack, handleUploadBack, () => setProductImgBack(null), false)}
           </div>
@@ -286,7 +287,7 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
         </section>
 
         {/* Ringkasan + Generate */}
-        <aside className="order-3 lg:sticky lg:top-20 self-start">
+        <aside className="order-3 lg:sticky lg:top-24 self-start" data-reveal data-rx="32" data-ry="10" data-rdelay="240">
           <div className="rounded-3xl border border-zinc-200 bg-zinc-50 p-5 space-y-4">
             <h3 className="text-sm font-bold">Ringkasan</h3>
             <dl className="space-y-2.5 text-[13px]">
@@ -317,6 +318,19 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
       </div>
 
 
+      {/* Generate melayang (mobile): selalu terjangkau jempol di atas bottom nav */}
+      <div className="generate-float fixed z-40 lg:hidden" data-reveal data-rx="0" data-ry="44" data-rdelay="300">
+        <div className="flex items-center gap-3 rounded-full border border-zinc-200 bg-white/92 backdrop-blur-md shadow-[0_16px_44px_rgba(0,0,0,0.16)] p-2 pl-4">
+          <div className="min-w-0 flex-1 leading-tight">
+            <span className="block text-xs font-bold truncate">{selectedArchetype.label}</span>
+            <span className="block text-[11px] text-zinc-500">{CHAOS_WORDS[chaosLevel - 1]} · {sceneCount} scene · {narrationStyle}</span>
+          </div>
+          <button onClick={handleGenerate} disabled={isProcessing || !productImg}
+            className={`h-[52px] px-6 rounded-full text-sm font-bold shrink-0 ${isProcessing || !productImg ? 'bg-zinc-200 text-zinc-400 cursor-not-allowed' : 'bg-zinc-950 hover:bg-zinc-800 text-white shadow-sm'}`}>
+            {isProcessing ? 'Menulis…' : !productImg ? 'Unggah foto dulu' : 'Generate 3 konsep'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

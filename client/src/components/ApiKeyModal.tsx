@@ -43,18 +43,18 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onSave, onClose }) =>
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 animate-fade-in">
+    <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm" onClick={onClose} />
+      <div className="modal-backdrop absolute inset-0 bg-zinc-950/40 backdrop-blur-sm" onClick={onClose} />
 
       {/* Content Container */}
-      <div className="relative w-full max-w-md bg-white border border-zinc-200 rounded-3xl p-6 md:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.16)] ring-1 ring-zinc-100">
+      <div className="modal-panel relative w-full max-w-md bg-white border border-zinc-200 rounded-t-3xl sm:rounded-3xl p-6 md:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.16)] ring-1 ring-zinc-100 overflow-y-auto">
 
         {/* Close Button */}
         {onClose && (
           <button
             onClick={onClose}
-            className="absolute top-5 right-5 w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-400 hover:text-zinc-950 hover:border-zinc-600 flex items-center justify-center transition-colors"
+            className="absolute top-3 right-3 w-11 h-11 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-400 hover:text-zinc-950 hover:border-zinc-600 flex items-center justify-center transition-colors"
             title="Tutup"
           >
             ✕
@@ -99,12 +99,12 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onSave, onClose }) =>
         <div className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest font-mono">
+              <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest font-mono">
                 API Key Google AI Studio
               </label>
               <div className="flex items-center gap-2">
                 {parsedKeys.length > 0 && (
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                  <span className={`text-[11px] font-mono px-2 py-0.5 rounded-full border ${
                     parsedKeys.length > 1
                       ? 'bg-zinc-100 border-zinc-950 text-zinc-950 shadow-sm'
                       : 'bg-zinc-200 border-zinc-300 text-zinc-400'
@@ -116,7 +116,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onSave, onClose }) =>
                   <button
                     type="button"
                     onClick={() => setShowKeys((v) => !v)}
-                    className="text-[11px] font-mono px-2 py-0.5 rounded-full border border-zinc-300 bg-zinc-200 text-zinc-800 hover:text-zinc-950 hover:border-zinc-500 transition-colors"
+                    className="text-[11px] font-mono px-3 min-h-11 rounded-full border border-zinc-300 bg-zinc-200 text-zinc-800 hover:text-zinc-950 hover:border-zinc-500 transition-colors"
                     title={showKeys ? 'Sembunyikan API Key' : 'Lihat / edit API Key'}
                     aria-label={showKeys ? 'Sembunyikan API Key' : 'Lihat / edit API Key'}
                   >
@@ -152,7 +152,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onSave, onClose }) =>
                     <span>{maskApiKey(key)}</span>
                   </div>
                 ))}
-                <p className="text-[10px] text-zinc-500 mt-1.5 font-sans">
+                <p className="text-[11px] text-zinc-500 mt-1.5 font-sans">
                   Key tersimpan disensor. Klik "Lihat / Edit" untuk melihat atau mengubahnya.
                 </p>
               </div>

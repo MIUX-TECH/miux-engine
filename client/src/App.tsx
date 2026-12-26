@@ -26,7 +26,11 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingPhase, setLoadingPhase] = useState(0); 
   const [regeneratingIndices, setRegeneratingIndices] = useState<Set<number>>(new Set());
-  const [showWelcome, setShowWelcome] = useState(false); 
+  const [showWelcome, setShowWelcome] = useState(true); // intro beranimasi setiap kunjungan
+  const [introKey, setIntroKey] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [pageLeaving, setPageLeaving] = useState(false);
+  const [resultKey, setResultKey] = useState(0); 
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
   const [apiKey, setApiKey] = useState<string>('');
   const [modelName, setModelName] = useState<string>('Google AI (Auto)');
@@ -79,12 +83,25 @@ const App: React.FC = () => {
     }
     setModelName(storedModel === 'auto' ? 'Google AI (Auto)' : storedModel);
 
-    const hasVisited = localStorage.getItem('miux_black_visited');
-    if (!hasVisited) {
-        setShowWelcome(true);
-        localStorage.setItem('miux_black_visited', 'true');
-    }
   }, []);
+
+  // Intro selesai: semua tombol/aset muncul bersamaan smooth dari segala arah.
+  useEffect(() => {
+    if (!revealed) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
+      const x = Number(el.dataset.rx || 0);
+      const y = Number(el.dataset.ry || 24);
+      const delay = Number(el.dataset.rdelay || 0);
+      el.animate(
+        [
+          { opacity: 0, transform: `translate3d(${x}px, ${y}px, 0) scale(.97)` },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 680, delay, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' },
+      );
+    });
+  }, [revealed]);
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>; 
@@ -120,6 +137,17 @@ const App: React.FC = () => {
 
   const removeToast = (id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  // Transisi halaman terarah: elemen lama keluar, halaman baru masuk dari arah tujuannya.
+  const navigate = (page: NavPage) => {
+    if (page === activePage || pageLeaving) return;
+    setPageLeaving(true);
+    window.setTimeout(() => {
+      setActivePage(page);
+      setPageLeaving(false);
+      window.scrollTo({ top: 0 });
+    }, 190);
   };
 
   const handleSaveApiKey = (key: string, baseUrl?: string, model?: string) => {
@@ -172,6 +200,7 @@ const App: React.FC = () => {
       setCurrentSceneCount(sceneCount);
       setCurrentChaosLevel(chaosLevel);
       setCurrentNarrationStyle(narrationStyle);
+      setResultKey(k => k + 1);
       showToast("Visual Studio Tercipta.", 'success');
       autoSaveToHistory(mainImage, result, modelType, sceneCount, chaosLevel, narrationStyle, secondaryImage);
   }
@@ -193,6 +222,7 @@ const App: React.FC = () => {
           setCurrentChaosLevel(3);
           setCurrentNarrationStyle('monolog');
       }
+      setResultKey(k => k + 1);
       setActivePage('create');
       showToast("Arsip Studio Dimuat.", 'success');
   };
@@ -254,25 +284,25 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen relative text-zinc-800 font-sans overflow-hidden selection:bg-zinc-100 selection:text-zinc-700 flex flex-col bg-white">
+    <div className={`min-h-dvh relative text-zinc-800 font-sans overflow-hidden selection:bg-zinc-100 selection:text-zinc-700 flex flex-col bg-white ${revealed ? '' : 'pre-reveal'}`}>
 
       <ToastContainer toasts={toasts} removeToast={removeToast} />
 
       {/* STUDIO BACKGROUND */}
       <StudioBackground />
 
-      <WelcomeModal isOpen={showWelcome} onClose={() => setShowWelcome(false)} />
+      <WelcomeModal key={introKey} isOpen={showWelcome} onClose={() => { setShowWelcome(false); setRevealed(true); }} />
       <ApiKeyModal isOpen={showApiKeyModal} onSave={handleSaveApiKey} onClose={() => setShowApiKeyModal(false)} />
 
       {/* HEADER: STUDIO EDITION */}
-      <Header onOpenSettings={() => setShowApiKeyModal(true)} onShowWelcome={() => setShowWelcome(true)} modelName={modelName} keyCount={parseApiKeys(apiKey).length} />
+      <Header onOpenSettings={() => setShowApiKeyModal(true)} onShowWelcome={() => { setRevealed(false); setIntroKey(k => k + 1); setShowWelcome(true); }} revealed={revealed} modelName={modelName} keyCount={parseApiKeys(apiKey).length} />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-28 flex-grow w-full relative z-10">
+      <main className={`app-main max-w-7xl mx-auto px-4 sm:px-6 flex-grow w-full relative z-10 ${revealed ? '' : 'pointer-events-none'}`}>
 
         {activePage === 'create' && (
-            <div className="animate-fade-in w-full">
+            <div key={`create-${analysis ? resultKey : 'studio'}`} className={`w-full ${pageLeaving ? 'tx-exit tx-from-left' : 'tx tx-from-left'}`}>
                 {!analysis ? (
-                    <div className="bg-white backdrop-blur-xl border border-zinc-200 rounded-3xl shadow-[0_24px_64px_rgba(0,0,0,0.16)] overflow-hidden relative">
+                    <div className="bg-white border border-zinc-200 rounded-3xl shadow-[0_24px_64px_rgba(0,0,0,0.16)] relative" data-reveal data-rx="0" data-ry="38" data-rdelay="70">
                          {/* Top Accent Line */}
                          <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-white to-transparent"></div>
 
@@ -289,7 +319,7 @@ const App: React.FC = () => {
                 ) : (
                     <div className="space-y-8">
                          {/* Result Header */}
-                         <div className="flex items-center gap-4 sm:gap-6 p-4 bg-white border border-zinc-200 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                         <div className="tx tx-from-top flex items-center gap-4 sm:gap-6 p-4 bg-white border border-zinc-200 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
                             <div className="flex gap-2 shrink-0">
                                 <img src={uploadedImageSrc(image)} alt="Depan" className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-zinc-300 shadow-md" />
                                 {backImage && (
@@ -299,10 +329,10 @@ const App: React.FC = () => {
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
                                     <span className="w-1.5 h-1.5 rounded-full bg-zinc-950"></span>
-                                    <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-950 font-semibold">3 · Hasil</span>
+                                    <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-950 font-semibold">3 · Hasil</span>
                                 </div>
                                 <h3 className="text-zinc-950 font-bold text-base sm:text-lg truncate mt-0.5">Tiga konsep siap</h3>
-                                <p className="text-[10px] sm:text-xs text-zinc-400 mt-1 uppercase tracking-widest font-mono">
+                                <p className="text-[11px] sm:text-xs text-zinc-400 mt-1 uppercase tracking-widest font-mono">
                                     {isLoading ? LOADING_MESSAGES[loadingPhase] : `Selesai · ${currentSceneCount} scene per konsep`}
                                 </p>
                             </div>
@@ -310,7 +340,7 @@ const App: React.FC = () => {
                                 <button
                                     onClick={backToStudio}
                                     title="Kembali ke Studio Input"
-                                    className="p-2.5 sm:p-3 bg-zinc-100 border border-zinc-200 hover:border-zinc-300 text-zinc-800 hover:text-zinc-950 rounded-xl transition-all shadow-sm shrink-0"
+                                    className="w-11 h-11 flex items-center justify-center bg-zinc-100 border border-zinc-200 hover:border-zinc-300 text-zinc-800 hover:text-zinc-950 rounded-xl transition-all shadow-sm shrink-0"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
@@ -330,6 +360,7 @@ const App: React.FC = () => {
                          {analysis && (
                              <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3 items-start">
                                  {analysis.concepts.map((concept, idx) => (
+                                    <div key={idx} className="tx" style={{ ["--tx-delay" as string]: `${120 + idx * 130}ms`, ["--tx-x" as string]: `${(idx - 1) * 38}px`, ["--tx-y" as string]: "34px" }}>
                                     <ConceptCard
                                         key={idx}
                                         concept={concept}
@@ -342,6 +373,7 @@ const App: React.FC = () => {
                                         backImage={backImage}
                                         apiKey={apiKey}
                                     />
+                                    </div>
                                 ))}
                              </div>
                          )}
@@ -351,9 +383,9 @@ const App: React.FC = () => {
         )}
 
         {activePage === 'library' && (
-            <div className="animate-fade-in">
+            <div className={pageLeaving ? 'tx-exit tx-from-right' : 'tx tx-from-right'}>
                 <div className="text-center mb-6">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-950 bg-zinc-100 text-zinc-950 font-mono text-[10px] uppercase tracking-widest mb-2">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-950 bg-zinc-100 text-zinc-950 font-mono text-[11px] uppercase tracking-widest mb-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-zinc-950"></span>
                       Arsip
                     </div>
@@ -366,7 +398,7 @@ const App: React.FC = () => {
       </main>
 
       {/* BOTTOM NAVIGATION BAR */}
-      <BottomNav activePage={activePage} setActivePage={setActivePage as any} />
+      <BottomNav activePage={activePage} setActivePage={navigate} revealed={revealed} />
 
     </div>
   );

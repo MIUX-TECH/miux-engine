@@ -120,7 +120,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onImageSelected, isLoading, var
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
             </div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-500 group-hover:text-zinc-950 transition-colors">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500 group-hover:text-zinc-950 transition-colors">
               Upload Foto
             </span>
           </>
