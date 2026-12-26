@@ -317,19 +317,35 @@ export const sanitizeFrontalAngleText = (raw: any, activeReference?: string, isF
 // supaya label selalu sinkron dengan look konsepnya. Penjelasan marketing
 // Gemini dipertahankan sesudahnya.
 export interface ConceptLockLabel { look?: string; location?: string; activity?: string }
-const shortenLabel = (label?: string, maxWords = 9): string => {
-    const text = (label || '').trim();
-    if (!text) return '';
-    const firstClause = text.split(/[,;—-]\s/)[0].trim();
-    const words = firstClause.split(/\s+/);
-    return words.length <= maxWords ? firstClause : words.slice(0, maxWords).join(' ') + '…';
+
+// Sanitasi ciri khas sebelum ditempel ke CHARACTER LOCK / label strategi:
+// pool look lama mencampur pose dan outfit vibe ke dalam frasa Vibe
+// (mis. "sitting comfortably on floor", "oversized tee energy"). Pose
+// melawan aksi ScenePlan dan outfit vibe melawan produk referensi, jadi
+// keduanya dibuang per frasa; yang dipertahankan hanya ciri karakter
+// (rambut/hijab, wajah, makeup, ekspresi, aksesori signature).
+const CHARACTER_POSE_PHRASE_RE = /\b(?:sitting|seated|standing|walking|leaning|lying|kneeling|crouching|perched|rotting in bed)\b[^,.;]*/gi;
+const CHARACTER_OUTFIT_PHRASE_RE = /\b(?:oversized\s+)?(?:tee|t-shirt|shirt|hoodie|sweater|jacket|coat|blazer|dress|blouse|long-sleeve top)\b[^,.;]*|\b(?:oversized graphic streetwear|layered outfit|relaxed layers|tennis-inspired whites|all-black styling|wide-leg utility pants|baggy parachute cargo pants|low-rise cargo|relaxed fit denim|loose washed denim|loose vintage washed denim|selvedge denim|corduroy trousers|tailored trousers|tailored high-waist slacks|tailored pleated trousers|crisp neutral slacks|chunky sneakers|clean white sneakers|clean retro sneakers|worn-in sneakers|platform shoes)\b/gi;
+export const sanitizeCharacterTrait = (look?: string): string => {
+    let out = (look || '').trim();
+    if (!out) return '';
+    out = out
+        .replace(CHARACTER_POSE_PHRASE_RE, '')
+        .replace(CHARACTER_OUTFIT_PHRASE_RE, '')
+        .replace(/\s+,/g, ',')
+        .replace(/,\s*,+/g, ',')
+        .replace(/,\s*\./g, '.')
+        .replace(/\b(?:with|in|on|at|over|around)\s*([,.])/gi, '$1')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    return out;
 };
 export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiStrategy: any, area?: string): string => {
     const rawExplanation = typeof geminiStrategy === 'string' ? geminiStrategy.trim() : '';
     const explanation = scrubAccessoryText(scrubForeignLocationText(rawExplanation, area), lock?.look);
     if (!lock || (!lock.look && !lock.location)) return explanation;
     const parts: string[] = [];
-    if (lock.look) parts.push(`Look terkunci: ${shortenLabel(lock.look)}`);
+    if (lock.look) parts.push(`Look terkunci: ${sanitizeCharacterTrait(lock.look)}`);
     if (lock.location) {
         const lockArea = locationAreaExplicit(lock.location);
         const locationLabel = area && lockArea && lockArea !== area
@@ -337,7 +353,7 @@ export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiSt
             : lock.location.toLowerCase();
         parts.push(`lokasi ${locationLabel}`);
     }
-    if (lock.activity && accessoryOk(lock.activity, lock.look)) parts.push(`aktivitas ${shortenLabel(lock.activity, 7).toLowerCase()}`);
+    if (lock.activity && accessoryOk(lock.activity, lock.look)) parts.push(`aktivitas ${lock.activity.trim().toLowerCase()}`);
     const head = parts.join(' · ') + '.';
     return explanation ? `${head} ${explanation}` : head;
 };
@@ -378,9 +394,20 @@ export const stripNegativeSections = (prompt: string): string => prompt
 // parafrase subject_desc Gemini. Faceless & hands-only dikecualikan.
 export const isHandsOnlyModel = (modelType?: string): boolean => /hands|review/i.test(modelType || '');
 export const characterLockBlock = (look?: string, modelType?: string): string => {
-    const trait = (look || '').trim();
+    const trait = sanitizeCharacterTrait(look);
     if (!trait || isFacelessModel(modelType) || isHandsOnlyModel(modelType)) return '';
-    return `CHARACTER LOCK (MANDATORY, SAME PERSON IN EVERY SCENE): ${trait} Keep this exact hairstyle, makeup, expression and signature accessory unchanged in photo and video; do not redesign the character.`;
+    // Kalimat keep hanya menyebut dimensi yang benar-benar didefinisikan
+    // trait terundi — lock tidak boleh bilang "makeup unchanged" bila
+    // makeup tidak pernah disebut.
+    const dims: string[] = [];
+    if (/\b(hair|hijab|bun|cut|braid|ponytail|bangs|pigtails|fringe|bob|shag|mullet|perm|fade|chignon|updo|blowout|waves|layers|beanie|bandana|cap|scrunchie|claw clip|butterfly clips|ribbon)\b/i.test(trait)) dims.push('hairstyle');
+    if (/\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|eyeliner|mascara|brows|eyeshadow|foundation|glitter on cheeks|acne patch)\b/i.test(trait)) dims.push('makeup');
+    if (/\b(expression|smile|smirk|deadpan|nonchalant|laughing|laugh|gaze|glance|cheerful|playful|confident|demeanor|attitude)\b/i.test(trait)) dims.push('expression');
+    if (/\b(headphones|earphones|earbuds|glasses|sunglasses|chains|earrings|necklace|bag|watch|ring|piercing|bracelet|choker|lanyard|camera|tote|clutch|brooch|hairpin|barrette|wristband|ear cuffs)\b/i.test(trait)) dims.push('signature accessory');
+    const keep = dims.length
+        ? `Keep this exact ${dims.join(', ').replace(/, ([^,]*)$/, ' and $1')} unchanged in photo and video; do not redesign the character.`
+        : 'Keep this exact character identity unchanged in photo and video; do not redesign the character.';
+    return `CHARACTER LOCK (MANDATORY, SAME PERSON IN EVERY SCENE): ${trait} ${keep}`;
 };
 
 // Validator koherensi prompt final vs ScenePlan (sumber tunggal).
@@ -396,10 +423,16 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (INVENTED_FEATURE_RE.test(stripConditionalHood(stripNegativeSections(photoCore)))) errs.push('photo-invented-feature');
     if (INVENTED_FEATURE_RE.test(stripConditionalHood(stripNegativeSections(videoPrompt)))) errs.push('video-invented-feature');
     // Ciri khas terkunci wajib hadir verbatim di kedua prompt final.
-    const trait = (characterLook || '').trim();
+    const trait = sanitizeCharacterTrait(characterLook);
     if (trait) {
         if (!imagePrompt.includes('CHARACTER LOCK') || !imagePrompt.includes(trait)) errs.push('trait-missing-photo');
         if (!videoPrompt.includes('CHARACTER LOCK') || !videoPrompt.includes(trait)) errs.push('trait-missing-video');
+        // Lock tidak boleh membawa pose/outfit konflik, dan tidak boleh
+        // menyebut makeup bila trait tidak mendefinisikannya.
+        const lockLine = (imagePrompt.match(/CHARACTER LOCK[^\n]*/) || [''])[0];
+        if (/\b(sitting|seated|standing|walking|leaning|lying|perched)\b/i.test(lockLine)) errs.push('character-lock-pose-contradiction');
+        if (/\b(oversized tee|tee energy|oversized shirt|oversized graphic streetwear)\b/i.test(lockLine)) errs.push('character-lock-outfit-contradiction');
+        if (/\bmakeup\b/i.test(lockLine) && !/\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|eyeliner|mascara|brows|eyeshadow|foundation|glitter on cheeks|acne patch)\b/i.test(trait)) errs.push('character-lock-undefined-makeup');
     }
     // Helmet hanya area jalan/transit/pasar (bukan minimarket/indoor).
     if (/helmet/i.test(stripNegativeSections(imagePrompt + videoPrompt)) && !['street', 'transit', 'market', 'parking', 'workshop'].includes(plan.area)) errs.push('helmet-area');
