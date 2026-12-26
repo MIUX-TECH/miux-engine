@@ -455,14 +455,14 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
               onClick={() => onSelect(v.name)}
               className={`p-2.5 rounded-xl border text-left transition-all duration-200 relative overflow-hidden group ${
                 isSelected
-                  ? 'bg-red-950/40 border-red-500 text-white shadow-[0_0_15px_rgba(220,38,38,0.25)] ring-1 ring-red-500/50'
-                  : 'bg-zinc-900/40 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900/70'
+                  ? 'bg-zinc-950 border-zinc-950 text-white'
+                  : 'bg-zinc-100 border-zinc-200 text-zinc-400 hover:text-zinc-900 hover:border-zinc-300 hover:bg-zinc-100'
               }`}
             >
               <div className="flex items-center justify-between text-xs font-bold font-mono mb-1">
-                <span className={isSelected ? 'text-white' : 'text-zinc-200'}>{v.name}</span>
+                <span className={isSelected ? 'text-white' : 'text-zinc-900'}>{v.name}</span>
                 <span className={`text-[8px] font-mono px-1.5 py-0.2 rounded border ${
-                  isSelected ? 'border-red-500/60 bg-red-900/40 text-red-300' : 'border-zinc-800 bg-zinc-950 text-zinc-500'
+                  isSelected ? 'border-zinc-950 bg-zinc-100 text-zinc-700' : 'border-zinc-200 bg-white text-zinc-500'
                 }`}>
                   {v.gender}
                 </span>
@@ -484,43 +484,43 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 animate-fade-in">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/85 backdrop-blur-md transition-opacity"
+        className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Content */}
-      <div className="relative bg-zinc-950 border border-zinc-800 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div className="relative bg-white border border-zinc-200 rounded-3xl max-w-2xl w-full overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.16)] flex flex-col max-h-[92vh]">
         {/* Top Accent Gradient */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-red-600 to-transparent" />
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-white to-transparent" />
 
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 border-b border-zinc-800/80 flex justify-between items-center bg-zinc-950/90 shrink-0">
+        <div className="p-4 sm:p-5 border-b border-zinc-200 flex justify-between items-center bg-white shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl border border-red-600/40 bg-red-950/30 flex items-center justify-center text-red-500 shadow-[0_0_12px_rgba(220,38,38,0.2)]">
+            <div className="w-9 h-9 rounded-xl border border-zinc-950 bg-zinc-100 flex items-center justify-center text-zinc-950 shadow-sm">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
               </svg>
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                <span className="text-[10px] font-mono uppercase tracking-widest text-red-500 font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-zinc-950 animate-pulse" />
+                <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-950 font-bold">
                   Dubbing & VO Studio
                 </span>
               </div>
-              <h3 className="text-sm sm:text-base font-bold text-white tracking-tight mt-0.5">
+              <h3 className="text-sm sm:text-base font-bold text-zinc-950 tracking-tight mt-0.5">
                 Sintesis Suara Karakter AI
               </h3>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-zinc-800 bg-zinc-900/70 text-zinc-400 uppercase">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-zinc-200 bg-zinc-100 text-zinc-400 uppercase">
               {narrationStyle}
             </span>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-lg border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-white hover:border-zinc-700 flex items-center justify-center transition-colors text-xs font-mono"
+              className="w-8 h-8 rounded-lg border border-zinc-200 bg-zinc-100 text-zinc-400 hover:text-zinc-950 hover:border-zinc-300 flex items-center justify-center transition-colors text-xs font-mono"
               aria-label="Tutup"
             >
               ✕
@@ -532,16 +532,16 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
         <div className="p-4 sm:p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1">
           {/* Voice Selectors */}
           {isDialogue ? (
-            <div className="space-y-4 p-4 rounded-2xl bg-zinc-900/30 border border-zinc-800/80">
+            <div className="space-y-4 p-4 rounded-2xl bg-zinc-100 border border-zinc-200">
               <VoiceCardSelector selected={voice1} onSelect={setVoice1} label="Speaker A (Host / Tokoh Utama)" />
-              <div className="h-px bg-zinc-800/60 w-full" />
+              <div className="h-px bg-zinc-200 w-full" />
               <VoiceCardSelector selected={voice2} onSelect={setVoice2} label="Speaker B (Bintang Tamu / Penanya)" />
               <p className="text-[10px] font-mono text-zinc-500">
                 *Gunakan format baris "Speaker A: ..." dan "Speaker B: ..." pada naskah untuk pemisahan suara ganda.
               </p>
             </div>
           ) : (
-            <div className="p-4 rounded-2xl bg-zinc-900/20 border border-zinc-800/60">
+            <div className="p-4 rounded-2xl bg-zinc-100 border border-zinc-200">
               <VoiceCardSelector selected={voice1} onSelect={setVoice1} label="Pilih Karakter Vokal (Google AI)" />
             </div>
           )}
@@ -558,7 +558,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
                   type="button"
                   onClick={handleOptimizePauses}
                   title="Hilangkan baris kosong ganda agar ritme narasi padat dan cepat"
-                  className="px-2 py-1 rounded border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-red-400 hover:border-red-600/40 text-[10px] font-mono flex items-center gap-1.5 transition-colors"
+                  className="px-2 py-1 rounded border border-zinc-200 bg-zinc-100 text-zinc-800 hover:text-zinc-950 hover:border-zinc-950 text-[10px] font-mono flex items-center gap-1.5 transition-colors"
                 >
                   <span>✨</span>
                   <span>Rapikan Jeda Baris</span>
@@ -572,19 +572,19 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
             <textarea
               value={text}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
-              className="w-full h-36 bg-black/60 border border-zinc-800 rounded-xl p-3.5 text-xs text-zinc-200 focus:outline-none focus:border-red-600/80 transition-colors custom-scrollbar resize-none font-mono leading-relaxed"
+              className="w-full h-36 bg-zinc-100 border border-zinc-200 rounded-xl p-3.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-950 transition-colors custom-scrollbar resize-none font-mono leading-relaxed"
               placeholder="Ketik atau tempel naskah voiceover di sini..."
             />
 
             {/* Helper tips for styles */}
             {narrationStyle === 'asmr' && (
               <p className="text-[10px] font-mono text-zinc-400 flex items-center gap-1.5">
-                <span className="text-red-400">ℹ️</span> Mode ASMR: AI secara otomatis menerapkan modulasi volume rendah dan ritme bisikan.
+                <span className="text-zinc-950">ℹ️</span> Mode ASMR: AI secara otomatis menerapkan modulasi volume rendah dan ritme bisikan.
               </p>
             )}
             {narrationStyle === 'hype' && (
               <p className="text-[10px] font-mono text-zinc-400 flex items-center gap-1.5">
-                <span className="text-red-400">ℹ️</span> Mode Hype: AI secara otomatis menaikkan tempo bicara dan energi artikulasi.
+                <span className="text-zinc-950">ℹ️</span> Mode Hype: AI secara otomatis menaikkan tempo bicara dan energi artikulasi.
               </p>
             )}
           </div>
@@ -592,9 +592,9 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
 
         {/* Audio Player & Dual Export Bar */}
         {audioUrl && (
-          <div className="shrink-0 px-4 sm:px-6 py-3.5 bg-zinc-950/95 border-t border-zinc-800/80 animate-fade-in space-y-3">
-            <div className="p-3 rounded-xl border border-red-600/40 bg-red-950/20 flex flex-col sm:flex-row items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-red-600 text-white flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(220,38,38,0.4)]">
+          <div className="shrink-0 px-4 sm:px-6 py-3.5 bg-white border-t border-zinc-200 animate-fade-in space-y-3">
+            <div className="p-3 rounded-xl border border-zinc-950 bg-zinc-100 flex flex-col sm:flex-row items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-zinc-950 text-white flex items-center justify-center shrink-0 shadow-sm">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
                   <path fillRule="evenodd" d="M19.952 1.651a.75.75 0 0 1 .298.599V16.303a3 3 0 0 1-2.176 2.884l-1.32.377a2.553 2.553 0 1 1-1.403-4.909l2.311-.66a1.5 1.5 0 0 0 .437-.395.75.75 0 0 1 1.096 1.096 3 3 0 0 1-.84.779l-2.312.66a4.053 4.053 0 0 0-1.85 7.106l-1.32.377a.75.75 0 1 1-.42-1.44l1.32-.377a2.553 2.553 0 1 1 1.403-4.909l-2.311.66a1.5 1.5 0 0 0-.437.395.75.75 0 0 1-1.096-1.096 3 3 0 0 1 .84-.779l2.312-.66a4.053 4.053 0 0 0 1.85-7.106l1.32-.377a.75.75 0 0 1 .858.337Z" clipRule="evenodd" />
                 </svg>
@@ -602,7 +602,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
 
               <div className="flex-1 min-w-0 w-full">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-mono font-bold text-red-400 uppercase tracking-wider">
+                  <span className="text-[10px] font-mono font-bold text-zinc-950 uppercase tracking-wider">
                     Hasil Sintesis Suara Siap
                   </span>
                   <span className="text-[9px] font-mono text-zinc-500">
@@ -618,7 +618,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
               <a
                 href={audioUrl}
                 download={`miux-vo-${isDialogue ? 'duo' : voice1.toLowerCase()}-${Date.now()}.wav`}
-                className="px-3.5 py-2 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:text-white hover:border-zinc-700 font-mono text-xs flex items-center gap-2 transition-colors"
+                className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-zinc-100 text-zinc-800 hover:text-zinc-950 hover:border-zinc-300 font-mono text-xs flex items-center gap-2 transition-colors"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-3.5 h-3.5 text-zinc-400">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M12 12.75l-3-3m0 0 3-3m-3 3h7.5" />
@@ -630,11 +630,11 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
                 type="button"
                 onClick={handleExportMp4}
                 disabled={isExportingMp4}
-                className="px-4 py-2 rounded-xl border border-red-600/70 bg-red-950/40 text-red-400 hover:bg-red-600 hover:text-white font-mono text-xs font-bold flex items-center gap-2 transition-all shadow-[0_0_15px_rgba(220,38,38,0.15)] disabled:opacity-50"
+                className="px-4 py-2 rounded-xl border border-zinc-950 bg-zinc-100 text-zinc-950 hover:bg-zinc-950 hover:text-white font-mono text-xs font-bold flex items-center gap-2 transition-all shadow-sm disabled:opacity-50"
               >
                 {isExportingMp4 ? (
                   <>
-                    <svg className="animate-spin h-3.5 w-3.5 text-red-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <svg className="animate-spin h-3.5 w-3.5 text-zinc-950" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                     </svg>
@@ -650,7 +650,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
             </div>
 
             {exportError && (
-              <p className="text-[11px] font-mono text-red-400">
+              <p className="text-[11px] font-mono text-zinc-950">
                 {exportError}
               </p>
             )}
@@ -658,11 +658,11 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
         )}
 
         {/* Modal Footer */}
-        <div className="p-4 sm:p-5 border-t border-zinc-800/80 bg-zinc-950 flex justify-between items-center shrink-0">
+        <div className="p-4 sm:p-5 border-t border-zinc-200 bg-white flex justify-between items-center shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-900 text-xs font-mono transition-colors"
+            className="px-4 py-2 rounded-xl border border-zinc-200 text-zinc-400 hover:text-zinc-950 hover:bg-zinc-100 text-xs font-mono transition-colors"
           >
             Tutup
           </button>
@@ -673,8 +673,8 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
             disabled={isGenerating || !text.trim()}
             className={`px-5 py-2.5 rounded-xl text-xs font-mono font-bold tracking-wider flex items-center gap-2 transition-all ${
               isGenerating || !text.trim()
-                ? 'bg-zinc-900 border border-zinc-800 text-zinc-600 cursor-not-allowed'
-                : 'bg-red-600 hover:bg-red-500 text-white shadow-[0_0_20px_rgba(220,38,38,0.35)] hover:shadow-[0_0_25px_rgba(220,38,38,0.5)]'
+                ? 'bg-zinc-100 border border-zinc-200 text-zinc-600 cursor-not-allowed'
+                : 'bg-zinc-950 hover:bg-zinc-800 text-white shadow-sm hover:shadow-sm'
             }`}
           >
             {isGenerating ? (
