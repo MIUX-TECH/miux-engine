@@ -5,6 +5,7 @@ type NavPage = 'create' | 'library';
 interface BottomNavProps {
   activePage: NavPage;
   setActivePage: (page: NavPage) => void;
+  revealed?: boolean;
 }
 
 const NavButton = ({
@@ -24,23 +25,23 @@ const NavButton = ({
   return (
     <button
       onClick={() => setActivePage(page)}
-      className={`flex items-center gap-2 px-5 h-11 rounded-full transition-all duration-200 ${
+      className={`flex items-center gap-2 px-5 h-12 rounded-full transition-all duration-200 ${
         isActive
           ? 'text-white bg-zinc-950 shadow-sm'
           : 'text-zinc-500 hover:text-zinc-800'
       }`}
     >
       {icon}
-      <span className="text-[9px] font-mono font-bold uppercase tracking-widest">
+      <span className="text-[11px] font-mono font-bold uppercase tracking-widest">
         {label}
       </span>
     </button>
   );
 };
 
-const BottomNav: React.FC<BottomNavProps> = ({ activePage, setActivePage }) => {
+const BottomNav: React.FC<BottomNavProps> = ({ activePage, setActivePage, revealed = true }) => {
   return (
-    <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
+    <div className={`bottom-nav-wrap fixed inset-x-0 z-50 flex justify-center pointer-events-none`} data-reveal data-rx="0" data-ry="36" data-rdelay="160">
       <div className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-full bg-white/90 backdrop-blur-md border border-zinc-200 shadow-[0_8px_30px_rgba(0,0,0,0.08)]">
         <NavButton
           page="create"

@@ -34,7 +34,7 @@ const CopyButton: React.FC<{
     <button
       type="button"
       onClick={handleCopy}
-      className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs rounded-xl border text-left transition-all duration-200 group ${
+      className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 min-h-11 text-xs rounded-xl border text-left transition-all duration-200 group ${
         copied
           ? 'bg-zinc-100 border-zinc-950 text-zinc-950 shadow-sm'
           : 'bg-white border-zinc-200 text-zinc-400 hover:text-zinc-900 hover:border-zinc-300 hover:bg-zinc-100'
@@ -52,11 +52,11 @@ const CopyButton: React.FC<{
         </div>
         <div className="flex flex-col min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="text-[9px] uppercase tracking-widest font-mono font-bold text-zinc-400 group-hover:text-zinc-800">
+            <span className="text-[11px] uppercase tracking-widest font-mono font-bold text-zinc-400 group-hover:text-zinc-800">
               {label}
             </span>
             {sublabel && (
-              <span className="text-[8px] font-mono text-zinc-600 hidden sm:inline">
+              <span className="text-[11px] font-mono text-zinc-600 hidden sm:inline">
                 {sublabel}
               </span>
             )}
@@ -67,7 +67,7 @@ const CopyButton: React.FC<{
         </div>
       </div>
 
-      <div className="shrink-0 font-mono text-[9px] font-bold px-2 py-1 rounded border transition-colors">
+      <div className="shrink-0 font-mono text-[11px] font-bold px-2 py-1 rounded border transition-colors">
         {copied ? (
           <span className="text-zinc-950 border-zinc-950 bg-zinc-100">TERPINDAH</span>
         ) : (
@@ -88,7 +88,7 @@ const SceneItem: React.FC<{
   const targetThumbnail = uploadedImageSrc(isBack && backImage ? backImage : originalImage);
 
   return (
-    <div className="relative pl-5 sm:pl-7 pb-7 border-l border-zinc-200 ml-2 sm:ml-3 group/scene">
+    <div className="tx relative pl-5 sm:pl-7 pb-7 border-l border-zinc-200 ml-2 sm:ml-3 group/scene" style={{ ["--tx-delay" as string]: `${index * 70}ms`, ["--tx-x" as string]: index % 2 ? "20px" : "-20px", ["--tx-y" as string]: "14px" }}>
       {/* Node Dot on Timeline */}
       <div className={`absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full border transition-all duration-300 ${
         isBack
@@ -99,12 +99,12 @@ const SceneItem: React.FC<{
       {/* Scene Header & Perspective Badge */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-400 uppercase">
+          <span className="text-[11px] font-mono font-bold tracking-widest text-zinc-400 uppercase">
             Scene {index + 1}
           </span>
 
           {/* PERSPECTIVE SCENE BADGE */}
-          <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[9px] font-mono font-semibold tracking-wider ${
+          <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-mono font-semibold tracking-wider ${
             isBack
               ? 'border-zinc-950 bg-zinc-100 text-zinc-950 shadow-sm'
               : 'border-zinc-300 bg-zinc-100 text-zinc-800'
@@ -118,13 +118,13 @@ const SceneItem: React.FC<{
             )}
             <span>{isBack ? 'TAMPAK BELAKANG' : 'TAMPAK DEPAN'}</span>
           </div>
-          {scene.sceneLabel && <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-wider">{scene.sceneLabel} · video 10d 4 beat</span>}
+          {scene.sceneLabel && <span className="text-[11px] font-mono text-zinc-500 uppercase tracking-wider">{scene.sceneLabel} · video 10d 4 beat</span>}
           <div className="hidden">
           </div>
         </div>
 
         {scene.voice_direction && (
-          <span className="text-[9px] font-mono text-zinc-500 italic">
+          <span className="text-[11px] font-mono text-zinc-500 italic">
             Arah Vokal: {scene.voice_direction}
           </span>
         )}
@@ -276,7 +276,7 @@ const ConceptCard: React.FC<ConceptCardProps> = memo(({
             #{index + 1}
           </div>
           <div className="min-w-0">
-            <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-zinc-500 block">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 block">
               Konsep Produksi UGC
             </span>
             <h3 className="text-sm sm:text-base font-bold text-zinc-900 group-hover:text-zinc-950 transition-colors truncate">
@@ -295,7 +295,7 @@ const ConceptCard: React.FC<ConceptCardProps> = memo(({
             }}
             disabled={isRegenerating}
             title="Bangkitkan ulang konsep ini"
-            className="w-8 h-8 rounded-lg border border-zinc-200 bg-white text-zinc-400 hover:text-zinc-950 hover:border-zinc-300 flex items-center justify-center transition-colors"
+            className="w-11 h-11 rounded-lg border border-zinc-200 bg-white text-zinc-400 hover:text-zinc-950 hover:border-zinc-300 flex items-center justify-center"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -310,7 +310,7 @@ const ConceptCard: React.FC<ConceptCardProps> = memo(({
           </button>
 
           {/* ACCORDION CHEVRON */}
-          <div className={`w-8 h-8 rounded-lg border border-zinc-200 bg-white text-zinc-400 flex items-center justify-center transition-transform duration-300 ${
+          <div className={`w-11 h-11 rounded-lg border border-zinc-200 bg-white text-zinc-400 flex items-center justify-center transition-transform duration-300 ${
             isOpen ? 'rotate-180 text-zinc-950' : ''
           }`}>
             <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -322,12 +322,12 @@ const ConceptCard: React.FC<ConceptCardProps> = memo(({
 
       {/* ACCORDION CONTENT */}
       {isOpen && !isRegenerating && (
-        <div className="animate-fade-in border-t border-zinc-200 bg-white">
+        <div className="tx tx-from-top border-t border-zinc-200 bg-white" style={{ ["--tx-dur" as string]: ".45s" }}>
 
           {/* Strategy & Scene Timeline */}
           <div className="p-4 sm:p-6 space-y-6">
             <div className="p-3.5 rounded-xl bg-zinc-100 border border-zinc-200">
-              <span className="text-[9px] font-mono uppercase tracking-widest text-zinc-500 block mb-1">
+              <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-500 block mb-1">
                 Strategi Kreatif
               </span>
               <p className="text-xs text-zinc-800 leading-relaxed font-mono">
@@ -366,7 +366,7 @@ const ConceptCard: React.FC<ConceptCardProps> = memo(({
               <button
                 type="button"
                 onClick={() => setIsAudioOpen(true)}
-                className="px-4 py-2.5 rounded-xl border border-zinc-950 bg-zinc-100 text-zinc-950 hover:bg-zinc-950 hover:text-white hover:border-zinc-950 font-mono text-xs font-bold tracking-wider uppercase transition-all duration-200 flex items-center gap-2 shadow-sm"
+                className="px-4 min-h-11 rounded-xl border border-zinc-950 bg-zinc-100 text-zinc-950 hover:bg-zinc-950 hover:text-white hover:border-zinc-950 font-mono text-xs font-bold tracking-wider uppercase transition-all duration-200 flex items-center gap-2 shadow-sm"
               >
                 <span>🎙️</span>
                 <span>Dubbing Studio</span>
@@ -377,7 +377,7 @@ const ConceptCard: React.FC<ConceptCardProps> = memo(({
                 <button
                   type="button"
                   onClick={() => setShowExportMenu(!showExportMenu)}
-                  className="px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-100 text-zinc-800 hover:text-zinc-950 hover:border-zinc-300 font-mono text-xs font-semibold tracking-wider transition-all flex items-center gap-2"
+                  className="px-3.5 min-h-11 rounded-xl border border-zinc-200 bg-zinc-100 text-zinc-800 hover:text-zinc-950 hover:border-zinc-300 font-mono text-xs font-semibold tracking-wider transition-all flex items-center gap-2"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -390,26 +390,26 @@ const ConceptCard: React.FC<ConceptCardProps> = memo(({
                     <button
                       type="button"
                       onClick={handleCopyBrief}
-                      className="w-full text-left px-3 py-2 rounded-lg text-zinc-800 hover:bg-zinc-100 hover:text-zinc-950 transition-colors flex items-center justify-between"
+                      className="w-full text-left px-3 min-h-11 rounded-lg text-zinc-800 hover:bg-zinc-100 hover:text-zinc-950 transition-colors flex items-center justify-between"
                     >
                       <span>Salin Markdown</span>
-                      <span className="text-[10px] text-zinc-500">{copiedBrief ? 'OK' : '📋'}</span>
+                      <span className="text-[11px] text-zinc-500">{copiedBrief ? 'OK' : '📋'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => downloadFile(`concept-${index + 1}-brief.md`, fullMarkdownBrief, 'text/markdown')}
-                      className="w-full text-left px-3 py-2 rounded-lg text-zinc-800 hover:bg-zinc-100 hover:text-zinc-950 transition-colors flex items-center justify-between"
+                      className="w-full text-left px-3 min-h-11 rounded-lg text-zinc-800 hover:bg-zinc-100 hover:text-zinc-950 transition-colors flex items-center justify-between"
                     >
                       <span>Download (.MD)</span>
-                      <span className="text-[10px] text-zinc-500">.md</span>
+                      <span className="text-[11px] text-zinc-500">.md</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => downloadFile(`concept-${index + 1}-brief.txt`, fullMarkdownBrief, 'text/plain')}
-                      className="w-full text-left px-3 py-2 rounded-lg text-zinc-800 hover:bg-zinc-100 hover:text-zinc-950 transition-colors flex items-center justify-between"
+                      className="w-full text-left px-3 min-h-11 rounded-lg text-zinc-800 hover:bg-zinc-100 hover:text-zinc-950 transition-colors flex items-center justify-between"
                     >
                       <span>Download (.TXT)</span>
-                      <span className="text-[10px] text-zinc-500">.txt</span>
+                      <span className="text-[11px] text-zinc-500">.txt</span>
                     </button>
                   </div>
                 )}

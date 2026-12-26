@@ -23,7 +23,7 @@ const PromptOptions: React.FC<PromptOptionsProps> = ({ options, onChange, disabl
   }) => (
     <button
         onClick={onClick}
-        className={`flex-1 py-2 px-3 rounded-lg flex items-center justify-center gap-2 text-[10px] font-bold uppercase transition-all
+        className={`flex-1 py-2 px-3 rounded-lg flex items-center justify-center gap-2 text-[11px] font-bold uppercase transition-all
             ${active 
                 ? 'bg-zinc-950 text-white shadow-md ' 
                 : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-950'
@@ -45,7 +45,7 @@ const PromptOptions: React.FC<PromptOptionsProps> = ({ options, onChange, disabl
             
             <div className="space-y-2">
                 <div className="flex justify-between items-end">
-                    <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Mode Audio & Suara</label>
+                    <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Mode Audio & Suara</label>
                 </div>
                 
                 <div className="flex bg-zinc-100 p-1 rounded-xl">
@@ -73,7 +73,7 @@ const PromptOptions: React.FC<PromptOptionsProps> = ({ options, onChange, disabl
             {/* CONDITIONAL: Narration Style (Only if Manual) */}
             {options.narrationMode === 'manual' && (
                 <div className="animate-fade-in pt-1">
-                     <p className="text-[9px] text-zinc-500 mb-1.5 uppercase font-bold">Gaya Bicara:</p>
+                     <p className="text-[11px] text-zinc-500 mb-1.5 uppercase font-bold">Gaya Bicara:</p>
                      <div className="grid grid-cols-4 gap-2">
                         {[
                             { id: 'monolog', label: 'Monolog' },
@@ -84,7 +84,7 @@ const PromptOptions: React.FC<PromptOptionsProps> = ({ options, onChange, disabl
                              <button
                                 key={style.id}
                                 onClick={() => onChange({...options, narrationStyle: style.id as NarrationStyle})}
-                                className={`py-1.5 rounded-lg border text-[9px] font-bold uppercase transition-all
+                                className={`py-1.5 rounded-lg border text-[11px] font-bold uppercase transition-all
                                     ${options.narrationStyle === style.id 
                                         ? 'bg-zinc-950 border-zinc-950 text-white' 
                                         : 'bg-transparent border-zinc-200 text-zinc-500 hover:border-zinc-400'
@@ -104,7 +104,7 @@ const PromptOptions: React.FC<PromptOptionsProps> = ({ options, onChange, disabl
             
             {/* Text Overlay */}
             <div className="space-y-2">
-                <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Teks di Layar (Overlay)</label>
+                <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Teks di Layar (Overlay)</label>
                 <div className="flex bg-zinc-100 p-1 rounded-xl">
                     <ModeButton 
                         active={options.textOverlayMode === 'manual'}
@@ -126,7 +126,7 @@ const PromptOptions: React.FC<PromptOptionsProps> = ({ options, onChange, disabl
 
             {/* Scene Count */}
             <div className="flex items-center gap-4 bg-zinc-100 rounded-xl p-2 border border-zinc-200">
-                <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap pl-2">Jumlah Scene</label>
+                <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap pl-2">Jumlah Scene</label>
                 <input 
                     type="range" 
                     min="1" 

@@ -192,13 +192,13 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6 animate-fade-in">
+    <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-6">
       <div
         className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
-      <div className="relative bg-white border border-zinc-200 w-full max-w-2xl max-h-[88vh] rounded-2xl flex flex-col shadow-[0_24px_64px_rgba(0,0,0,0.16)] overflow-hidden">
+      <div className="modal-panel relative bg-white border border-zinc-200 w-full max-w-2xl rounded-t-3xl sm:rounded-2xl flex flex-col shadow-[0_24px_64px_rgba(0,0,0,0.16)] overflow-hidden">
         {/* Top Accent Line */}
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-white to-transparent" />
 
@@ -207,7 +207,7 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-zinc-950 animate-pulse" />
-              <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-zinc-950 font-semibold">
+              <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-zinc-950 font-semibold">
                 Katalog Subjek & Model
               </span>
             </div>
@@ -218,7 +218,7 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg border border-zinc-200 bg-zinc-100 text-zinc-400 hover:text-zinc-950 hover:border-zinc-300 flex items-center justify-center transition-colors text-xs font-mono"
+            className="w-11 h-11 rounded-lg border border-zinc-200 bg-zinc-100 text-zinc-400 hover:text-zinc-950 hover:border-zinc-300 flex items-center justify-center text-xs font-mono shrink-0"
             aria-label="Tutup"
           >
             ✕
@@ -280,7 +280,7 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
         </div>
 
         {/* Cards Grid */}
-        <div className="p-4 sm:p-5 overflow-y-auto space-y-2.5 max-h-[58vh]">
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-2.5">
           {filteredArchetypes.length === 0 ? (
             <div className="text-center py-12 text-zinc-500 font-mono text-xs">
               Tidak ada archetype yang sesuai dengan kata kunci "{searchQuery}".
@@ -304,15 +304,15 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
                   >
                     {/* Header info */}
                     <div className="flex items-start justify-between gap-2 mb-1.5">
-                      <span className="text-[9px] font-mono uppercase tracking-widest text-zinc-500 group-hover:text-zinc-950/80 transition-colors">
+                      <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-500 group-hover:text-zinc-950/80 transition-colors">
                         {item.categoryLabel}
                       </span>
                       {isSelected ? (
-                        <span className="text-[9px] font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-zinc-950 text-white shrink-0">
+                        <span className="text-[11px] font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-zinc-950 text-white shrink-0">
                           TERPILIH
                         </span>
                       ) : (
-                        <span className="text-[9px] font-mono text-zinc-600 group-hover:text-zinc-400 transition-colors shrink-0">
+                        <span className="text-[11px] font-mono text-zinc-600 group-hover:text-zinc-400 transition-colors shrink-0">
                           Pilih →
                         </span>
                       )}
@@ -335,7 +335,7 @@ const ArchetypeSelectorModal: React.FC<ArchetypeSelectorModalProps> = ({
                       {item.tags.map((tag: string) => (
                         <span
                           key={tag}
-                          className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 border border-zinc-200 text-zinc-400"
+                          className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 border border-zinc-200 text-zinc-400"
                         >
                           #{tag}
                         </span>

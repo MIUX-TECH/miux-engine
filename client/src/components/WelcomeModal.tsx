@@ -1,46 +1,144 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 interface WelcomeModalProps { isOpen: boolean; onClose: () => void; }
 
-/** Intro motion ±2,4 detik: titik -> MIUX -> kartu fan-out -> chip -> judul.
- *  Bisa dilewati klik/tombol apa saja; reduced-motion langsung ke judul. */
+/**
+ * Intro motion graphic 2,8 detik — tampil setiap kunjungan (keputusan Tzep).
+ * Storyboard: titik+garis -> MIUX huruf per huruf -> frame 1 foto ->
+ * membelah jadi 3 kartu konsep -> judul + tick beat video -> Mulai.
+ * Tombol Mulai bisa ditekan; bila dibiarkan, auto-buka setelah bar progres
+ * (total ±4,6 detik). Ketuk di mana saja / swipe ke atas / Esc = masuk.
+ * Reduced-motion: frame akhir statis, auto-buka tetap berjalan.
+ */
+const AUTO_OPEN_MS = 4600;
+const EXIT_MS = 520;
+
 const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) => {
   const [leaving, setLeaving] = useState(false);
-  useEffect(() => { if (isOpen) setLeaving(false); }, [isOpen]);
+  const timers = useRef<number[]>([]);
+  const touchY = useRef<number | null>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const closedRef = useRef(false);
+
+  const close = useCallback(() => {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    timers.current.forEach(clearTimeout);
+    setLeaving(true);
+    timers.current.push(window.setTimeout(onClose, EXIT_MS));
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    closedRef.current = false;
+    setLeaving(false);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Auto-buka bila dibiarkan; jeda saat tab tak terlihat.
+    let remaining = reduced ? 3200 : AUTO_OPEN_MS;
+    let startedAt = Date.now();
+    let autoTimer = window.setTimeout(close, remaining);
+    const onVisibility = () => {
+      if (document.hidden) {
+        remaining -= Date.now() - startedAt;
+        clearTimeout(autoTimer);
+      } else {
+        startedAt = Date.now();
+        autoTimer = window.setTimeout(close, Math.max(remaining, 0));
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    // Fokus ke Mulai saat tombol muncul (2,5 dtk) agar Enter langsung masuk.
+    const focusTimer = window.setTimeout(() => startRef.current?.focus({ preventScroll: true }), reduced ? 60 : 2550);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(autoTimer);
+      clearTimeout(focusTimer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen, close]);
+
   if (!isOpen) return null;
-  const close = () => { setLeaving(true); window.setTimeout(onClose, 280); };
+
+  const cards = [
+    { n: 1, cls: 'intro-card-l', chip: 'Archetype', z: 1 },
+    { n: 2, cls: 'intro-card-c', chip: 'Seberapa liar', z: 2 },
+    { n: 3, cls: 'intro-card-r', chip: 'Narasi', z: 1 },
+  ];
+
   return (
-    <div role="dialog" aria-modal="true" aria-label="Intro MIUX Studio"
-      className={`fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center px-6 overflow-hidden ${leaving ? 'intro-leaving' : ''}`}
-      onClick={close}>
-      <button onClick={close} className="absolute top-5 right-5 h-9 px-4 rounded-full border border-zinc-200 text-xs font-medium text-zinc-500 hover:border-zinc-950 hover:text-zinc-950 transition-colors">
+    <div role="dialog" aria-modal="true" aria-label="Intro MIUX Studio. Foto produk jadi tiga konsep konten."
+      className={`fixed inset-0 z-[100] bg-white flex items-center justify-center overflow-hidden ${leaving ? 'intro-leaving' : ''}`}
+      style={{ height: '100dvh', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
+      onClick={close}
+      onTouchStart={(e) => { touchY.current = e.touches[0].clientY; }}
+      onTouchEnd={(e) => {
+        if (touchY.current !== null && touchY.current - e.changedTouches[0].clientY > 56) close();
+        touchY.current = null;
+      }}>
+      <button onClick={(e) => { e.stopPropagation(); close(); }} aria-label="Lewati intro"
+        className="absolute right-4 h-11 px-5 rounded-full border border-zinc-200 text-xs font-semibold text-zinc-500 hover:border-zinc-950 hover:text-zinc-950 bg-white z-10"
+        style={{ top: 'calc(1rem + env(safe-area-inset-top))' }}>
         Lewati
       </button>
-      <div className="intro-dot w-3 h-3 rounded-full bg-zinc-950 mb-5" />
-      <div className="intro-word text-6xl sm:text-7xl font-extrabold text-zinc-950 leading-none">MIUX</div>
-      <div className="intro-line h-[3px] w-40 bg-zinc-950 rounded-full mt-4" />
-      <div className="relative h-44 sm:h-52 w-full max-w-md mt-10" aria-hidden>
-        {[-14, 0, 14].map((tilt, i) => (
-          <div key={tilt} className="intro-card absolute left-1/2 top-0 w-28 sm:w-32 h-40 sm:h-44 -ml-14 sm:-ml-16 rounded-2xl border border-zinc-200 bg-white shadow-[0_16px_40px_rgba(0,0,0,0.08)] p-3"
-            style={{ ['--tilt' as string]: `${tilt / 3}deg`, transform: `translateX(${(i - 1) * 72}px)`, animationDelay: `${0.95 + i * 0.12}s`, zIndex: i === 1 ? 2 : 1 }}>
-            <div className="w-full h-24 sm:h-28 rounded-xl bg-zinc-100 flex items-center justify-center text-2xl font-extrabold text-zinc-300">{i + 1}</div>
-            <div className="mt-3 h-2 rounded bg-zinc-200 w-4/5" />
-            <div className="mt-2 h-2 rounded bg-zinc-100 w-3/5" />
+
+      <div className="intro-stage intro-scale flex flex-col items-center px-6 max-h-[92dvh]">
+        <div className="intro-dot w-3 h-3 rounded-full bg-zinc-950 mb-4" aria-hidden />
+        <div className="intro-wordmark text-center">
+          <div className="overflow-hidden leading-none" aria-hidden>
+            {'MIUX'.split('').map((ch, i) => (
+              <span key={i} className="intro-letter text-6xl sm:text-7xl font-extrabold tracking-tight text-zinc-950"
+                style={{ animationDelay: `${0.35 + i * 0.11}s` }}>{ch}</span>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="flex gap-2 mt-2" aria-hidden>
-        {['Archetype', 'Seberapa liar', 'Narasi'].map((c, i) => (
-          <span key={c} className="intro-chip px-3.5 py-1.5 rounded-full border border-zinc-950 text-xs font-semibold text-zinc-950 bg-white" style={{ animationDelay: `${1.45 + i * 0.12}s` }}>{c}</span>
-        ))}
-      </div>
-      <div className="intro-title text-center mt-8">
-        <p className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950">Foto produk jadi konsep konten.</p>
-        <p className="text-sm text-zinc-500 mt-2">Tiga konsep UGC, prompt, caption, dan narasi dalam sekali generate.</p>
-        <button onClick={(e) => { e.stopPropagation(); close(); }}
-          className="mt-6 h-12 px-8 rounded-full bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800 active:scale-[.98] transition">
-          Mulai
-        </button>
+          <div className="intro-line h-[3px] w-40 bg-zinc-950 rounded-full mt-4 mx-auto" aria-hidden />
+          <p className="intro-sub text-[11px] font-mono font-semibold tracking-[0.32em] text-zinc-500 uppercase mt-3">Studio Konten Produk</p>
+        </div>
+
+        {/* Satu frame foto membelah jadi tiga kartu konsep */}
+        <div className="relative h-48 sm:h-56 w-full max-w-md mt-8" aria-hidden>
+          <div className="intro-frame absolute left-1/2 top-0 -ml-14 sm:-ml-16">
+            {cards.map((c, i) => (
+              <div key={c.n}
+                className={`${c.cls} absolute left-0 top-0 w-28 sm:w-32 h-40 sm:h-44 rounded-2xl border border-zinc-200 bg-white shadow-[0_16px_40px_rgba(0,0,0,0.08)] p-3`}
+                style={{ zIndex: c.z }}>
+                <div className="w-full h-24 sm:h-28 rounded-xl bg-zinc-100 flex items-center justify-center text-2xl font-extrabold text-zinc-300">{c.n}</div>
+                <div className="mt-3 h-2 rounded bg-zinc-200 w-4/5" />
+                <div className="mt-2 h-2 rounded bg-zinc-100 w-3/5" />
+                <span className="intro-chip inline-block mt-2.5 px-2.5 py-1 rounded-full border border-zinc-950 text-[11px] font-semibold text-zinc-950 bg-white"
+                  style={{ animationDelay: `${1.85 + i * 0.12}s` }}>{c.chip}</span>
+              </div>
+            ))}
+          </div>
+          <p className="intro-sub absolute -bottom-1 inset-x-0 text-center text-[11px] font-mono font-semibold tracking-[0.24em] text-zinc-500 uppercase" style={{ animationDelay: '1.55s' }}>
+            1 foto → 3 konsep
+          </p>
+        </div>
+
+        <div className="intro-title text-center mt-6">
+          <p className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950">Foto produk jadi konsep konten.</p>
+          <p className="text-sm text-zinc-500 mt-2">Tiga konsep UGC, prompt, caption, dan narasi dalam sekali generate.</p>
+          {/* Empat tick beat video 10 detik */}
+          <div className="flex items-end justify-center gap-1.5 mt-4" aria-hidden>
+            {[0, 1, 2, 3].map(i => (
+              <span key={i} className="intro-tick block w-1.5 rounded-full bg-zinc-950"
+                style={{ height: `${10 + i * 4}px`, animationDelay: `${2.2 + i * 0.09}s` }} />
+            ))}
+            <span className="text-[11px] font-mono text-zinc-500 ml-2">video 10d · 4 beat</span>
+          </div>
+        </div>
+
+        <div className="intro-start mt-7 flex flex-col items-center gap-3">
+          <button ref={startRef} onClick={(e) => { e.stopPropagation(); close(); }}
+            className="h-[52px] px-10 rounded-full bg-zinc-950 text-white text-sm font-bold hover:bg-zinc-800 shadow-[0_12px_32px_rgba(0,0,0,0.18)]">
+            Mulai
+          </button>
+          <div className="w-36 h-1 rounded-full bg-zinc-100 overflow-hidden" aria-hidden>
+            <div className="intro-auto-bar h-full w-full bg-zinc-950 rounded-full" />
+          </div>
+          <p className="text-[11px] text-zinc-500">Ketuk Mulai, atau biarkan — studio terbuka sendiri.</p>
+        </div>
       </div>
     </div>
   );

@@ -442,7 +442,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
     label: string;
   }) => (
     <div className="space-y-2">
-      <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-400 font-bold block">
+      <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 font-bold block">
         {label}
       </span>
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -467,7 +467,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
                   {v.gender}
                 </span>
               </div>
-              <div className="text-[10px] text-zinc-400 leading-tight truncate">
+              <div className="text-[11px] text-zinc-400 leading-tight truncate">
                 {v.desc}
               </div>
               <div className="text-[8px] font-mono text-zinc-600 mt-1 truncate">
@@ -481,7 +481,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 animate-fade-in">
+    <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-5">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm transition-opacity"
@@ -489,7 +489,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
       />
 
       {/* Modal Content */}
-      <div className="relative bg-white border border-zinc-200 rounded-3xl max-w-2xl w-full overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.16)] flex flex-col max-h-[92vh]">
+      <div className="modal-panel relative bg-white border border-zinc-200 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.16)] flex flex-col">
         {/* Top Accent Gradient */}
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-white to-transparent" />
 
@@ -504,7 +504,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-zinc-950 animate-pulse" />
-                <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-950 font-bold">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-950 font-bold">
                   Dubbing & VO Studio
                 </span>
               </div>
@@ -515,12 +515,12 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-zinc-200 bg-zinc-100 text-zinc-400 uppercase">
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-zinc-200 bg-zinc-100 text-zinc-400 uppercase">
               {narrationStyle}
             </span>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-lg border border-zinc-200 bg-zinc-100 text-zinc-400 hover:text-zinc-950 hover:border-zinc-300 flex items-center justify-center transition-colors text-xs font-mono"
+              className="w-11 h-11 rounded-lg border border-zinc-200 bg-zinc-100 text-zinc-400 hover:text-zinc-950 hover:border-zinc-300 flex items-center justify-center text-xs font-mono shrink-0"
               aria-label="Tutup"
             >
               ✕
@@ -536,7 +536,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
               <VoiceCardSelector selected={voice1} onSelect={setVoice1} label="Speaker A (Host / Tokoh Utama)" />
               <div className="h-px bg-zinc-200 w-full" />
               <VoiceCardSelector selected={voice2} onSelect={setVoice2} label="Speaker B (Bintang Tamu / Penanya)" />
-              <p className="text-[10px] font-mono text-zinc-500">
+              <p className="text-[11px] font-mono text-zinc-500">
                 *Gunakan format baris "Speaker A: ..." dan "Speaker B: ..." pada naskah untuk pemisahan suara ganda.
               </p>
             </div>
@@ -549,7 +549,7 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
           {/* Script Editor */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">
+              <label className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">
                 Naskah Voiceover
               </label>
 
@@ -558,12 +558,12 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
                   type="button"
                   onClick={handleOptimizePauses}
                   title="Hilangkan baris kosong ganda agar ritme narasi padat dan cepat"
-                  className="px-2 py-1 rounded border border-zinc-200 bg-zinc-100 text-zinc-800 hover:text-zinc-950 hover:border-zinc-950 text-[10px] font-mono flex items-center gap-1.5 transition-colors"
+                  className="px-2 py-1 rounded border border-zinc-200 bg-zinc-100 text-zinc-800 hover:text-zinc-950 hover:border-zinc-950 text-[11px] font-mono flex items-center gap-1.5 transition-colors"
                 >
                   <span>✨</span>
                   <span>Rapikan Jeda Baris</span>
                 </button>
-                <span className="text-[10px] font-mono text-zinc-500">
+                <span className="text-[11px] font-mono text-zinc-500">
                   {text.length} karakter
                 </span>
               </div>
@@ -578,12 +578,12 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
 
             {/* Helper tips for styles */}
             {narrationStyle === 'asmr' && (
-              <p className="text-[10px] font-mono text-zinc-400 flex items-center gap-1.5">
+              <p className="text-[11px] font-mono text-zinc-400 flex items-center gap-1.5">
                 <span className="text-zinc-950">ℹ️</span> Mode ASMR: AI secara otomatis menerapkan modulasi volume rendah dan ritme bisikan.
               </p>
             )}
             {narrationStyle === 'hype' && (
-              <p className="text-[10px] font-mono text-zinc-400 flex items-center gap-1.5">
+              <p className="text-[11px] font-mono text-zinc-400 flex items-center gap-1.5">
                 <span className="text-zinc-950">ℹ️</span> Mode Hype: AI secara otomatis menaikkan tempo bicara dan energi artikulasi.
               </p>
             )}
@@ -602,10 +602,10 @@ const AudioGeneratorModal: React.FC<AudioGeneratorModalProps> = ({
 
               <div className="flex-1 min-w-0 w-full">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-mono font-bold text-zinc-950 uppercase tracking-wider">
+                  <span className="text-[11px] font-mono font-bold text-zinc-950 uppercase tracking-wider">
                     Hasil Sintesis Suara Siap
                   </span>
-                  <span className="text-[9px] font-mono text-zinc-500">
+                  <span className="text-[11px] font-mono text-zinc-500">
                     24kHz Mono • Zero Crackle
                   </span>
                 </div>

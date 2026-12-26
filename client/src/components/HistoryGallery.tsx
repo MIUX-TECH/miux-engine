@@ -77,23 +77,24 @@ const HistoryGallery: React.FC<HistoryGalleryProps> = ({ onLoadItem, isActive })
   return (
     <div className="animate-fade-in w-full pb-20 px-2">
         <div className="flex justify-between items-center mb-4">
-            <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-500 uppercase">
+            <span className="text-[11px] font-mono font-bold tracking-widest text-zinc-500 uppercase">
               {items.length} PROYEK TERSIMPAN
             </span>
             <button
                 onClick={handleClearAll}
-                className="text-[10px] font-mono font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-950 px-3 py-1 rounded-lg border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-100 transition-all"
+                className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-950 px-4 min-h-11 rounded-lg border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-100 transition-all"
             >
                 HAPUS SEMUA
             </button>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {items.map((item: HistoryItem) => (
+            {items.map((item: HistoryItem, i: number) => (
                 <div
                     key={item.id}
                     onClick={() => onLoadItem(item)}
-                    className="group relative bg-white border border-zinc-200 hover:border-zinc-950 rounded-2xl transition-all cursor-pointer overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-sm"
+                    style={{ ["--tx-delay" as string]: `${Math.min(i, 11) * 50}ms`, ["--tx-x" as string]: i % 2 ? "26px" : "-26px", ["--tx-y" as string]: "22px" }}
+                    className="tx tx-card group relative bg-white border border-zinc-200 hover:border-zinc-950 rounded-2xl cursor-pointer overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-sm"
                 >
                     <div className="aspect-[4/3] relative overflow-hidden bg-zinc-100">
                          <img
@@ -103,7 +104,7 @@ const HistoryGallery: React.FC<HistoryGalleryProps> = ({ onLoadItem, isActive })
                          />
                          <button
                             onClick={(e: React.MouseEvent) => handleDelete(e, item.id)}
-                            className="absolute top-2.5 right-2.5 w-7 h-7 rounded-xl bg-white border border-zinc-200 text-zinc-400 hover:text-zinc-950 hover:border-zinc-950 flex items-center justify-center transition-all"
+                            className="absolute top-1.5 right-1.5 w-11 h-11 rounded-xl bg-white border border-zinc-200 text-zinc-400 hover:text-zinc-950 hover:border-zinc-950 flex items-center justify-center transition-all"
                             title="Hapus item"
                          >
                             ✕
@@ -113,7 +114,7 @@ const HistoryGallery: React.FC<HistoryGalleryProps> = ({ onLoadItem, isActive })
                          <h4 className="font-bold text-zinc-950 text-xs line-clamp-1 mb-1">
                             {item.analysis.concepts[0]?.title || "Unknown Concept"}
                          </h4>
-                         <p className="text-[9px] text-zinc-500 font-mono uppercase tracking-wider">
+                         <p className="text-[11px] text-zinc-500 font-mono uppercase tracking-wider">
                             {new Date(item.timestamp).toLocaleDateString('id-ID')}
                          </p>
                     </div>
