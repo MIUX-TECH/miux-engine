@@ -393,21 +393,48 @@ export const stripNegativeSections = (prompt: string): string => prompt
 // prompt foto+video manusia (sejajar FACELESS_LOCK), tidak bergantung
 // parafrase subject_desc Gemini. Faceless & hands-only dikecualikan.
 export const isHandsOnlyModel = (modelType?: string): boolean => /hands|review/i.test(modelType || '');
+export const EXPLICIT_EXPRESSION_RE = /\b(expression|smile|smiling|smirk|deadpan|nonchalant|laughing|laugh|gaze|glance|glancing|cheerful|playful|confident|demeanor|attitude|focused|serene|calm|relaxed|contemplative|tired eyes|soft eyes|direct eyes|wink|grin|pout)\b/i;
+export const DEFINED_HAIRSTYLE_RE = /\b(hijab|pashmina|bawal|bergo|shawl|turban|inner ninja|syar'i|segi empat|voile|scarf|curtain|comb-over|styling|blow dry|money piece|roots|buns?|cut|curls|braided|mop|braid|braids|ponytail|bangs|pigtails|fringe|bob|shag|mullet|perm|fade|chignon|updo|blowout|waves|layers|layered|wolf|hime|bed hair|bedhead|top knot|half-up|straight hair|curly hair|natural layers|wet hair|claw-clip|butterfly clips|ribbon braids|space buns|buzz|bowl|spiky|tied back|middle part|side part|comma hair|shadow perm|dandy|taper|crew|crop|fringe|mop-top|curtains|pompadour|pixie|undercut|shaved head|buzz cut|tips|strands|flyaways|side part|middle part|center part|parted|brushed back|slicked|tucked behind ears|hair)\b/i;
+export const hasDefinedHairstyle = (trait: string): boolean => {
+    const hairSegment = (trait.match(/Hair:\s*([^.]*)/i)?.[1] || trait).replace(/\b(bleached\s+)?(eye)?brows?\b/gi, '');
+    return DEFINED_HAIRSTYLE_RE.test(hairSegment);
+};
+const ARCHETYPE_EXPRESSION_DEFAULT: Record<string, string> = {
+    TIKTOK_GIRL: 'friendly candid smile with soft direct gaze',
+    KOREAN_SOFTBOY: 'relaxed gentle gaze with a subtle smile',
+    HIJAB_MUSLIMAH: 'warm gentle smile with calm gaze',
+    HIJAB_CREATOR: 'cheerful candid smile with bright gaze',
+    REALISTIC_STREET: 'relaxed candid smile with natural gaze',
+    ELEGANT_POLISHED: 'polished calm expression with confident gaze',
+    CLEAN_GIRL: 'fresh soft smile with relaxed gaze',
+    EDGY_Y2K: 'deadpan confident expression with direct gaze',
+    CORPORATE_SCBD: 'composed confident expression with a subtle smile',
+    ATHLEISURE_RUNNER: 'focused energetic expression with determined gaze',
+    VINTAGE_INDIE: 'contemplative relaxed expression with soft gaze',
+    INDIE_SLEAZE_GRUNGE: 'deadpan nonchalant expression with direct gaze',
+};
 export const characterLockBlock = (look?: string, modelType?: string): string => {
     const trait = sanitizeCharacterTrait(look);
     if (!trait || isFacelessModel(modelType) || isHandsOnlyModel(modelType)) return '';
+    // Ekspresi wajib eksplisit: bila trait pool tidak mendefinisikannya,
+    // pakai ekspresi default archetype agar generator tidak mengarang
+    // ekspresi berbeda antar scene.
+    const withExpression = EXPLICIT_EXPRESSION_RE.test(trait)
+        ? trait
+        : `${trait.replace(/\.?\s*$/, '.')} Expression: ${ARCHETYPE_EXPRESSION_DEFAULT[mapModelToStyleKey(modelType || '')] || ARCHETYPE_EXPRESSION_DEFAULT.TIKTOK_GIRL}.`;
     // Kalimat keep hanya menyebut dimensi yang benar-benar didefinisikan
-    // trait terundi — lock tidak boleh bilang "makeup unchanged" bila
-    // makeup tidak pernah disebut.
+    // trait terundi — alis bukan hairstyle, dan lock tidak boleh bilang
+    // "makeup unchanged" bila makeup tidak pernah disebut.
     const dims: string[] = [];
-    if (/\b(hair|hijab|bun|cut|braid|ponytail|bangs|pigtails|fringe|bob|shag|mullet|perm|fade|chignon|updo|blowout|waves|layers|beanie|bandana|cap|scrunchie|claw clip|butterfly clips|ribbon)\b/i.test(trait)) dims.push('hairstyle');
-    if (/\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|eyeliner|mascara|brows|eyeshadow|foundation|glitter on cheeks|acne patch)\b/i.test(trait)) dims.push('makeup');
-    if (/\b(expression|smile|smirk|deadpan|nonchalant|laughing|laugh|gaze|glance|cheerful|playful|confident|demeanor|attitude)\b/i.test(trait)) dims.push('expression');
-    if (/\b(headphones|earphones|earbuds|glasses|sunglasses|chains|earrings|necklace|bag|watch|ring|piercing|bracelet|choker|lanyard|camera|tote|clutch|brooch|hairpin|barrette|wristband|ear cuffs)\b/i.test(trait)) dims.push('signature accessory');
+    if (hasDefinedHairstyle(withExpression)) dims.push('hairstyle');
+    if (/\b(eye)?brows?\b/i.test(withExpression)) dims.push('brows');
+    if (/\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|eyeliner|mascara|eyeshadow|foundation|glitter on cheeks|acne patch|kohl|lipstick)\b/i.test(withExpression)) dims.push('makeup');
+    if (EXPLICIT_EXPRESSION_RE.test(withExpression)) dims.push('expression');
+    if (/\b(headphones|earphones|earbuds|glasses|sunglasses|chains|earrings|necklace|bag|watch|ring|piercing|bracelet|choker|lanyard|camera|tote|clutch|brooch|hairpin|barrette|wristband|ear cuffs)\b/i.test(withExpression)) dims.push('signature accessory');
     const keep = dims.length
         ? `Keep this exact ${dims.join(', ').replace(/, ([^,]*)$/, ' and $1')} unchanged in photo and video; do not redesign the character.`
         : 'Keep this exact character identity unchanged in photo and video; do not redesign the character.';
-    return `CHARACTER LOCK (MANDATORY, SAME PERSON IN EVERY SCENE): ${trait} ${keep}`;
+    return `CHARACTER LOCK (MANDATORY, SAME PERSON IN EVERY SCENE): ${withExpression} ${keep}`;
 };
 
 // Validator koherensi prompt final vs ScenePlan (sumber tunggal).
@@ -433,6 +460,10 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
         if (/\b(sitting|seated|standing|walking|leaning|lying|perched)\b/i.test(lockLine)) errs.push('character-lock-pose-contradiction');
         if (/\b(oversized tee|tee energy|oversized shirt|oversized graphic streetwear)\b/i.test(lockLine)) errs.push('character-lock-outfit-contradiction');
         if (/\bmakeup\b/i.test(lockLine) && !/\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|eyeliner|mascara|brows|eyeshadow|foundation|glitter on cheeks|acne patch)\b/i.test(trait)) errs.push('character-lock-undefined-makeup');
+        if (!hasDefinedHairstyle(lockLine)) errs.push('character-lock-hairstyle-undefined');
+        if (!EXPLICIT_EXPRESSION_RE.test(lockLine)) errs.push('character-lock-expression-missing');
+        if (/\bhairstyle\b/i.test(lockLine) && !hasDefinedHairstyle(lockLine)) errs.push('character-lock-keep-hairstyle-undefined');
+        if (/\bbrows\b/i.test(lockLine.split('Keep this exact')[1] || '') && !/\b(eye)?brows?\b/i.test(lockLine.split('Keep this exact')[0])) errs.push('character-lock-keep-brows-undefined');
     }
     // Helmet hanya area jalan/transit/pasar (bukan minimarket/indoor).
     if (/helmet/i.test(stripNegativeSections(imagePrompt + videoPrompt)) && !['street', 'transit', 'market', 'parking', 'workshop'].includes(plan.area)) errs.push('helmet-area');
