@@ -7,6 +7,7 @@ export interface Scene {
   active_reference?: 'front' | 'back';
   imageEditPrompt: string;
   videoGenPrompt: string;
+  sceneLabel?: string;
 }
 
 export interface UGCConcept {
