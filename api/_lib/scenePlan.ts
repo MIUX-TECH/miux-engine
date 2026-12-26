@@ -37,7 +37,7 @@ export const POOL_CHAIN = combo(
   ['reveal the product to camera', 'reveal the product front with a hem tug', 'turn three-quarter for the drape', 'touch the fabric edge then drop the hand', 'let the fabric settle in flash light'],
   ' -> '); // 40
 
-// --- Spot berdekatan per area (17 area x 12 = 204). Area diturunkan dari
+// --- Spot berdekatan per area (17 area, rooftop 16, total 208). Area diturunkan dari
 // lokasi konsep terundi (areaKeyFor); spot WAJIB satu area dengan lokasi itu,
 // bukan selalu street. Urutan spot = rute jalan kaki, tetangga indeks berdekatan.
 const SPOT_AREAS: Record<string, string[]> = {
@@ -53,7 +53,7 @@ const SPOT_AREAS: Record<string, string[]> = {
   nature: ['mangrove boardwalk rail', 'beach rock perch', 'park bench under banyan shade', 'riverbank stone step', 'hill viewpoint fence', 'bamboo grove gap', 'waterfall mist edge', 'rice field path bund', 'lake pier end', 'forest trail bend', 'sunset field fence', 'garden stone lantern side'],
   laundry: ['laundromat entrance glass door', 'payment kiosk side', 'plastic basket stack', 'washer row drum doors', 'detergent vending corner', 'folding counter edge', 'dryer wall warm vent', 'waiting bench row', 'front window seat glass', 'tile floor reflection patch', 'lost-and-found shelf', 'laundry bag pile corner'],
   coastal: ['promenade palm shade', 'pier entrance gate', 'mooring post row', 'harbor railing overlook', 'wooden pier plank stretch', 'boat rope coil side', 'canal stone embankment', 'beach rock perch', 'lifeguard tower base', 'seaside bench row', 'sunset viewpoint fence', 'harbor lamp pool of light'],
-  rooftop: ['rooftop stair door threshold', 'railing skyline overlook', 'water tank shadow side', 'drying rack terrace line', 'ledge seating edge', 'planter box corner', 'string light pole', 'pool deck lounger row', 'infinity pool glass edge', 'pergola shade frame', 'city view corner', 'rooftop garden path'],
+  rooftop: ['rooftop stair door threshold', 'railing skyline overlook', 'water tank shadow side', 'drying rack terrace line', 'ledge seating edge', 'planter box corner', 'string light pole', 'glass balustrade corner', 'outdoor sofa terrace edge', 'pool deck lounger row', 'infinity pool glass edge', 'pergola shade frame', 'terrace bar ledge side', 'skyline bench row', 'city view corner', 'rooftop garden path'],
   venue: ['venue entrance queue barrier', 'ticket gate side', 'poster wall lightbox', 'arcade cabinet row glow', 'stage barrier front row', 'amplifier stack side', 'dance floor edge', 'booth seating corner', 'neon sign backdrop', 'photobox curtain entrance', 'bowling lane approach', 'foyer staircase landing'],
   studio: ['studio door glass', 'gallery white wall bench', 'workshop workbench edge', 'shelving aisle gap', 'fitting curtain entrance', 'mirror frame side', 'display table corner', 'record shelf row', 'pottery wheel side', 'flower plinth row', 'warehouse rack aisle', 'skylight pool on floor'],
   airport: ['departure hall glass wall', 'check-in counter row side', 'luggage carousel edge', 'boarding gate seating row', 'terminal pillar with flight board', 'security queue barrier side', 'duty-free storefront glow', 'arrival hall railing', 'terminal escalator glass', 'passport control counter side', 'waiting bench by the window', 'baggage trolley row'],
@@ -77,7 +77,7 @@ export const POOL_PROP = combo(
   ['condensation catching light', 'prop never covers the product', 'candid mid-gesture', 'edgy street styling', 'product remains the hero'],
   ', '); // 50
 export const POOL_FABRIC = combo(
-  ['hem lifts in passing wind then settles', 'hood bounces once per step', 'sleeve fabric ripples on the turn', 'front panel creases fold under gravity', 'upper edge flutters then rests', 'drape swings opposite the stride'],
+  ['hem lifts in passing wind then settles', 'upper fabric bounces once per step, hood only if present in the reference', 'sleeve fabric ripples on the turn', 'front panel creases fold under gravity', 'upper edge flutters then rests', 'drape swings opposite the stride'],
   ['realistic gravity', 'no garment morphing', 'texture stays sharp', 'candid physics', 'product surface never warps or gains invented details'],
   ', '); // 30
 export const POOL_INTERRUPTION = combo(
@@ -163,10 +163,12 @@ export const targetSemanticKey = (t: string): string => {
   return x.split(',')[0].trim();
 };
 export const cameraBase = (c: string): string => c.split(',')[0].trim().toLowerCase();
-const INVENTED_FEATURE_RE = /\b(print|printed|logo|graphic|zipper|embroidery|embroidered|pocket|collar|hood drawstring|brand mark)\b/i;
+const INVENTED_FEATURE_RE = /\b(print|printed|logo|graphic|zipper|embroidery|embroidered|pocket|collar|hood|hoodie hood|brand mark)\b/i;
+// Hood hanya boleh disebut kondisional (produk mungkin tanpa hood).
+export const stripConditionalHood = (t: string): string => t.replace(/hood only if present in the reference/gi, '').replace(/if (a |the )?hood (is )?present[^,.;]*/gi, '');
 const propAreaOk = (prop: string, area: string): boolean => {
   const x = prop.toLowerCase();
-  if (/helmet/.test(x)) return ['street', 'transit', 'market', 'minimarket'].includes(area);
+  if (/helmet/.test(x)) return ['street', 'transit', 'market'].includes(area);
   if (/iced tea|snack/.test(x)) return ['cafe', 'market', 'minimarket', 'mall', 'street', 'campus', 'nature', 'laundry', 'venue', 'studio', 'rooftop', 'coastal', 'interior'].includes(area);
   if (/paper bag/.test(x)) return ['mall', 'market', 'minimarket', 'street', 'cafe', 'studio', 'venue', 'laundry'].includes(area);
   if (/cap|sunglasses/.test(x)) return ['street', 'cafe', 'nature', 'campus', 'market', 'transit', 'coastal', 'rooftop', 'venue', 'studio'].includes(area);
@@ -181,9 +183,25 @@ const spotSemanticOk = (text: string, area: string): boolean => {
   if (/\baisle\b/.test(x) && !['minimarket', 'market', 'gym', 'home', 'studio', 'laundry'].includes(area)) return false;
   return true;
 };
-// Spot foto harus tetangga rute spot video (jarak indeks <=2 dalam area).
-export const spotDistance = (area: string, a: string, b: string): number => {
-  const arr = SPOT_AREAS[area] || []; const ia = arr.indexOf(a), ib = arr.indexOf(b);
+// Spot harus cocok konteks lokasi, bukan cuma area: drying rack/water tank
+// hanya rooftop residensial (bukan luxury infinity-pool), spot pool hanya
+// bila lokasi memang pool/hotel/luxury/resort.
+export const spotContextOk = (spot: string, area: string, locationDesc?: string): boolean => {
+  const sp = spot.toLowerCase(), loc = (locationDesc || '').toLowerCase();
+  if (area === 'rooftop') {
+    const luxuryPool = /infinity|pool|luxury|hotel|resort|sky ?bar/.test(loc);
+    const residential = /drying|residential|apartment|kos|boarding|home|house|clothesline/.test(loc);
+    if (/drying rack|water tank/.test(sp)) return residential && !luxuryPool;
+    if (/pool deck|infinity pool/.test(sp)) return luxuryPool;
+  }
+  return true;
+};
+export const contextSpots = (area: string, locationDesc?: string): string[] =>
+  (SPOT_AREAS[area] || []).filter(sp => spotContextOk(sp, area, locationDesc));
+// Spot foto harus tetangga rute spot video (jarak indeks <=2 dalam daftar
+// spot yang lolos konteks lokasi).
+export const spotDistance = (area: string, a: string, b: string, locationDesc?: string): number => {
+  const arr = contextSpots(area, locationDesc); const ia = arr.indexOf(a), ib = arr.indexOf(b);
   return ia < 0 || ib < 0 ? 99 : Math.abs(ia - ib);
 };
 // Entry beat 1 harus cocok dengan spot video.
@@ -238,7 +256,7 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string): s
   // Spot-area wajib sama dengan area lokasi konsep terundi.
   if (locationDesc && area && area !== areaKeyFor(locationDesc)) errs.push('spot-area-location-mismatch');
   if (plans.some(p => p.area !== area)) errs.push('spot-area-mixed');
-  const areaSpots = area ? SPOT_AREAS[area] : [];
+  const areaSpots = area ? contextSpots(area, locationDesc) : [];
   const uniq = (vals: string[], name: string) => { if (new Set(vals).size !== vals.length) errs.push(`repeat:${name}`); };
   uniq(plans.map(p => p.spot), 'spot'); uniq(plans.map(p => p.photoSpot), 'photoSpot');
   // Kuota skala shot: detail-close maks 1 per 5 scene (jangan dua detail-close).
@@ -254,16 +272,18 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string): s
     if (!p.label.startsWith(p.photoSpot.split(' ').slice(0, 4).join(' '))) errs.push(`label-shift:${p.index}`);
     if (new Set(p.beats.map(b => cameraBase(b.camera))).size !== p.beats.length) errs.push(`camera-repeat:${p.index}`);
     const all = [p.photoAction, p.targetAction, p.chain, p.prop, p.fabric, ...p.beats.map(b => `${b.action} ${b.camera} ${b.product}`)].join(' | ');
-    if (INVENTED_FEATURE_RE.test(all)) errs.push(`invented-feature:${p.index}`);
+    if (INVENTED_FEATURE_RE.test(stripConditionalHood(all))) errs.push(`invented-feature:${p.index}`);
     if (!spotSemanticOk(all, p.area)) errs.push(`semantic-spot:${p.index}`);
     if (!propAreaOk(p.prop, p.area)) errs.push(`prop-area:${p.index}`);
+    if (/helmet/i.test(p.targetAction) && !propAreaOk(p.targetAction, p.area)) errs.push(`helmet-area:${p.index}`);
+    if (!spotContextOk(p.spot, p.area, locationDesc) || !spotContextOk(p.photoSpot, p.area, locationDesc)) errs.push(`spot-context:${p.index}`);
     if (/against the (chest|product)|strap across|covering the product/.test(p.prop)) errs.push(`prop-covers:${p.index}`);
     if (/\bfreeze\b/i.test(all)) errs.push(`early-freeze:${p.index}`);
     if (p.photoAction.toLowerCase().includes(p.beats[0].action.toLowerCase())) errs.push(`photo-beat1-verbatim:${p.index}`);
     if (targetSemanticKey(p.photoAction) === targetSemanticKey(p.targetAction)) errs.push(`photo-target-leak:${p.index}`);
     if (!p.photoLighting.includes(p.photoSpot)) errs.push(`photo-lighting-spot:${p.index}`);
     if (!p.videoLighting.includes(p.spot)) errs.push(`video-lighting-spot:${p.index}`);
-    if (spotDistance(p.area, p.spot, p.photoSpot) > 2) errs.push(`spot-not-nearby:${p.index}`);
+    if (spotDistance(p.area, p.spot, p.photoSpot, locationDesc) > 2) errs.push(`spot-not-nearby:${p.index}`);
     if (!enterSpotOk(p.beats[0].action, p.spot)) errs.push(`enter-spot-mismatch:${p.index}`);
     if (!condensationOk(p.prop)) errs.push(`condensation-non-drink:${p.index}`);
     p.beats.forEach((b, bi) => { if (bi < 3 && /closing/i.test(b.camera)) errs.push(`closing-camera-early:${p.index}`); });
@@ -326,7 +346,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   const area = areaKeyFor(opts.locationDesc);
   const clean = (pool: string[]) => pool.filter(p =>
     !(opts.isFaceless && FACE_RE.test(p)) && !(opts.isHijab && HIJAB_RE.test(p)) && spotSemanticOk(p, area));
-  const areaSpots = SPOT_AREAS[area];
+  const areaSpots = contextSpots(area, opts.locationDesc);
   const spotUseCount = (sp: string) => [1, 2, 3, 4].filter(k => recent.has(`__spotuse:${sp}:${k}`)).length;
   const freshSpots = shuffle(areaSpots.filter(sp => !recent.has(sp)));
   const reusedSpots = shuffle(areaSpots.filter(sp => recent.has(sp)))

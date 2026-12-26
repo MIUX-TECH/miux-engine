@@ -29,7 +29,7 @@ import {
     findHardConflicts,
     pickLookAndLocation
 } from "./entropyEngine.js";
-import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID } from "./scenePlan.js";
+import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk } from "./scenePlan.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
 const HYPER_REALISM_BASE = `
@@ -332,14 +332,14 @@ export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiSt
 // Fitur produk spesifik tidak terverifikasi dari referensi i2i tidak boleh
 // dikarang Gemini/pool: print/logo/zipper/grafis dsb dibuang per klausa.
 // Deskripsi produk tetap generik, permukaan persis foto referensi.
-const INVENTED_FEATURE_RE = /\b(print|printed|logo|graphic|zipper|embroidery|embroidered|pocket|collar|brand mark|chest emblem)\b/i;
+const INVENTED_FEATURE_RE = /\b(print|printed|logo|graphic|zipper|embroidery|embroidered|pocket|collar|hood|brand mark|chest emblem)\b/i;
 export const scrubInventedProductFeatures = (raw: any, fallback: string): string => {
     const text = typeof raw === 'string' ? raw.trim() : '';
     if (!text) return fallback;
     const kept = text.split(/(?<=[.!?])\s+|;\s*|,\s+(?=(?:with|wearing|holding|standing|sitting|walking)\b)/i)
-        .map(c => c.trim()).filter(c => c && !INVENTED_FEATURE_RE.test(c));
+        .map(c => c.trim()).filter(c => c && !INVENTED_FEATURE_RE.test(stripConditionalHood(c)));
     const out = kept.join(' ').replace(/\s{2,}/g, ' ').trim();
-    return out && !INVENTED_FEATURE_RE.test(out) ? out : fallback;
+    return out && !INVENTED_FEATURE_RE.test(stripConditionalHood(out)) ? out : fallback;
 };
 const GENERIC_PRODUCT = 'Product worn naturally, front surface exactly as in the reference photo, no invented print, logo, graphic, zipper or other unverified product features; product fully visible and unobstructed by hands, straps or props';
 
@@ -353,7 +353,11 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (photoCore.includes(plan.spot) && plan.spot !== plan.photoSpot) errs.push('photo-video-spot-contradiction');
     if (photoCore.toLowerCase().includes(plan.beats[0].action.toLowerCase())) errs.push('photo-beat1-verbatim');
     if (photoCore.toLowerCase().includes(plan.targetAction.toLowerCase())) errs.push('photo-target-leak');
-    if (INVENTED_FEATURE_RE.test(photoCore.replace(/no invented[^.;]*/gi, ''))) errs.push('photo-invented-feature');
+    if (INVENTED_FEATURE_RE.test(stripConditionalHood(photoCore.replace(/no invented[^.;]*/gi, '')))) errs.push('photo-invented-feature');
+    if (INVENTED_FEATURE_RE.test(stripConditionalHood(videoPrompt.replace(/no invented[^.;]*/gi, '')))) errs.push('video-invented-feature');
+    // Helmet hanya area jalan/transit/pasar (bukan minimarket/indoor).
+    if (/helmet/i.test(imagePrompt + videoPrompt) && !['street', 'transit', 'market'].includes(plan.area)) errs.push('helmet-area');
+    if (!spotContextOk(plan.spot, plan.area, locationDesc) || !spotContextOk(plan.photoSpot, plan.area, locationDesc)) errs.push('spot-context');
     const camSection = videoPrompt.split('CAMERA MOTION & FRAMING:')[1]?.split('VISUAL TEXTURE')[0] || '';
     for (const b of plan.beats) if (!camSection.includes(b.camera)) errs.push('camera-motion-contradicts-beats');
     if (new Set(plan.beats.map(b => cameraBase(b.camera))).size !== plan.beats.length) errs.push('camera-repeat');
