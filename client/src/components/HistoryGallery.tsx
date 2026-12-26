@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { HistoryItem } from '../types';
 import { getAllHistory, deleteHistoryItem, clearAllHistory } from '../services/historyService';
+import { uploadedImageSrc } from '../utils/imageSrc';
 
 interface HistoryGalleryProps {
   onLoadItem: (item: HistoryItem) => void;
@@ -87,37 +88,34 @@ const HistoryGallery: React.FC<HistoryGalleryProps> = ({ onLoadItem, isActive })
             </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {items.map((item: HistoryItem) => (
                 <div
                     key={item.id}
                     onClick={() => onLoadItem(item)}
                     className="group relative bg-white border border-zinc-200 hover:border-zinc-950 rounded-2xl transition-all cursor-pointer overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-sm"
                 >
-                    <div className="aspect-[4/5] relative transition-all duration-700">
+                    <div className="aspect-[4/3] relative overflow-hidden bg-zinc-100">
                          <img
-                            src={`data:${item.image.mimeType};base64,${item.image.base64}`}
+                            src={uploadedImageSrc(item.image)}
                             alt="Project"
-                            className="w-full h-full object-cover opacity-75 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
                          />
-                         <div className="absolute inset-0 bg-gradient-to-t from-white via-white to-transparent"></div>
-
                          <button
                             onClick={(e: React.MouseEvent) => handleDelete(e, item.id)}
-                            className="absolute top-2.5 right-2.5 w-7 h-7 rounded-xl bg-white border border-zinc-200 text-zinc-400 hover:text-zinc-950 hover:border-zinc-950 flex items-center justify-center transition-all backdrop-blur-md"
+                            className="absolute top-2.5 right-2.5 w-7 h-7 rounded-xl bg-white border border-zinc-200 text-zinc-400 hover:text-zinc-950 hover:border-zinc-950 flex items-center justify-center transition-all"
                             title="Hapus item"
                          >
                             ✕
                          </button>
-
-                         <div className="absolute bottom-3 left-3 right-3">
-                             <h4 className="font-bold text-zinc-950 text-xs line-clamp-1 mb-1 group-hover:text-zinc-950 transition-colors">
-                                {item.analysis.concepts[0]?.title || "Unknown Concept"}
-                             </h4>
-                             <p className="text-[9px] text-zinc-500 font-mono uppercase tracking-wider">
-                                {new Date(item.timestamp).toLocaleDateString('id-ID')}
-                             </p>
-                         </div>
+                    </div>
+                    <div className="p-3">
+                         <h4 className="font-bold text-zinc-950 text-xs line-clamp-1 mb-1">
+                            {item.analysis.concepts[0]?.title || "Unknown Concept"}
+                         </h4>
+                         <p className="text-[9px] text-zinc-500 font-mono uppercase tracking-wider">
+                            {new Date(item.timestamp).toLocaleDateString('id-ID')}
+                         </p>
                     </div>
                 </div>
             ))}

@@ -1,6 +1,7 @@
 import React, { useState, memo, useMemo } from 'react';
 import { UGCConcept, Scene, GenerationOptions, UploadedImage } from '../types';
 import AudioGeneratorModal from './AudioGeneratorModal';
+import { uploadedImageSrc } from '../utils/imageSrc';
 
 interface ConceptCardProps {
   concept: UGCConcept;
@@ -84,7 +85,7 @@ const SceneItem: React.FC<{
   backImage?: UploadedImage | null;
 }> = memo(({ scene, index, originalImage, backImage }) => {
   const isBack = scene.active_reference === 'back';
-  const targetThumbnail = isBack && backImage ? backImage.previewUrl : originalImage?.previewUrl;
+  const targetThumbnail = uploadedImageSrc(isBack && backImage ? backImage : originalImage);
 
   return (
     <div className="relative pl-5 sm:pl-7 pb-7 border-l border-zinc-200 ml-2 sm:ml-3 group/scene">
