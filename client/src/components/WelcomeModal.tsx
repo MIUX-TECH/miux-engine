@@ -66,9 +66,9 @@ const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onRevealSt
   if (!isOpen) return null;
 
   const cards = [
-    { n: 1, cls: 'intro-card-l', chip: 'Archetype', chipCls: 'self-start', z: 1 },
-    { n: 2, cls: 'intro-card-c', chip: 'Liar', chipCls: 'self-center', z: 2 },
-    { n: 3, cls: 'intro-card-r', chip: 'Narasi', chipCls: 'self-end', z: 1 },
+    { n: 1, chip: 'Archetype', tilt: '-rotate-3 translate-y-1.5' },
+    { n: 2, chip: 'Liar', tilt: '' },
+    { n: 3, chip: 'Narasi', tilt: 'rotate-3 translate-y-1.5' },
   ];
 
   return (
@@ -100,22 +100,23 @@ const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onRevealSt
           <p className="intro-sub text-[11px] font-mono font-semibold tracking-[0.28em] sm:tracking-[0.32em] text-zinc-500 uppercase mt-2.5 sm:mt-3">Studio Konten Produk</p>
         </div>
 
-        {/* Satu frame foto membelah jadi tiga kartu konsep */}
-        <div className="relative h-[13.75rem] sm:h-56 w-full max-w-md mt-5 sm:mt-8 shrink-0" aria-hidden>
-          <div className="intro-frame absolute left-1/2 top-0 -ml-12 sm:-ml-16">
+        {/* Tiga kartu konsep sejajar dalam baris flex: selalu terlihat,
+            tidak bertumpuk absolut, judul di bawahnya tidak tertimpa. */}
+        <div className="w-full max-w-[340px] sm:max-w-[400px] mt-5 sm:mt-8 shrink-0" aria-hidden>
+          <div className="flex items-start justify-center gap-2.5 sm:gap-3.5">
             {cards.map((c, i) => (
-              <div key={c.n}
-                className={`${c.cls} absolute left-0 top-0 w-24 sm:w-32 h-36 sm:h-44 overflow-hidden flex flex-col rounded-2xl border border-zinc-200 bg-white shadow-[0_16px_40px_rgba(0,0,0,0.08)] p-2.5 sm:p-3`}
-                style={{ zIndex: c.z }}>
-                <div className="w-full h-20 sm:h-28 rounded-xl bg-zinc-100 flex items-center justify-center text-2xl font-extrabold text-zinc-300">{c.n}</div>
-                <div className="mt-2.5 sm:mt-3 h-2 rounded bg-zinc-200 w-4/5" />
-                <div className="mt-2 h-2 rounded bg-zinc-100 w-3/5" />
-                <span className={`intro-chip ${c.chipCls} inline-block max-w-full truncate whitespace-nowrap mt-2 sm:mt-2.5 px-2 sm:px-2.5 py-1 rounded-full border border-zinc-950 text-[11px] font-semibold text-zinc-950 bg-white`}
-                  style={{ animationDelay: `${1.85 + i * 0.12}s` }}>{c.chip}</span>
+              <div key={c.n} className="intro-card-wrap flex-1 min-w-0" style={{ animationDelay: `${1.05 + i * 0.18}s` }}>
+                <div className={`${c.tilt} w-full h-36 sm:h-44 overflow-hidden flex flex-col rounded-2xl border border-zinc-200 bg-white shadow-[0_16px_40px_rgba(0,0,0,0.08)] p-2.5 sm:p-3`}>
+                  <div className="w-full h-20 sm:h-28 rounded-xl bg-zinc-100 flex items-center justify-center text-2xl font-extrabold text-zinc-300">{c.n}</div>
+                  <div className="mt-2.5 sm:mt-3 h-2 rounded bg-zinc-200 w-4/5" />
+                  <div className="mt-2 h-2 rounded bg-zinc-100 w-3/5" />
+                  <span className="intro-chip inline-block max-w-full truncate whitespace-nowrap mt-2 sm:mt-2.5 px-2 sm:px-2.5 py-1 rounded-full border border-zinc-950 text-[11px] font-semibold text-zinc-950 bg-white self-start"
+                    style={{ animationDelay: `${1.7 + i * 0.12}s` }}>{c.chip}</span>
+                </div>
               </div>
             ))}
           </div>
-          <p className="intro-sub absolute bottom-0 inset-x-0 text-center text-[11px] font-mono font-semibold tracking-[0.24em] text-zinc-500 uppercase" style={{ animationDelay: '1.55s' }}>
+          <p className="intro-sub text-center text-[11px] font-mono font-semibold tracking-[0.24em] text-zinc-500 uppercase mt-4" style={{ animationDelay: '1.55s' }}>
             1 foto → 3 konsep
           </p>
         </div>

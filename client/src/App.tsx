@@ -30,6 +30,7 @@ const App: React.FC = () => {
   const [introKey, setIntroKey] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [pageLeaving, setPageLeaving] = useState(false);
+  const [generateFloating, setGenerateFloating] = useState(false);
   const [resultKey, setResultKey] = useState(0); 
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
   const [apiKey, setApiKey] = useState<string>('');
@@ -88,6 +89,10 @@ const App: React.FC = () => {
   // Intro selesai: semua tombol/aset muncul bersamaan smooth dari segala arah.
   useEffect(() => {
     if (!revealed) return;
+    // Mobile: WAAPI reveal dimatikan. Menganimasi banyak section sekaligus
+    // (termasuk ancestor elemen fixed) memicu ghost duplikat di Brave
+    // Android; elemen langsung terlihat saat intro tutup.
+    if (window.matchMedia('(max-width: 1023px)').matches) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
       const x = Number(el.dataset.rx || 0);
@@ -152,6 +157,14 @@ const App: React.FC = () => {
   // Transisi halaman terarah: elemen lama keluar, halaman baru masuk dari arah tujuannya.
   const navigate = (page: NavPage) => {
     if (pageLeaving) return;
+    // Mobile: halaman lama langsung unmount, halaman baru masuk dengan satu
+    // animasi .tx-page. Tanpa fase exit yang menumpuk dua halaman.
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      if (page === 'create' && analysis && !isLoading) setAnalysis(null);
+      setActivePage(page);
+      scrollTopInstant();
+      return;
+    }
     if (page === activePage) {
       // STUDIO saat hasil tampil = kembali ke input studio, bukan no-op.
       if (page === 'create' && analysis && !isLoading) {
@@ -328,7 +341,7 @@ const App: React.FC = () => {
       <main className={`app-main max-w-7xl mx-auto px-4 sm:px-6 flex-grow w-full relative z-10 ${revealed ? '' : 'pointer-events-none'}`}>
 
         {activePage === 'create' && (
-            <div key={`create-${analysis ? resultKey : 'studio'}`} className={`w-full min-w-0 ${pageLeaving ? 'tx-exit tx-from-left' : analysis ? 'tx-result' : 'tx tx-from-left'}`} style={analysis && !pageLeaving ? { ["--tx-opacity" as string]: ".65", ["--tx-x" as string]: "0px", ["--tx-y" as string]: "10px", ["--tx-dur" as string]: ".38s" } : undefined}>
+            <div key={`create-${analysis ? resultKey : 'studio'}`} className={`tx-page w-full min-w-0 ${pageLeaving ? 'tx-exit tx-from-left' : analysis ? 'tx-result' : 'tx tx-from-left'}`} style={analysis && !pageLeaving ? { ["--tx-opacity" as string]: ".65", ["--tx-x" as string]: "0px", ["--tx-y" as string]: "10px", ["--tx-dur" as string]: ".38s" } : undefined}>
                 {!analysis ? (
                     <div className="bg-white border border-zinc-200 rounded-3xl shadow-[0_24px_64px_rgba(0,0,0,0.16)] relative">
                          {/* Top Accent Line */}
@@ -342,6 +355,8 @@ const App: React.FC = () => {
                             initialBackImage={backImage}
                             onClearImage={handleClearImage}
                             onOpenApiKeyModal={() => setShowApiKeyModal(true)}
+                            onGenerateFloatChange={setGenerateFloating}
+                            onNavigate={navigate}
                          />
                     </div>
                 ) : (
@@ -411,7 +426,7 @@ const App: React.FC = () => {
         )}
 
         {activePage === 'library' && (
-            <div className={pageLeaving ? 'tx-exit tx-from-right' : 'tx tx-from-right'}>
+            <div className={`tx-page ${pageLeaving ? 'tx-exit tx-from-right' : 'tx tx-from-right'}`}>
                 <div className="text-center mb-6">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-950 bg-zinc-100 text-zinc-950 font-mono text-[11px] uppercase tracking-widest mb-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-zinc-950"></span>
@@ -426,7 +441,7 @@ const App: React.FC = () => {
       </main>
 
       {/* BOTTOM NAVIGATION BAR */}
-      <BottomNav activePage={activePage} setActivePage={navigate} revealed={revealed} />
+      <BottomNav activePage={activePage} setActivePage={navigate} revealed={revealed} forceHidden={generateFloating && activePage === 'create' && !analysis} />
 
     </div>
   );

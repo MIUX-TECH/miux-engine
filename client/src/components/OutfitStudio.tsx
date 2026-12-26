@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import FileUpload from './FileUpload';
 import { UploadedImage, AnalysisResponse, NarrationStyle } from '../types';
 import { generateOutfitConcepts } from '../services/geminiService';
@@ -21,6 +22,8 @@ interface OutfitStudioProps {
   initialBackImage?: UploadedImage | null;
   onClearImage?: () => void;
   onOpenApiKeyModal?: () => void;
+  onGenerateFloatChange?: (visible: boolean) => void;
+  onNavigate?: (page: 'create' | 'library') => void;
 }
 
 interface ChaosPreset {
@@ -88,7 +91,9 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
   initialImage,
   initialBackImage,
   onClearImage,
-  onOpenApiKeyModal
+  onOpenApiKeyModal,
+  onGenerateFloatChange,
+  onNavigate
 }) => {
   const [productImg, setProductImg] = useState<UploadedImage | null>(initialImage || null);
   const [productImgBack, setProductImgBack] = useState<UploadedImage | null>(initialBackImage || null);
@@ -112,6 +117,14 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // Laporkan ke App: saat bar Generate melayang tampil, bottom nav
+  // disembunyikan agar dua bar tidak bertumpuk. Navigasi Studio/Arsip
+  // ikut di dalam bar Generate (satu bar mobile).
+  useEffect(() => {
+    onGenerateFloatChange?.(!summaryVisible);
+    return () => onGenerateFloatChange?.(false);
+  }, [summaryVisible, onGenerateFloatChange]);
 
   React.useEffect(() => {
     setProductImg(initialImage || null);
@@ -333,21 +346,28 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
       </div>
 
 
-      {/* Generate melayang (mobile): selalu terjangkau jempol di atas bottom nav */}
-      <div aria-hidden={summaryVisible}
-        className={`generate-float fixed z-40 lg:hidden transition-[opacity,transform] duration-300 ${summaryVisible ? 'pointer-events-none opacity-0 translate-y-4' : 'opacity-100 translate-y-0'}`}
-        data-reveal data-rx="0" data-ry="44" data-rdelay="300">
-        <div className="flex items-center gap-2.5 rounded-full border border-zinc-200 bg-white shadow-[0_16px_44px_rgba(0,0,0,0.16)] p-2 pl-4">
-          <div className="min-w-0 flex-1 leading-tight">
-            <span className="block text-xs font-bold truncate">{selectedArchetype.label}</span>
-            <span className="block text-[11px] text-zinc-500">{CHAOS_WORDS[chaosLevel - 1]} · {sceneCount} scene · {narrationStyle}</span>
+      {/* Satu bar mobile: navigasi Studio/Arsip + Generate. Di-portal ke
+          body agar tidak berada di dalam ancestor bertransformasi (sumber
+          ghost fixed di Brave Android). Tampil hanya saat ringkasan tidak
+          terlihat; bottom nav sembunyi selama bar ini tampil. */}
+      {createPortal(
+        <div aria-hidden={summaryVisible}
+          className={`generate-float fixed z-40 lg:hidden transition-[opacity,transform] duration-300 ${summaryVisible ? 'pointer-events-none opacity-0 translate-y-4' : 'opacity-100 translate-y-0'}`}>
+          <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white shadow-[0_16px_44px_rgba(0,0,0,0.16)] p-2">
+            <div className="flex items-center gap-1 shrink-0" role="navigation" aria-label="Navigasi">
+              <button type="button" tabIndex={summaryVisible ? -1 : 0} onClick={() => onNavigate?.('create')}
+                className="h-11 px-3 rounded-full bg-zinc-950 text-white text-[11px] font-mono font-bold uppercase tracking-wider">Studio</button>
+              <button type="button" tabIndex={summaryVisible ? -1 : 0} onClick={() => onNavigate?.('library')}
+                className="h-11 px-3 rounded-full text-zinc-500 text-[11px] font-mono font-bold uppercase tracking-wider">Arsip</button>
+            </div>
+            <button onClick={handleGenerate} disabled={isProcessing || !productImg} tabIndex={summaryVisible ? -1 : 0}
+              className={`h-[52px] flex-1 min-w-0 px-3 rounded-full text-[13px] sm:text-sm font-bold whitespace-nowrap truncate ${isProcessing || !productImg ? 'bg-zinc-200 text-zinc-400 cursor-not-allowed' : 'bg-zinc-950 hover:bg-zinc-800 text-white shadow-sm'}`}>
+              {isProcessing ? 'Menulis…' : !productImg ? 'Unggah foto dulu' : 'Generate 3 konsep'}
+            </button>
           </div>
-          <button onClick={handleGenerate} disabled={isProcessing || !productImg} tabIndex={summaryVisible ? -1 : 0}
-            className={`h-[52px] px-4 sm:px-6 rounded-full text-[13px] sm:text-sm font-bold shrink-0 whitespace-nowrap ${isProcessing || !productImg ? 'bg-zinc-200 text-zinc-400 cursor-not-allowed' : 'bg-zinc-950 hover:bg-zinc-800 text-white shadow-sm'}`}>
-            {isProcessing ? 'Menulis…' : !productImg ? 'Unggah foto dulu' : 'Generate 3 konsep'}
-          </button>
-        </div>
-      </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 };
