@@ -29,7 +29,7 @@ import {
     findHardConflicts,
     pickLookAndLocation
 } from "./entropyEngine.js";
-import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk, accessoryOk, scrubAccessoryText, artifactOkForArea, sanitizeVideoArtifact, seatSpotOk } from "./scenePlan.js";
+import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk, accessoryOk, scrubAccessoryText, artifactOkForArea, sanitizeVideoArtifact, seatSpotOk, CONTINUITY_RELOCATE_RE, CONTINUITY_NEW_ELEMENT_RE, CONTINUITY_NEW_PROP_RE, CONTINUITY_CAMERA_RE, NO_ADDED_PROP } from "./scenePlan.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
 const HYPER_REALISM_BASE = `
@@ -57,6 +57,12 @@ no uncontrolled spin
 no garment side without a reference photo
 no extra text beyond the referenced garment design
 no camera jump
+no location change
+no background change
+no teleporting
+no new props appearing
+no new accessories appearing
+no people or animals entering the frame
 no lighting shift
 no flicker
 no blur pumping
@@ -106,13 +112,14 @@ export const pickVideoArtifact = (locationDesc: string, chaosLevel: number, rece
 const VIDEO_TRAINING_RULES = `
 >>> VIDEO GENERATION TRAINING & KINETIC RULES <<<
 - One continuous 10-second shot, 4 beats (0-2, 2-4.5, 4.5-7, 7-10s), no cuts. Product clearly visible in every beat, stylish edgy candid.
-- Realistic subject motion: organic walking stride, natural weight shift, adjusting posture, breathing, natural hand gestures, or casual interaction.
-- Natural garment & fabric physics: fabric sways naturally with body stride, folds crease organically under gravity, seams and hemline respond to motion.
+- CONTINUITY PER SCENE: one scene stays at ONE fixed spot from the first frame to the last; the subject is already at that spot in the companion photo and in frame 1. The 4 beats are stages of ONE movement continued in place, never separate actions and never a move to another spot. Props and accessories are only those already visible in the companion photo; nothing and nobody new appears mid-video. Different scenes may use different nearby correlated spots in the same area.
+- Realistic subject motion in place: natural weight shift, adjusting posture, breathing, natural hand gestures, or casual in-place interaction.
+- Natural garment & fabric physics: fabric sways naturally with the in-place movement, folds crease organically under gravity, seams and hemline respond to motion.
 - CRITICAL PERSPECTIVE LOCK:
   * Strict single-perspective consistency with the scene's starting frame and active reference ('front' or 'back').
   * NEVER rotate 180° or 360° around the subject, in any scene. Front scenes stay front and back scenes stay back for the whole shot; there is no turn-reveal.
   * If the scene shows front, camera and model stay within a frontal 35° arc. If showing back (side=back, back reference supplied), stay exclusively on the rear angle and keep the back design readable.
-- Controlled camera dynamics: smooth follow tracking, gentle push-in, low-angle stride glide, or authentic handheld micro-shake. Avoid abrupt jerky pan/tilt while zooming.
+- Controlled camera dynamics at the same spot: gentle push-in, small arc or slide, tilt to the product detail, or authentic handheld micro-shake. The camera never reveals a new location or foreground prop. Avoid abrupt jerky pan/tilt while zooming.
 `;
 
 // === 5. SCHEMAS ===
@@ -135,13 +142,13 @@ const videoStructureSchema = {
     type: Type.OBJECT,
     description: "Detailed motion breakdown for Video Generation. MUST BE IN ENGLISH.",
     properties: {
-        subject_movement: { type: Type.STRING, description: "Fluid, natural human kinetic motion with realistic fabric drape and gravity physics (e.g., 'Model walking forward naturally with casual cadence, jacket gently swaying with each stride, pausing at second 3 to brush hair behind ear'). KEEP SUBJECT ANGLE CONSISTENT WITH ACTIVE REFERENCE. NO 180-degree or 360-degree turns in any scene; front stays front, back stays back." },
+        subject_movement: { type: Type.STRING, description: "Stages of ONE in-place movement at the scene spot with realistic fabric drape and gravity physics (e.g., 'Already at the spot, she shifts weight in place, reveals the product, holds the detail, then finishes the target gesture without leaving the spot'). Same spot and background throughout; no new props, accessories, people or animals appear. KEEP SUBJECT ANGLE CONSISTENT WITH ACTIVE REFERENCE. NO 180-degree or 360-degree turns in any scene; front stays front, back stays back." },
         scene_atmosphere: { type: Type.STRING, description: "Lighting and mood details. e.g. 'Harsh overhead fluorescent, slight green tint, natural shadows'." },
         micro_story: { type: Type.STRING, description: "Short emotional context and kinetic intention. e.g. 'Subject is feeling confident, striding down the street, checking cuff before pausing.'" },
-        camera_motion: { type: Type.STRING, description: "Specific camera movement and framing. e.g. 'Smooth eye-level tracking dolly gliding forward alongside walking subject with subtle handheld stabilization'." },
+        camera_motion: { type: Type.STRING, description: "Specific camera movement and framing at the same spot. e.g. 'Gentle push-in on the product then hold, subtle handheld micro-shake, background unchanged'." },
         product_placement: { type: Type.STRING, description: "How the product is shown and remains stable. e.g. 'Logo and graphic print on chest clearly visible, fabric creases responding naturally to movement'." },
         engine_safety_rules: { type: Type.STRING, description: "Safety rules and perspective lock: no 180-degree or 360-degree turns in any scene; the scene side (front or back) is held for the whole shot." },
-        beats: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Exactly 4 short beat strings for 10s video in order." }
+        beats: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Exactly 4 short beat strings for 10s video in order: stages of one in-place movement at the same spot (start, reveal, detail, target)." }
     },
     required: ["subject_movement", "scene_atmosphere", "micro_story", "camera_motion", "product_placement", "engine_safety_rules"]
 };
@@ -535,6 +542,18 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     // (stair landing bukan tempat duduk).
     if (/seated or perched|\bseated\b|\bperched\b/i.test(photoCore) && !seatSpotOk(plan.photoSpot)) errs.push('seated-spot-mismatch');
     if (/seated or perched|\bseated\b|\bperched\b/i.test(videoPrompt) && !seatSpotOk(plan.spot)) errs.push('seated-video-spot-mismatch');
+    // Kontinuitas per scene di prompt final: lock hadir, spot foto =
+    // spot video, beat tidak memindahkan lokasi / menambah elemen/prop,
+    // kamera tidak mengungkap lokasi baru.
+    if (plan.spot !== plan.photoSpot) errs.push('continuity-photo-video-spot');
+    if (!videoPrompt.includes('CONTINUITY LOCK') || !videoPrompt.includes(plan.spot)) errs.push('continuity-lock-missing');
+    if (!imagePrompt.includes('same spot')) errs.push('continuity-photo-spot-missing');
+    const beatSection = videoPrompt.split('BEAT 1')[1]?.split('Chain:')[0] || '';
+    if (CONTINUITY_RELOCATE_RE.test(beatSection)) errs.push('continuity-relocate-final');
+    if (CONTINUITY_NEW_ELEMENT_RE.test(stripNegativeSections(videoPrompt))) errs.push('continuity-new-element-final');
+    if (CONTINUITY_NEW_PROP_RE.test(beatSection)) errs.push('continuity-new-prop-final');
+    if (CONTINUITY_CAMERA_RE.test(beatSection)) errs.push('continuity-camera-relocate-final');
+    if (plan.prop !== NO_ADDED_PROP) errs.push('continuity-prop-added');
     return [...new Set(errs)];
 };
 
@@ -550,7 +569,7 @@ const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: bool
     const designLock = productDesignLockBlock(design, plan?.side);
     const lighting = plan ? plan.photoLighting : scrubInventedProductFeatures(l.lighting_atmosphere, 'Natural ambient lighting, product clearly readable');
     const angle = plan ? `${plan.shot}, at ${plan.photoSpot}` : scrubInventedProductFeatures(l.camera_angle, 'Eye-level handheld snapshot');
-    const planBlock = plan ? `\nSCENE PLAN (PHOTO COMPANION): photo spot: ${plan.photoSpot}; shot: ${plan.shot}; composition: ${plan.composition}; action: ${plan.photoAction}. Product always clearly visible and unobstructed; any prop stays low/beside and never covers the product. This photo is moments BEFORE the video target action and must NOT already perform it: ${plan.targetAction}.` : '';
+    const planBlock = plan ? `\nSCENE PLAN (PHOTO COMPANION): spot (same spot as the video, fixed for the whole scene): ${plan.spot}; shot: ${plan.shot}; composition: ${plan.composition}; action: ${plan.photoAction}. Product always clearly visible and unobstructed. Only accessories already visible in this photo may appear in the video; no added prop. This photo is the starting pose at the same spot, moments BEFORE the video target action, and must NOT already perform it: ${plan.targetAction}.` : '';
     if (isFaceless) {
         return `${HYPER_REALISM_BASE_FACELESS}${designLock ? '\n' + designLock : ''}
 Subject: ${sanitizeFacelessText(subject, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')}
@@ -579,13 +598,13 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
         ? sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')
         : scrubInventedProductFeatures(l.subject_desc || fallbackDesc, 'Authentic candid subject wearing the product exactly as in the reference');
     const movement = plan
-        ? `Follow the 4 beats exactly in order; target action only in beat 4 (${plan.targetAction}); motion continues through the final frame without stopping before the closing beat ends`
+        ? `Follow the 4 beats exactly in order as stages of one movement continued in place at the same spot; target action only in beat 4 (${plan.targetAction}); motion continues through the final frame without stopping before the closing beat ends`
         : isFaceless
         ? sanitizeFacelessText(sanitizeActionText(l.subject_movement), 'Natural torso movement and subtle garment fabric sway, neck-down framing held')
         : scrubInventedProductFeatures(sanitizeActionText(l.subject_movement), 'Natural walking cadence and subtle garment fabric sway');
     const product = productLineFor(plan?.side);
     const designLock = productDesignLockBlock(design, plan?.side);
-    const scene = plan ? `${plan.videoLighting}; video spot: ${plan.spot} (nearby correlated spot, same area as photo spot ${plan.photoSpot})`
+    const scene = plan ? `${plan.videoLighting}; spot: ${plan.spot} (same spot and background as the companion photo, fixed for the whole scene)`
         : isFaceless
         ? sanitizeFacelessText(l.scene_atmosphere, 'Natural ambient lighting')
         : scrubInventedProductFeatures(l.scene_atmosphere, 'Natural ambient lighting');
@@ -614,7 +633,7 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
           : 'FRONTAL / THREE-QUARTER PERSPECTIVE ONLY');
 
     const beatBlock = plan ? `DURATION: 10 seconds, one continuous shot, no cuts, 4 beats.
-CONTINUITY LOCK: same model, outfit, product, lighting and nearby correlated area as the companion photo (photo spot: ${plan.photoSpot}; video spot: ${plan.spot}). The photo shows moments BEFORE the target action; this video leads into it, do not start already performing it.
+CONTINUITY LOCK: same model, outfit, product, lighting, spot and background as the companion photo (spot: ${plan.spot}). The subject is already at this spot in the first frame and stays at this same spot for the whole shot. The 4 beats are stages of one movement continued in place. Only accessories already visible in the companion photo may appear; nothing and nobody new appears in frame. The photo shows the starting pose moments BEFORE the target action; this video continues that same movement into it, do not start already performing it.
 ${plan.beats.map((b, i) => `BEAT ${i + 1} (${b.time} ${b.role}): ${b.action}. Camera: ${b.camera}. Product: ${b.product}.`).join('\n')}
 Chain: ${plan.chain}. Prop: ${plan.prop}. Fabric: ${plan.fabric}.
 ` : '';
@@ -644,7 +663,7 @@ PERSPECTIVE LOCK & ENGINE SAFETY RULES:
 - Active Angle: ${ref}
 - Strict single-perspective consistency with initial frame for the whole shot; the model never turns around.
 - NO 180-degree or 360-degree body turns in any scene; never expose a garment side that has no reference photo. Referenced back design is allowed and required in back scenes only, which start and stay rear-facing.
-- Pacing: 10 seconds, 4 beats as above; one big movement plus one small product movement per beat.
+- Pacing: 10 seconds, 4 beats as above; one movement continued through all beats at the same spot, product visible in every beat.
 - Keep lighting and color grading strictly consistent across all frames; no flicker.
 - ${rules}
 
@@ -1423,12 +1442,12 @@ export const generateOutfitConcepts = async (
            - Concept 1 follows KONSEP 1 lock for look/location area, but each scene MUST follow its own SCENE MATRIX row (different nearby spot, shot, family).
            - Concept 2 follows KONSEP 2 lock area, scenes differ per SCENE MATRIX row.
            - Concept 3 follows KONSEP 3 lock area, scenes differ per SCENE MATRIX row.
-           - Within each concept, spots may differ but stay nearby and correlated in the same area; vibe consistent.
+           - Within each concept, scene spots may differ but stay nearby and correlated in the same area; within one scene the spot is fixed from photo to final frame, one movement continued in place, no new props/accessories/people appearing; vibe consistent.
         3. **Scene Count**: Exactly ${sceneCount} scenes per concept.
         4. **Language Rules**:
            - Judul konsep, strategi (penjelasan singkat konsep 1-2 kalimat), deskripsi scene (penjelasan singkat visual scene 1-2 kalimat), textOverlay, narasi: **BAHASA INDONESIA**.
            - visual_logic dan video_logic: **ENGLISH**.
-        5. **Visual Consistency**: ALWAYS USE THE LOCKED VISUALS ABOVE. DO NOT change location within the same concept.
+        5. **Visual Consistency**: ALWAYS USE THE LOCKED VISUALS ABOVE. Scene spots stay nearby and correlated in the same area; never change spot, background, props or accessories within one scene.
         6. **Realism**: Prompt must mention 'iPhone 15 Pro Max', 'Noise', 'Unedited'.
         7. **Hashtags**: Provide EXACTLY 5 relevant hashtags per concept WITHOUT the '#' symbol (e.g. ["ootd", "outfitinspo", "tiktokfashion", "style", "racuntiktok"]).
 

@@ -1,7 +1,12 @@
 // ScenePlan: matriks diversitas per scene + micro-sequence video 10 detik.
 // Keputusan Tzep: 4 beat semua chaos; foto = momen pendamping berkorelasi
-// SEBELUM aksi tujuan video (produk jelas, aksi tujuan belum dimulai);
-// spot antar-scene boleh beda asal berdekatan & terkorelasi satu area.
+// SEBELUM aksi tujuan video (produk jelas, aksi tujuan belum dimulai).
+// KONTINUITAS PER SCENE (2026-12-27): satu scene = satu spot tetap dari
+// frame pertama sampai akhir (spot foto = spot video scene itu); prop dan
+// aksesori hanya yang sudah ada sejak foto, tidak ada barang/aksesori yang
+// muncul tiba-tiba; 4 beat adalah tahapan SATU gerakan yang sama
+// diteruskan, bukan aksi berbeda atau pindah lokasi. Beda scene lokasi
+// tetap berbeda namun berdekatan dan terkorelasi satu area seperti semula.
 
 export interface BeatPlan { time: string; role: string; action: string; camera: string; product: string }
 // Sisi produk per scene. 'back' HANYA bila foto belakang
@@ -17,32 +22,37 @@ export interface ScenePlan {
 const combo = (a: string[], b: string[], joiner = ', '): string[] =>
   a.flatMap(x => b.map(y => `${x}${joiner}${y}`));
 
-// --- Pool beat (masuk 60, reveal 70, detail 50, penutup 190)
-const ENTER_A = ['steps into frame mid-stride', 'pushes through the doorway toward camera', 'slides into frame from the left', 'walks in from the right edge', 'drops into the seat beside the spot', 'comes down the last steps', 'leans in from behind a foreground prop', 'crosses the frame then stops short', 'steps in sideways then settles three-quarter facing camera', 'hops off the curb into frame', 'emerges from the crowd gap', 'swings around the corner post'];
-const ENTER_B = ['hem swinging with the stride', 'product catching the first flash', 'shoulders loose, candid energy', 'one hand already brushing the fabric', 'gaze off-camera, caught mid-moment'];
-export const POOL_BEAT_ENTER = combo(ENTER_A, ENTER_B); // 60
+// --- Pool beat (mulai-di-spot 60, reveal 70, detail 50, penutup 190)
+// Beat 1 BUKAN masuk frame: karakter sudah berada di spot sejak frame
+// pertama (sama seperti foto pendamping) dan mulai gerakan yang sama.
+const START_A = ['already standing at the spot, begins shifting weight side to side in place', 'already at the spot, settles shoulders and starts a loose in-place sway', 'already in frame at the spot, breathes in and lets the fabric settle', 'already standing at the spot, begins rocking weight heel to toe without leaving the spot', 'already at the spot, starts loosening both shoulders in place', 'already in frame at the spot, begins a small bounce on both heels in place', 'already standing at the spot, starts swaying hips gently in place', 'already at the spot, begins rolling both wrists low beside the hips', 'already in frame at the spot, starts tapping one heel in place to an imaginary beat', 'already standing at the spot, begins a slow shoulder roll in place', 'already at the spot, starts shifting posture three-quarter then back, feet staying planted', 'already in frame at the spot, begins nodding along to an imaginary beat, feet staying planted'];
+const START_B = ['product catching the first flash', 'shoulders loose, candid energy', 'fabric settling naturally', 'same spot and background as the companion photo', 'caught mid-moment, nothing new entering the frame'];
+export const POOL_BEAT_START = combo(START_A, START_B); // 60
+// Alias lama dipertahankan untuk kompatibilitas impor; isinya kini
+// mulai-di-spot, bukan masuk frame.
+export const POOL_BEAT_ENTER = POOL_BEAT_START;
 
-const REVEAL_A = ['both hands pull the hem down then release', 'one hand sweeps lightly across the product front exactly as in the reference', 'adjusts the product front opening only if present in the reference, otherwise smooths the front', 'tugs the sleeve cuff over the knuckles', 'pinches the fabric and lets it snap back', 'turns three-quarter showing the drape', 'lifts the upper edge then lets it fall', 'smooths the front panel with a flat palm', 'hands rest low at the sides, chest forward', 'shakes the garment once so it settles'];
+const REVEAL_A = ['both hands pull the hem down then release', 'one hand sweeps lightly across the product front exactly as in the reference', 'adjusts the product front opening only if present in the reference, otherwise smooths the front', 'tugs the sleeve cuff over the knuckles', 'pinches the fabric and lets it snap back', 'shifts weight three-quarter in place showing the drape, feet staying planted', 'lifts the upper edge then lets it fall', 'smooths the front panel with a flat palm', 'hands rest low at the sides, chest forward', 'shakes the garment once so it settles'];
 const REVEAL_B = ['product centered and sharp', 'product front exactly as in the reference, fully readable for a beat', 'fabric drape doing the talking', 'product front clear of hands and straps', 'silhouette edgy against the spot', 'texture catching the ambient light', 'fit shown without posing'];
 export const POOL_BEAT_REVEAL = combo(REVEAL_A, REVEAL_B); // 70
 
 const DETAIL_A = ['fingertips trace the fabric edge', 'camera pushes to the seam stitching', 'cuff texture fills the lower frame', 'hem weight swings in close view', 'front surface texture catches light as it moves', 'fabric creases fold and release', 'sleeve drape over the wrist in macro', 'upper-edge fabric texture in sharp focus', 'side seam line leads the eye down', 'fabric surface texture under harsh flash'];
-const DETAIL_B = ['while the walk continues', 'with handheld micro-shake', 'product still the hero', 'background melting into bokeh', 'candid, not a studio macro'];
+const DETAIL_B = ['while the same in-place movement continues', 'with handheld micro-shake', 'product still the hero', 'background melting into bokeh', 'candid, not a studio macro'];
 export const POOL_BEAT_DETAIL = combo(DETAIL_A, DETAIL_B); // 50
 
-const CLOSE_A = ['drops onto the curb laughing', 'leans too close into the lens grinning', 'fixes hair with both hands, product still centered', 'throws a casual peace sign past the chest', 'checks the phone then looks up caught', 'sips the iced drink held low beside the hip', 'adjusts the cap brim with one hand', 'covers a laugh with the sleeve cuff', 'points toward the product then at camera', 'shrugs with palms up, still moving candidly', 'tucks hair behind the ear smiling', 'waves off-camera mid-laugh',
+const CLOSE_A = ['leans too close into the lens grinning', 'fixes hair with both hands, product still centered', 'throws a casual peace sign past the chest', 'adjusts the cap brim with one hand', 'covers a laugh with the sleeve cuff', 'points toward the product then at camera', 'shrugs with palms up, still moving candidly', 'tucks hair behind the ear smiling', 'waves off-camera mid-laugh',
   // Aksi penutup tambahan semantik berbeda & aman Faceless/Hijab (tanpa
   // wajah/rambut/aksesori) agar target bisa unik lintas 3 konsep.
-  'bounces on both heels twice, product bouncing with the motion', 'does a tiny shoulder dance in place', 'snaps fingers to an imaginary beat beside the hip', 'stretches both arms overhead then drops them loose', 'fist-pumps the air once beside the shoulder', 'rolls both shoulders back confidently', 'side-steps in a quick shuffle then settles', 'sways hips to an imaginary beat, product swinging', 'claps hands low twice in rhythm', 'taps one heel side to side in rhythm', 'waves one hand overhead at someone off-camera', 'gives a thumbs-up toward camera beside the chest', 'does playful jazz hands low beside the hips', 'dips into a playful half-bow, product still centered', 'marches in place for two candid steps', 'leans side to side in a loose sway', 'twists shoulders three-quarter then returns front, drape swinging', 'shakes both shoulders loose with a bounce', 'steps back once then hops forward into frame', 'taps the product front twice with fingertips then drops the hand',
-  'adjusts the sleeve cuff over the knuckles then shakes the hand loose', 'brushes dust off the product front lightly with one palm', 'pats the hem flat twice then steps sideways', 'rotates both wrists in a loose circle beside the hips', 'taps one foot twice then steps sideways candidly', 'lifts one knee in a playful step, product swinging'];
-const CLOSE_B = ['flash blowout, raw snapshot', 'motion blur on the hands only', 'product readable through the gesture', 'edgy candid motion continuing to the last frame', 'loop-ready back to the entry pose'];
+  'bounces on both heels twice, product bouncing with the motion', 'does a tiny shoulder dance in place', 'snaps fingers to an imaginary beat beside the hip', 'stretches both arms overhead then drops them loose', 'fist-pumps the air once beside the shoulder', 'rolls both shoulders back confidently', 'shuffles both feet in place then settles, staying at the same spot', 'sways hips to an imaginary beat, product swinging', 'claps hands low twice in rhythm', 'taps one heel side to side in rhythm', 'waves one hand overhead at someone off-camera', 'gives a thumbs-up toward camera beside the chest', 'does playful jazz hands low beside the hips', 'dips into a playful half-bow, product still centered', 'marches in place for two candid steps without leaving the spot', 'leans side to side in a loose sway', 'twists shoulders three-quarter then returns front, drape swinging', 'shakes both shoulders loose with a bounce', 'hops once in place then settles, staying at the same spot', 'taps the product front twice with fingertips then drops the hand',
+  'adjusts the sleeve cuff over the knuckles then shakes the hand loose', 'brushes dust off the product front lightly with one palm', 'pats the hem flat twice then sways in place', 'rotates both wrists in a loose circle beside the hips', 'taps one foot twice in place candidly, staying at the same spot', 'lifts one knee in a playful in-place step, product swinging', 'rocks weight heel to toe in place, product swinging gently', 'wiggles fingers low beside the hips to an imaginary beat', 'taps both thighs twice in rhythm, staying at the same spot', 'raises both hands low with open palms then drops them loose', 'bounces both shoulders twice in place, product bouncing with the motion'];
+const CLOSE_B = ['flash blowout, raw snapshot', 'motion blur on the hands only', 'product readable through the gesture', 'edgy candid motion continuing to the last frame', 'loop-ready back to the starting pose at the same spot'];
 export const POOL_BEAT_CLOSING = combo(CLOSE_A, CLOSE_B); // 190
 
-// --- Rantai aksi siap pakai (40)
+// --- Rantai kontinuitas satu gerakan (tahapan gerakan yang sama, satu spot)
 export const POOL_CHAIN = combo(
-  ['enter the spot', 'arrive beside the spot', 'step into the foreground', 'come through the nearby opening', 'slide along the edge of the spot', 'cross the foreground', 'move down toward the spot', 'lean off the nearby surface'],
-  ['reveal the product to camera', 'reveal the product front with a hem tug', 'turn three-quarter for the drape', 'touch the fabric edge then drop the hand', 'let the fabric settle in flash light'],
-  ' -> '); // 40
+  ['start pose at the spot', 'begin the movement in place at the spot', 'settle into the movement at the same spot', 'start from the companion-photo pose at the spot'],
+  ['reveal the product in place', 'hold the product detail while the same movement continues', 'continue the same movement into the target action, same spot throughout', 'finish the target action in place, background unchanged'],
+  ' -> '); // 16
 
 // --- Spot berdekatan per area (20 area, street 18, rooftop 16, total 250). Area diturunkan dari
 // lokasi konsep terundi (areaKeyFor); spot WAJIB satu area dengan lokasi itu,
@@ -74,29 +84,29 @@ export const POOL_SPOT = Object.values(SPOT_AREAS).flat(); // 250
 // --- Shot & komposisi (56), kamera bermotivasi (60)
 export const POOL_SHOT = combo(
   ['wide full shot', 'medium shot', 'medium close shot', 'detail close shot', 'low wide shot', 'high candid shot', 'over-shoulder-free three-quarter shot', 'waist-up shot'],
-  ['subject left third, foreground prop blur', 'subject center, leading lines to product', 'subject right third, negative space left', 'subject low in frame, spot towering', 'tight crop, product fills center', 'off-center subject, spot depth behind', 'subject left third, leading lines to product'],
+  ['subject left third, foreground depth blur', 'subject center, leading lines to product', 'subject right third, negative space left', 'subject low in frame, spot towering', 'tight crop, product fills center', 'off-center subject, spot depth behind', 'subject left third, leading lines to product'],
   ', '); // 56
 export const POOL_CAMERA_BEAT = combo(
-  ['retreats two steps as subject enters', 'pushes in on the product then holds', 'tilts down following the hem', 'pans short with the turn', 'handheld bob pacing alongside', 'drops to waist level for the reveal', 'rises slightly through the closing action', 'arcs within the frontal 35 degree arc', 'holds still, micro-shake only', 'pulls back revealing the spot', 'slides sideways past a foreground prop', 'leans in close then settles'],
+  ['holds still at the spot, micro-shake only', 'pushes in slowly on the product then holds', 'pulls back slightly then holds, same spot in frame', 'tilts down to the hem then back up to the product', 'tilts up from the hem to the product then holds', 'arcs a small step left within the frontal 35 degree arc', 'arcs a small step right within the frontal 35 degree arc', 'slides a small step left keeping the same spot centered', 'slides a small step right keeping the same spot centered', 'drops to waist level then holds', 'rises to chest level then holds', 'leans in close then settles back to the same framing', 'handheld bob in place, spot never changes', 'slow push-in on the design detail then holds'],
   ['motivated by the action', 'one direction change only', 'flash-synced stop', 'candid amateur timing', 'product stays centered'],
-  ', '); // 60
+  ', '); // 70
 
-// --- Interaksi properti (60), fabric physics (30), interupsi (40)
-export const POOL_PROP = combo(
-  ['holds an iced tea low beside the hip, away from the product front', 'tosses a tote over one shoulder with the strap routed beside, never across, the product front', 'balances a snack bag low beside the hip, clear of the product', 'swings a keychain low beside the hip', 'lifts a helmet by the strap beside the torso', 'holds a phone low beside the hip', 'carries a paper bag low by the hip', 'spins a cap on one finger low beside the hip', 'holds sunglasses low in one hand beside the hip', 'grips a water bottle at waist level', 'holds a notebook low beside the hip, clear of the product', 'swings a lanyard low beside the hip, away from the product front'],
-  ['condensation catching light', 'prop never covers the product', 'candid mid-gesture', 'edgy street styling', 'product remains the hero'],
-  ', '); // 50
+// --- Prop: DIHAPUS. Barang yang hanya disebut di prompt video muncul
+// tiba-tiba di tengah video (glitch). Aksesori hanya yang terkunci di
+// CHARACTER LOCK dan sudah ada sejak foto pendamping.
+export const NO_ADDED_PROP = 'no added prop; only the accessories already visible in the companion photo, nothing new appears in frame';
+export const POOL_PROP: string[] = [];
 export const POOL_FABRIC = combo(
-  ['hem lifts in passing wind then settles', 'upper fabric bounces once per step, hood only if present in the reference', 'sleeve fabric ripples on the turn', 'front panel creases fold under gravity', 'upper edge flutters then rests', 'drape swings opposite the stride'],
+  ['hem sways gently with the in-place movement then settles', 'upper fabric bounces softly with the movement, hood only if present in the reference', 'sleeve fabric ripples as the arms move in place', 'front panel creases fold under gravity', 'upper edge flutters then rests', 'drape swings gently with the in-place sway'],
   ['realistic gravity', 'no garment morphing', 'texture stays sharp', 'candid physics', 'product surface never warps or gains invented details'],
   ', '); // 30
-export const POOL_INTERRUPTION = combo(
-  ["a friend's hand steals a fry from the side", 'wind gusts the hem upward', 'a motorbike passes blurring the background', 'the door chime rings as someone enters', 'a flash from another phone pops', 'she almost trips then laughs it off', 'a cat crosses the lower frame', 'rain starts spotting the fabric'],
-  ['focus returns to product within a second', 'candid chaos, product recentered', 'reaction sells the moment', 'edgy unscripted feel', 'no camera jump'],
-  ', '); // 40
+// --- Interupsi: DIHAPUS. Orang/barang/hewan yang masuk frame di tengah
+// beat adalah sumber glitch muncul-tiba-tiba; chaos diekspresikan lewat
+// energi gerakan target di spot yang sama, bukan elemen baru.
+export const POOL_INTERRUPTION: string[] = [];
 
 export const POOL_COUNTS = {
-  enter: POOL_BEAT_ENTER.length, reveal: POOL_BEAT_REVEAL.length,
+  start: POOL_BEAT_START.length, reveal: POOL_BEAT_REVEAL.length,
   detail: POOL_BEAT_DETAIL.length, closing: POOL_BEAT_CLOSING.length,
   chain: POOL_CHAIN.length, spot: POOL_SPOT.length, shot: POOL_SHOT.length,
   camera: POOL_CAMERA_BEAT.length, prop: POOL_PROP.length,
@@ -263,25 +273,13 @@ export const spotContextOk = (spot: string, area: string, locationDesc?: string)
 };
 export const contextSpots = (area: string, locationDesc?: string): string[] =>
   (SPOT_AREAS[area] || []).filter(sp => spotContextOk(sp, area, locationDesc));
-// Spot foto harus tetangga rute spot video (jarak indeks <=2 dalam daftar
-// spot yang lolos konteks lokasi).
+// Jarak rute antar spot dalam daftar spot yang lolos konteks lokasi.
+// Kontinuitas per scene menuntut jarak spot foto-video = 0 (spot sama);
+// jarak antar-scene dipakai untuk klaster berdekatan.
 export const spotDistance = (area: string, a: string, b: string, locationDesc?: string): number => {
   const arr = contextSpots(area, locationDesc); const ia = arr.indexOf(a), ib = arr.indexOf(b);
   return ia < 0 || ib < 0 ? 99 : Math.abs(ia - ib);
 };
-// Entry beat 1 harus cocok dengan spot video.
-const enterSpotOk = (enter: string, spot: string): boolean => {
-  const e = enter.toLowerCase(), sp = spot.toLowerCase();
-  if (/drops into the seat/.test(e)) return /seat|bench|stool|sofa|chair|cushion|perch|table edge/.test(sp);
-  if (/comes down the last steps/.test(e)) return /stair|steps|step|landing/.test(sp);
-  if (/pushes through the doorway/.test(e)) return !/alley/.test(sp) && /door|doorway|threshold|gate|tunnel/.test(sp);
-  if (/hops off the curb/.test(e)) return /curb|sidewalk|zebra|parking|street|alley/.test(sp);
-  if (/emerges from the crowd/.test(e)) return /crossing|market|aisle|platform|queue|atrium|stall|gate/.test(sp);
-  if (/swings around the corner post/.test(e)) return /corner|pillar|pole|post|wall|fence/.test(sp);
-  return true;
-};
-const condensationOk = (prop: string): boolean =>
-  !/condensation/i.test(prop) || /iced tea|iced drink|water bottle/i.test(prop);
 // Aksi duduk/perched hanya di spot yang memang bisa diduduki (bukan tiang
 // bus stop, zebra crossing, dinding, tangga/stair landing, dsb).
 export const seatSpotOk = (spot: string): boolean =>
@@ -327,28 +325,28 @@ const lightingFor = (spot: string, area: string, side: SceneSide = 'front'): str
   return `natural ambient light around ${spot}, candid flash fill, ${surface} clearly readable`;
 };
 const PHOTO_ACTIONS = [
-  'paused mid-step beside the spot, weight shifted casually, hands relaxed low',
-  'standing three-quarter near the spot, one hand lightly holding the fabric edge low',
-  'caught turning toward camera beside the spot, product front fully visible',
-  'leaning lightly near the spot with relaxed shoulders, product unobstructed',
-  'mid-walk pause near the spot, arms swinging naturally low',
-  'seated or perched casually near the spot, torso upright, product clear',
-  'glancing off-camera beside the spot, candid still moment, product clear',
-  'adjusting stance near the spot, hands away from the product front',
-  'stepping into the light near the spot, product front facing camera',
-  'relaxed candid stand near the spot, fabric drape settled and readable',
+  'standing at the spot, weight shifted casually, hands relaxed low, about to begin the movement',
+  'standing three-quarter at the spot, one hand lightly holding the fabric edge low, movement not yet started',
+  'standing at the spot facing camera, product front fully visible, shoulders relaxed before the movement',
+  'leaning lightly at the spot with relaxed shoulders, product unobstructed, movement not yet started',
+  'standing at the spot with arms relaxed low, candid still moment before the movement',
+  'standing at the spot with torso upright, product clear, movement not yet started',
+  'glancing off-camera at the spot, candid still moment, product clear, movement not yet started',
+  'standing at the spot adjusting stance, hands away from the product front, movement not yet started',
+  'standing in the light at the spot, product front facing camera, about to begin the movement',
+  'relaxed candid stand at the spot, fabric drape settled and readable, movement not yet started',
 ];
 
 // Pool khusus sisi belakang: aksi/reveal/detail/target yang memang
 // menampilkan desain belakang, bukan aksi depan yang dipaksa membelakangi
 // kamera. Target belakang tidak memakai wajah/rambut/aksesori depan.
-const ENTER_BACK = [
-  'steps into frame with the back three-quarter to camera, back design catching the first flash',
-  'walks in away from camera then settles, back design fully readable',
-  'slides into frame back three-quarter in a controlled entry, shoulders squared to show the back panel',
-  'crosses the frame then stops with the back to camera, design centered',
-  'leans in from behind a foreground prop, back design emerging into light',
-  'steps in sideways then settles back three-quarter, design readable',
+const START_BACK = [
+  'already standing at the spot with the back three-quarter to camera, begins shifting weight in place, back design catching the first flash',
+  'already at the spot back to camera, settles shoulders so the back design is fully readable',
+  'already in frame at the spot back three-quarter, begins a loose in-place sway, design readable',
+  'already standing at the spot with the back to camera, begins rocking weight heel to toe in place, design centered',
+  'already at the spot back three-quarter, begins rolling both shoulders in place, back design emerging into light',
+  'already in frame at the spot, begins a small bounce on both heels in place, back design readable',
 ];
 const REVEAL_BACK = [
   'both hands pull the back hem down then release, back design flat and readable',
@@ -378,16 +376,16 @@ const CLOSE_BACK = combo([
   'sways side to side, back design swinging but readable to the last frame',
   'points a thumb over the shoulder toward the back design then drops the hand',
   'bounces on both heels twice, back design bouncing with the motion',
-  'steps back once then hops forward, back design recentered and readable',
+  'hops once in place then settles, back design recentered and readable, staying at the same spot',
   'rolls both shoulders back, back panel flat and back design sharp',
   'taps the back design twice with fingertips over the shoulder then drops the hand',
-], ['flash blowout, raw snapshot', 'motion blur on the hands only', 'back design readable through the gesture', 'edgy candid motion continuing to the last frame', 'loop-ready back to the entry pose']); // 40
+], ['flash blowout, raw snapshot', 'motion blur on the hands only', 'back design readable through the gesture', 'edgy candid motion continuing to the last frame', 'loop-ready back to the starting pose at the same spot']); // 40
 const PHOTO_ACTIONS_BACK = [
-  'standing with the back three-quarter to camera beside the spot, back design fully visible and unobstructed',
-  'paused mid-step walking away beside the spot, back design centered and readable',
-  'leaning lightly near the spot with the back to camera, design flat and clear',
-  'glancing over one shoulder beside the spot, back design still fully readable',
-  'relaxed candid stand back-to-camera near the spot, back panel drape settled',
+  'standing at the spot with the back three-quarter to camera, back design fully visible and unobstructed, movement not yet started',
+  'standing at the spot with the back to camera, back design centered and readable, about to begin the movement',
+  'leaning lightly at the spot with the back to camera, design flat and clear, movement not yet started',
+  'glancing over one shoulder at the spot, back design still fully readable, movement not yet started',
+  'relaxed candid stand back-to-camera at the spot, back panel drape settled, movement not yet started',
 ];
 // Kuota sisi deterministik bila ada foto belakang. TANPA turn-reveal:
 // scene depan dan belakang terpisah, model tidak pernah berbalik dalam
@@ -404,6 +402,16 @@ export const assignSceneSides = (n: number, hasBackImage?: boolean): SceneSide[]
   const pattern: SceneSide[] = ['front', 'front', 'back', 'back', 'front'];
   return Array.from({ length: n }, (_, i) => pattern[i % pattern.length]);
 };
+
+// Kontinuitas per scene: wording yang memindahkan karakter ke spot lain
+// atau memasukkan elemen baru di tengah video = glitch lokasi loncat /
+// barang muncul tiba-tiba. Frasa negasi lock ("never leaves the spot",
+// "nothing new appears") tidak dihitung: regex hanya menangkap aksi
+// positifnya, dan assembler menulis lock dalam bentuk negasi terpisah.
+export const CONTINUITY_RELOCATE_RE = /\b(steps? into (the )?frame|walks? into (the )?frame|enters? (the )?frame|slides? into (the )?frame|pushes through the doorway|crosses the frame|comes down the (last )?steps|hops off the curb|emerges from|drops into the seat|drops onto the curb|steps back|hops forward|side-steps|steps sideways|walks away|walking away|arrives? at the spot|arrive beside|enter the spot|come through the nearby opening|move down toward the spot|lean off the nearby surface|relocates? to|moves to a (new|different) (spot|location))\b/i;
+export const CONTINUITY_NEW_ELEMENT_RE = /\b(interruption:|friend's hand|cat crosses|motorbike passes|door chime|rain starts|someone enters|another phone|steals a fry)\b/i;
+export const CONTINUITY_NEW_PROP_RE = /\b(iced tea|iced drink|snack bag|tote bag|keychain|paper bag|water bottle|notebook|lanyard|checks the phone|sips the|holds a phone|helmet by the strap|spins a cap|holds sunglasses)\b/i;
+export const CONTINUITY_CAMERA_RE = /\b(retreats two steps|pacing alongside|pulls back revealing|slides sideways past a foreground|pans short with the turn|follow tracking|tracking dolly|gliding forward alongside)\b/i;
 
 export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lookDesc?: string): string[] => {
   const errs: string[] = [];
@@ -438,7 +446,7 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
   camCounts.forEach((c, b) => { if (c > camQuota) errs.push(`camera-overused:${b}`); });
   for (const p of plans) {
     if (!areaSpots.includes(p.spot) || !areaSpots.includes(p.photoSpot)) errs.push(`spot-area:${p.index}`);
-    if (p.spot === p.photoSpot) errs.push(`photo-spot-same:${p.index}`);
+    if (p.spot !== p.photoSpot) errs.push(`continuity-photo-video-spot:${p.index}`);
     if (!p.label.startsWith(p.photoSpot.split(' ').slice(0, 4).join(' '))) errs.push(`label-shift:${p.index}`);
     if (new Set(p.beats.map(b => cameraBase(b.camera))).size !== p.beats.length) errs.push(`camera-repeat:${p.index}`);
     const all = [p.photoAction, p.targetAction, p.chain, p.prop, p.fabric, ...p.beats.map(b => `${b.action} ${b.camera} ${b.product}`)].join(' | ');
@@ -462,9 +470,16 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
     if (targetSemanticKey(p.photoAction) === targetSemanticKey(p.targetAction)) errs.push(`photo-target-leak:${p.index}`);
     if (!p.photoLighting.includes(p.photoSpot)) errs.push(`photo-lighting-spot:${p.index}`);
     if (!p.videoLighting.includes(p.spot)) errs.push(`video-lighting-spot:${p.index}`);
-    if (spotDistance(p.area, p.spot, p.photoSpot, locationDesc) > 2) errs.push(`spot-not-nearby:${p.index}`);
-    if (!enterSpotOk(p.beats[0].action, p.spot)) errs.push(`enter-spot-mismatch:${p.index}`);
-    if (!condensationOk(p.prop)) errs.push(`condensation-non-drink:${p.index}`);
+    if (spotDistance(p.area, p.spot, p.photoSpot, locationDesc) !== 0) errs.push(`continuity-spot-distance:${p.index}`);
+    // Kontinuitas per scene: satu spot tetap, satu gerakan diteruskan,
+    // tidak ada elemen/prop baru, kamera tidak memindahkan lokasi.
+    const beatText = p.beats.map(b => b.action).join(' | ');
+    if (CONTINUITY_RELOCATE_RE.test(`${beatText} | ${p.chain} | ${p.targetAction}`)) errs.push(`continuity-relocate:${p.index}`);
+    if (CONTINUITY_NEW_ELEMENT_RE.test(all)) errs.push(`continuity-new-element:${p.index}`);
+    if (CONTINUITY_NEW_PROP_RE.test(`${beatText} | ${p.targetAction} | ${p.prop}`)) errs.push(`continuity-new-prop:${p.index}`);
+    if (p.prop !== NO_ADDED_PROP) errs.push(`continuity-prop-added:${p.index}`);
+    if (p.beats.some(b => CONTINUITY_CAMERA_RE.test(b.camera))) errs.push(`continuity-camera-relocate:${p.index}`);
+    if (p.beats.map(b => b.role).join(',') !== 'hook-start,product-reveal,detail-texture,target-candid') errs.push(`continuity-beat-roles:${p.index}`);
     p.beats.forEach((b, bi) => { if (bi < 3 && /closing/i.test(b.camera)) errs.push(`closing-camera-early:${p.index}`); });
     if (!p.shot.toLowerCase().includes(p.composition.toLowerCase().replace('tight center crop','tight crop'))) errs.push(`composition-contradiction:${p.index}`);
     if (/seated or perched/i.test(p.photoAction) && !seatSpotOk(p.photoSpot)) errs.push(`seated-spot-mismatch:${p.index}`);
@@ -569,8 +584,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     for (const cand of candidates) {
       const trial = [...spots, cand];
       const overlaps = prevSets.map(prev => trial.filter(sp => prev.has(sp)).length);
-      // Klaster rute: spot berdekatan dengan spot terpilih memudahkan
-      // photo spot memakai spot video scene lain (gabungan tetap 5).
+      // Klaster rute: spot antar-scene berdekatan dan terkorelasi.
       const adjacent = spots.filter(sp => Math.abs(areaSpots.indexOf(sp) - areaSpots.indexOf(cand)) <= 2).length;
       const score = [Math.max(0, ...overlaps), overlaps.reduce((a, b) => a + b, 0), -adjacent, spotUseCount(cand)];
       if (!bestScore || score.some((v, i) => v !== bestScore![i] && v < bestScore![i] && score.slice(0, i).every((u, j) => u === bestScore![j]))) { best = cand; bestScore = score; }
@@ -578,34 +592,10 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     spots.push(best); candidates.splice(candidates.indexOf(best), 1);
   }
   spots.forEach(markSpotUsed);
-  // Penugasan photo spot: pencarian menyeluruh (n kecil) memaksimalkan
-  // photo spot = spot video scene lain (gabungan foto+video tetap 5),
-  // lalu meminimalkan tumpang tindih gabungan konsep sebelumnya.
-  // Jarak rute <=2 dan unik selalu ditegakkan; tidak ada fallback jauh.
-  const neighborOptions = spots.map(sp => {
-    const idx = areaSpots.indexOf(sp);
-    return [1, -1, 2, -2].map(d => areaSpots[idx + d]).filter(x => x && x !== sp);
-  });
-  let bestAssign: string[] | null = null; let bestAssignScore: number[] | null = null;
-  const assignDfs = (i: number, used: Set<string>, cur: string[]) => {
-    if (i === n) {
-      const own = cur.filter(x => spots.includes(x)).length;
-      const union = new Set([...spots, ...cur]);
-      const unionOverlap = Math.max(0, ...prevUnions.map(u => [...union].filter(x => u.has(x)).length));
-      const score = [-own, unionOverlap, cur.reduce((a, x) => a + spotUseCount(x), 0)];
-      if (!bestAssignScore || score.some((v, k) => v !== bestAssignScore![k] && v < bestAssignScore![k] && score.slice(0, k).every((u, j) => u === bestAssignScore![j]))) {
-        bestAssign = [...cur]; bestAssignScore = score;
-      }
-      return;
-    }
-    for (const cand of neighborOptions[i]) {
-      if (used.has(cand)) continue;
-      used.add(cand); cur.push(cand); assignDfs(i + 1, used, cur); cur.pop(); used.delete(cand);
-    }
-  };
-  assignDfs(0, new Set(), []);
-  const photoSpots: string[] = bestAssign || spots.map((sp, i) => neighborOptions[i][0] || sp);
-  photoSpots.forEach(pick => { if (!spots.includes(pick)) markSpotUsed(pick); });
+  // Kontinuitas per scene: spot foto = spot video scene yang sama.
+  // Beda scene spotnya berbeda (berdekatan, satu area), tapi dalam satu
+  // scene karakter tidak berpindah spot dari foto ke akhir video.
+  const photoSpots: string[] = [...spots];
   const shotsArc = ['wide full shot', 'medium shot', 'detail close shot', 'medium close shot', 'medium shot'];
   const shotPool = clean(POOL_SHOT).filter(shotCompositionOk);
   const detailQuota = Math.max(1, Math.ceil(n / 5));
@@ -624,18 +614,17 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     const pick = cands[Math.floor(Math.random() * cands.length)];
     shots.push(pick); recent.add(pick);
   }
-  const families = shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction'])
-    .concat(shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction'])).slice(0, n);
-  const enterPool = clean(POOL_BEAT_ENTER);
-  const enterBackPool = clean(ENTER_BACK);
-  const enters: string[] = [];
+  const families = shuffle(['start-in-place', 'reveal-touch', 'detail-texture', 'gesture-reaction', 'closing-reaction'])
+    .concat(shuffle(['start-in-place', 'reveal-touch', 'detail-texture', 'gesture-reaction', 'closing-reaction'])).slice(0, n);
+  const startPool = clean(POOL_BEAT_START);
+  const startBackPool = clean(START_BACK);
+  const starts: string[] = [];
   for (let i = 0; i < n; i++) {
-    const pool = sides[i] === 'back' ? enterBackPool : enterPool;
-    const spotOk = (e: string) => sides[i] === 'back' || enterSpotOk(e, spots[i]);
-    const cands = shuffle(pool.filter(e => spotOk(e) && !enters.includes(e) && !recent.has(e)));
-    const fallback = shuffle(pool.filter(e => spotOk(e) && !enters.includes(e)));
+    const pool = sides[i] === 'back' ? startBackPool : startPool;
+    const cands = shuffle(pool.filter(e => !starts.includes(e) && !recent.has(e)));
+    const fallback = shuffle(pool.filter(e => !starts.includes(e)));
     const pick = cands[0] || fallback[0] || pool[0];
-    enters.push(pick); recent.add(pick);
+    starts.push(pick); recent.add(pick);
   }
   const reveals = pickDistinct(clean(POOL_BEAT_REVEAL), n, recent);
   const revealsBack = pickDistinct(clean(REVEAL_BACK), n, recent);
@@ -656,24 +645,10 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   for (const c of closingPool) { if (closings.length === n) break; const k = targetSemanticKey(c); if (!usedSem.has(k) && !closings.includes(c)) { closings.push(c); usedSem.add(k); } }
   closings.forEach(c => recent.add(c));
   const closingsBack = pickDistinct(clean(CLOSE_BACK), n, recent);
-  // Prop: utamakan semantik yang belum jadi target konsep sebelumnya dan
-  // berbeda semantik antar-scene, baru distinct persis.
-  const propPool = shuffle(clean(POOL_PROP).filter(p => propAreaOk(p, area) && condensationOk(p) && (!sides.includes('back') || !/tote|over one shoulder|strap routed/i.test(p))))
-    .sort((a, b) => prevTargetSemCount(targetSemanticKey(a)) - prevTargetSemCount(targetSemanticKey(b)));
-  const props: string[] = []; const propSem = new Set<string>();
-  for (const p of propPool) { if (props.length === n) break; const k = targetSemanticKey(p); if (!propSem.has(k) && !recent.has(p)) { props.push(p); propSem.add(k); } }
-  for (const p of propPool) { if (props.length === n) break; if (!props.includes(p)) props.push(p); }
-  props.forEach(p => recent.add(p));
+  // Prop dihapus: tidak ada barang tambahan di scene mana pun.
   const fabrics = pickDistinct(clean(POOL_FABRIC), n, recent);
   const chains = pickDistinct(clean(POOL_CHAIN), n, recent);
-  const interruptions = pickDistinct(clean(POOL_INTERRUPTION).filter(x => {
-    const t = x.toLowerCase();
-    if (/motorbike|rain starts|wind gusts/.test(t)) return ['street','market','transit','minimarket','nature','campus','coastal','rooftop'].includes(area);
-    if (/cat crosses/.test(t)) return ['street','market','cafe','home','nature','campus','workshop'].includes(area);
-    if (/door chime/.test(t)) return ['cafe','minimarket','mall','home','campus','laundry','venue','studio','workshop'].includes(area);
-    if (/steals a fry/.test(t)) return ['cafe','mall','market','minimarket','campus','street','venue','rooftop','coastal','workshop'].includes(area);
-    return true;
-  }), n, recent);
+  // Interupsi dihapus: tidak ada elemen baru masuk frame di tengah beat.
   // Aksi foto per scene: seated/perched hanya bila spot foto bisa diduduki.
   const photoActionPool = clean(PHOTO_ACTIONS);
   const photoActionBackPool = clean(PHOTO_ACTIONS_BACK);
@@ -691,22 +666,11 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     const usedTargetSem = new Set<string>();
     const targetBad = (t: string) => usedTargetSem.has(targetSemanticKey(t)) || prevTargetSemCount(targetSemanticKey(t)) > 0;
     for (let i = 0; i < n; i++) {
-      let t = sides[i] === 'back' ? closingsBack[i]
-        : families[i] === 'prop-interaction' ? props[i] : closings[i];
+      let t = sides[i] === 'back' ? closingsBack[i] : closings[i];
       if (sides[i] === 'front' && targetBad(t)) {
-        // Prop target bisa ditukar dengan prop scene non-prop-interaction
-        // yang semantiknya segar; bila tidak ada, pakai closing cadangan
-        // yang belum jadi target (semantik segar lintas konsep diutamakan).
-        let swapped = false;
-        if (families[i] === 'prop-interaction') {
-          const j = props.findIndex((p, pj) => pj !== i && families[pj] !== 'prop-interaction' && !targetBad(p));
-          if (j >= 0) { [props[i], props[j]] = [props[j], props[i]]; t = props[i]; swapped = true; }
-        }
-        if (!swapped) {
-          const alt = closings.find(c => !targets.includes(c) && !targetBad(c))
-            || closings.find(c => !targets.includes(c) && !usedTargetSem.has(targetSemanticKey(c)));
-          if (alt) t = alt;
-        }
+        const alt = closings.find(c => !targets.includes(c) && !targetBad(c))
+          || closings.find(c => !targets.includes(c) && !usedTargetSem.has(targetSemanticKey(c)));
+        if (alt) t = alt;
       }
       targets.push(t); usedTargetSem.add(targetSemanticKey(t)); recent.add(t);
     }
@@ -722,7 +686,6 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   const camUse = new Map<string, number>();
   return Array.from({ length: n }, (_, i) => {
     const target = targets[i];
-    const interrupt = opts.chaosLevel >= 4 ? ` Interruption: ${interruptions[i]}.` : '';
     // Kamera: 4 gerakan dasar berbeda dalam satu video.
     const cams: string[] = []; const usedBase = new Set<string>();
     for (let bi = 0; bi < 4; bi++) {
@@ -734,15 +697,15 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     }
     const side = sides[i];
     const sideCams = cams.map(c => side === 'back'
-      ? c.replace('arcs within the frontal 35 degree arc', 'arcs within the rear 35 degree arc, back design stays readable')
+      ? c.replace(/frontal/g, 'rear').replace('arcs a small step left', 'arcs a small step left, back design stays readable').replace('arcs a small step right', 'arcs a small step right, back design stays readable')
       : c);
     const isDetailShot = shots[i].toLowerCase().startsWith('detail close shot');
     const detailAction = side === 'back' ? detailsBack[i]
       : isDetailShot ? detailsFrontDesign[i] : details[i];
     const beats: BeatPlan[] = [
-      { time: '0.0-2.0s', role: 'hook-enter', action: enters[i], camera: sideCams[0], product: side === 'back' ? 'back design enters frame clearly, never covered' : 'product enters frame clearly, never covered' },
+      { time: '0.0-2.0s', role: 'hook-start', action: starts[i], camera: sideCams[0], product: side === 'back' ? 'back design clearly visible from the first frame at the same spot, never covered' : 'product clearly visible from the first frame at the same spot, never covered' },
       { time: '2.0-4.5s', role: 'product-reveal', action: side === 'back' ? revealsBack[i] : reveals[i], camera: sideCams[1], product: side === 'back' ? 'back design is the hero, exactly as in the back reference and fully readable' : 'product is the hero, front exactly as in the front reference and drape readable' },
-      { time: '4.5-7.0s', role: 'detail-texture', action: `${detailAction}; ${fabrics[i]}${interrupt}`, camera: sideCams[2], product: side === 'back' ? 'back design artwork and lettering in sharp focus, readable, no invented design features' : isDetailShot ? 'front design artwork and lettering in sharp focus, readable, no invented design features' : 'fabric texture and product detail in focus, no invented product features' },
+      { time: '4.5-7.0s', role: 'detail-texture', action: `${detailAction}; ${fabrics[i]}`, camera: sideCams[2], product: side === 'back' ? 'back design artwork and lettering in sharp focus, readable, no invented design features' : isDetailShot ? 'front design artwork and lettering in sharp focus, readable, no invented design features' : 'fabric texture and product detail in focus, no invented product features' },
       { time: '7.0-10.0s', role: 'target-candid', action: target, camera: sideCams[3], product: side === 'back' ? 'back design stays clearly visible, uncovered and readable through the target action, motion continues to the final frame' : 'product stays clearly visible and uncovered through the target action, motion continues to the final frame' },
     ];
     const photoAction = side === 'back'
@@ -756,9 +719,9 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
       index: i, family: families[i], spot: spots[i], photoSpot: photoSpots[i], area, side,
       shot: shots[i], composition: shots[i].split(', ').slice(1).join(', '), camera: sideCams[1],
       photoAction, targetAction: target, beats,
-      chain: side === 'back' ? 'arrive at the spot -> reveal the back design to camera'
+      chain: side === 'back' ? 'start pose at the spot -> reveal the back design in place -> continue the same movement into the target action, same spot throughout'
         : chains[i],
-      prop: props[i], fabric: fabrics[i],
+      prop: NO_ADDED_PROP, fabric: fabrics[i],
       photoLighting: lightingFor(photoSpots[i], area, side === 'back' ? 'back' : 'front'),
       videoLighting: lightingFor(spots[i], area, side),
       label: `${photoSpots[i].split(' ').slice(0, 4).join(' ')} · ${shots[i].split(',')[0]}${side === 'back' ? ' · tampak belakang' : ''}`,
@@ -798,19 +761,26 @@ export const diversityScore = (plans: ScenePlan[]) => {
 
 export const sceneMatrixPromptBlock = (plans: ScenePlan[]): string => `
 >>> SCENE MATRIX (DETERMINISTIC, PER SCENE - FOLLOW EXACTLY) <<<
-Video tiap scene: 10 detik, 4 beat. Foto tiap scene: momen pendamping berkorelasi
-SEBELUM aksi tujuan video, produk selalu terlihat jelas, aksi tujuan BELUM dimulai
-di foto (mis. video menuju fix hair, foto jangan sudah fix hair).
+Video tiap scene: 10 detik, 4 beat. Foto tiap scene: momen pendamping
+SEBELUM aksi tujuan video di SPOT YANG SAMA dengan video scene itu,
+produk selalu terlihat jelas, aksi tujuan BELUM dimulai di foto
+(mis. video menuju fix hair, foto jangan sudah fix hair).
+KONTINUITAS PER SCENE: satu scene satu spot tetap dari frame pertama
+sampai akhir; karakter sudah berada di spot sejak awal, tidak masuk
+frame, tidak pindah lokasi; prop/aksesori hanya yang sudah ada sejak
+foto, tidak ada barang/orang/hewan yang muncul tiba-tiba di tengah
+video; 4 beat adalah tahapan satu gerakan yang sama diteruskan.
 Spot antar-scene berbeda tapi berdekatan dan terkorelasi dalam area yang sama.
 Area spot konsep ini: ${plans[0]?.area || 'street'} (mengikuti lokasi konsep
 terundi). Judul, deskripsi, dan narasi WAJIB berada di area itu; JANGAN
 mengarang lokasi lain (mis. laundromat/pier/mall) bila area bukan itu.
-${plans.map(p => `Scene ${p.index + 1}: side=${p.side || 'front'} (active_reference WAJIB '${p.side || 'front'}'); family=${p.family}; LABEL=${p.label}; photo spot=${p.photoSpot}; photo lighting=${p.photoLighting}; video spot (nearby, same area)=${p.spot}; video lighting=${p.videoLighting}; shot=${p.shot}; composition=${p.composition}; photo companion action=${p.photoAction}; video target action (beat 4 ONLY, never in photo/description/narration as already happening)=${p.targetAction}; prop=${p.prop} (never covers product); beats: ${p.beats.map(b => `[${b.time} ${b.role}] ${b.action} / camera: ${b.camera}`).join(' | ')}`).join('\n')}
+${plans.map(p => `Scene ${p.index + 1}: side=${p.side || 'front'} (active_reference WAJIB '${p.side || 'front'}'); family=${p.family}; LABEL=${p.label}; spot (foto dan video SAMA)=${p.spot}; lighting=${p.videoLighting}; shot=${p.shot}; composition=${p.composition}; photo companion action=${p.photoAction}; video target action (beat 4 ONLY, never in photo/description/narration as already happening)=${p.targetAction}; prop=${p.prop}; beats: ${p.beats.map(b => `[${b.time} ${b.role}] ${b.action} / camera: ${b.camera}`).join(' | ')}`).join('\n')}
 SUMBER TUNGGAL per scene: title/description/narration/visual_logic WAJIB memakai
-photo spot + photo lighting scene itu persis (bukan spot scene lain, bukan video
-spot). Scene side=back: deskripsi/narasi menyebut desain belakang yang terlihat; foto dan video tampak belakang. Scene side=front: hanya desain depan yang terlihat. TIDAK ADA turn-reveal: model TIDAK PERNAH berbalik/berputar 180 derajat dalam scene mana pun; scene depan tetap depan, scene belakang tetap belakang dari awal sampai akhir.
+spot + lighting scene itu persis (bukan spot scene lain). Scene side=back: deskripsi/narasi menyebut desain belakang yang terlihat; foto dan video tampak belakang. Scene side=front: hanya desain depan yang terlihat. TIDAK ADA turn-reveal: model TIDAK PERNAH berbalik/berputar 180 derajat dalam scene mana pun; scene depan tetap depan, scene belakang tetap belakang dari awal sampai akhir.
 visual_logic.action_pose = photo companion action; lighting_atmosphere =
-photo lighting; camera_angle = shot+composition di photo spot. Jangan karang
+lighting scene itu; camera_angle = shot+composition di spot itu. Jangan karang
 fitur produk (print/logo/zipper/grafis) yang tidak terverifikasi dari referensi;
-deskripsi produk generik, permukaan produk persis referensi i2i. Prop tidak
-boleh menutup produk. video_logic mengikuti 4 beat + kamera beat persis.`;
+deskripsi produk generik, permukaan produk persis referensi i2i. Jangan
+menambah prop/aksesori/orang baru di deskripsi, narasi, atau video_logic.
+video_logic mengikuti 4 beat + kamera beat persis, satu gerakan diteruskan
+di spot yang sama.`;
