@@ -285,3 +285,25 @@ Risiko:
    boleh pindah lokasi berdekatan dalam satu konsep?
 4. Chaos 1–2 tetap 3 beat tenang, atau semua chaos 4 beat?
 5. Pool ±620 entri sekali jalan per PR di atas, atau batch lebih kecil?
+
+## 9. Kontinuitas per scene (keputusan Tzep, 2026-12-27)
+
+Glitch yang ditemukan Tzep: lokasi loncat, barang dan aksesori muncul
+tiba-tiba di tengah video. Akar: beat "enter" memindahkan karakter,
+prop hanya disebut di prompt video (tidak ada di foto), chain dan
+interupsi menambah aksi/elemen baru, spot foto berbeda dari spot video.
+
+Aturan baru, hanya per scene (bukan per konsep):
+
+- Satu scene = satu spot tetap dari frame pertama sampai akhir;
+  spot foto pendamping = spot video scene itu.
+- Beda scene lokasi tetap berbeda, berdekatan dan terkorelasi satu area.
+- Prop dan aksesori hanya yang sudah ada sejak foto pendamping
+  (aksesori terkunci di CHARACTER LOCK); tidak ada barang, orang, atau
+  hewan yang muncul tiba-tiba. Pool prop dan interupsi dihapus.
+- 4 beat adalah tahapan satu gerakan yang sama diteruskan di tempat
+  (mulai di spot -> reveal produk -> detail -> aksi target), bukan
+  empat aksi berbeda atau pindah lokasi. Pool enter diganti pool
+  mulai-di-spot; target dan kamera disaring in-place.
+- Validator kontinuitas menolak wording relokasi, elemen/prop baru,
+  dan kamera yang mengungkap lokasi baru, di plan maupun prompt final.
