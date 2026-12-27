@@ -32,9 +32,15 @@ export const POOL_BEAT_START = combo(START_A, START_B); // 60
 // mulai-di-spot, bukan masuk frame.
 export const POOL_BEAT_ENTER = POOL_BEAT_START;
 
-const REVEAL_A = ['both hands pull the hem down then release', 'one hand sweeps lightly across the product front exactly as in the reference', 'adjusts the product front opening only if present in the reference, otherwise smooths the front', 'tugs the sleeve cuff over the knuckles', 'pinches the fabric and lets it snap back', 'shifts weight three-quarter in place showing the drape, feet staying planted', 'lifts the upper edge then lets it fall', 'smooths the front panel with a flat palm', 'hands rest low at the sides, chest forward', 'shakes the garment once so it settles'];
+// Beat 2 BUKAN aksi garment terpisah (tarik hem/sapu dada/cubit kain =
+// gerakan baru yang memutus kontinuitas dan tangan menutup desain).
+// Beat 2 adalah kelanjutan gerakan yang sama dari beat 1: postur/sway
+// yang sama diteruskan sampai produk terbaca, tangan menjauh dari desain.
+const REVEAL_A = ['the same sway continues as the shoulders settle back and the chest opens to camera', 'the same weight shift continues three-quarter in place, feet staying planted, product drape swinging into view', 'the same bounce continues softer as both hands drop low away from the product', 'the same shoulder roll continues and settles, product front fully uncovered', 'the same heel-to-toe rock continues, torso upright so the product reads clearly', 'the same in-place sway continues with arms relaxed low at the sides', 'the same movement continues as the posture straightens and the drape settles naturally', 'the same loose bounce continues, hands staying low beside the hips, product centered', 'the same weight shift continues back to frontal, product front clear of hands and straps', 'the same sway continues slower, silhouette edgy against the spot, product sharp'];
 const REVEAL_B = ['product centered and sharp', 'product front exactly as in the reference, fully readable for a beat', 'fabric drape doing the talking', 'product front clear of hands and straps', 'silhouette edgy against the spot', 'texture catching the ambient light', 'fit shown without posing'];
 export const POOL_BEAT_REVEAL = combo(REVEAL_A, REVEAL_B); // 70
+// Aksi garment terpisah di beat 2 = error kontinuitas.
+export const BEAT2_GARMENT_ACTION_RE = /\b(pulls?|tugs?|pinches?|sweeps?|smooths?|shakes? the garment|adjusts? the (product|garment|front opening)|lifts? the (hem|upper edge)|hand (over|across) the (print|design|chest|product front))\b/i;
 
 const DETAIL_A = ['fingertips trace the fabric edge', 'camera pushes to the seam stitching', 'cuff texture fills the lower frame', 'hem weight swings in close view', 'front surface texture catches light as it moves', 'fabric creases fold and release', 'sleeve drape over the wrist in macro', 'upper-edge fabric texture in sharp focus', 'side seam line leads the eye down', 'fabric surface texture under harsh flash'];
 const DETAIL_B = ['while the same in-place movement continues', 'with handheld micro-shake', 'product still the hero', 'background melting into bokeh', 'candid, not a studio macro'];
@@ -60,7 +66,7 @@ export const POOL_CHAIN = combo(
 const SPOT_AREAS: Record<string, string[]> = {
   street: ['curb edge by the parked motorbikes', 'under the street lamp pool of light', 'beside the shuttered shopfront', 'on the zebra crossing corner', 'against the graffiti wall end', 'by the food cart steam', 'alley entrance', 'next to the bus stop pole', 'on the cracked sidewalk tiles', 'under the shop awning drip line', 'beside the stacked crates', 'at the parking row gap', 'by the mural wall corner', 'under the pedestrian bridge shadow', 'beside the row of potted plants', 'at the minimarket frontage edge', 'by the traffic cone cluster', 'along the painted curb line'],
   cafe: ['window seat with street behind', 'counter edge near the menu board', 'corner table under the pendant lamp', 'doorway threshold of the cafe', 'beside the pastry display glass', 'stool row facing the street', 'near the neon sign reflection', 'by the stacked chairs', 'under the hanging plants', 'at the takeaway pickup shelf', 'beside the chalkboard menu', 'window reflection double frame'],
-  minimarket: ['drinks fridge door glow', 'snack aisle end cap', 'checkout queue side', 'entrance mat with door chime', 'instant noodle shelf row', 'freezer chest edge', 'promo stand corner', 'window poster backdrop', 'coffee machine corner', 'parking line outside the glass', 'basket stack beside the door', 'bright aisle vanishing point'],
+  minimarket: ['drinks fridge door glow', 'snack aisle end cap', 'checkout queue side', 'entrance mat by the glass door', 'instant noodle shelf row', 'freezer chest edge', 'promo stand corner', 'window poster backdrop', 'coffee machine corner', 'parking line outside the glass', 'basket stack beside the door', 'bright aisle vanishing point'],
   campus: ['stairwell landing window', 'corridor pillar shadow', 'classroom doorway frame', 'notice board wall', 'library steps edge', 'canteen bench end', 'courtyard tree shade', 'vending machine glow', 'lecture hall side door', 'shuttle stop bench', 'bike rack row', 'open field fence line'],
   transit: ['platform yellow line edge', 'train door window reflection', 'station stair mid-landing', 'ticket gate side', 'bench row under the sign', 'pillar with route map', 'escalator side glass', 'waiting area window light', 'footbridge railing', 'exit tunnel entrance', 'vending corner of the station', 'platform end open sky'],
   home: ['bedroom door frame', 'wardrobe mirror side', 'bookshelf aisle gap', 'desk chair spun sideways', 'window curtain light edge', 'balcony railing view', 'sofa arm perch', 'floor cushion corner', 'kitchen counter corner', 'laundry rack backdrop', 'staircase bottom step', 'front porch step'],
@@ -349,12 +355,12 @@ const START_BACK = [
   'already in frame at the spot, begins a small bounce on both heels in place, back design readable',
 ];
 const REVEAL_BACK = [
-  'both hands pull the back hem down then release, back design flat and readable',
-  'one hand sweeps lightly across the back panel exactly as in the back reference',
-  'shoulders roll back so the back design stretches flat for a beat',
-  'shifts weight side to side, back drape and design placement staying readable',
-  'shakes the garment once so the back panel settles, design centered',
-  'hands rest low at the sides, back design unobstructed and sharp',
+  'continuing the same in-place movement, the shoulders settle back so the back design stretches flat and readable',
+  'continuing the same sway, weight shifts side to side and the back drape settles, design placement staying readable',
+  'continuing the same bounce softer, both hands drop low away from the back design',
+  'continuing the same shoulder roll, the back panel settles naturally and the design centers itself',
+  'continuing the same heel-to-toe rock, torso upright so the back design reads clearly',
+  'continuing the same movement, arms relaxed low at the sides, back design unobstructed and sharp',
 ];
 const DETAIL_BACK = [
   'camera pushes into the back design artwork and lettering, every line readable',
@@ -480,6 +486,9 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
     if (p.prop !== NO_ADDED_PROP) errs.push(`continuity-prop-added:${p.index}`);
     if (p.beats.some(b => CONTINUITY_CAMERA_RE.test(b.camera))) errs.push(`continuity-camera-relocate:${p.index}`);
     if (p.beats.map(b => b.role).join(',') !== 'hook-start,product-reveal,detail-texture,target-candid') errs.push(`continuity-beat-roles:${p.index}`);
+    // Beat 2 wajib kelanjutan gerakan yang sama, bukan aksi garment baru.
+    if (!/continuing the same/i.test(p.beats[1]?.action || '')) errs.push(`beat2-not-continuation:${p.index}`);
+    if (BEAT2_GARMENT_ACTION_RE.test(p.beats[1]?.action || '')) errs.push(`beat2-garment-action:${p.index}`);
     p.beats.forEach((b, bi) => { if (bi < 3 && /closing/i.test(b.camera)) errs.push(`closing-camera-early:${p.index}`); });
     if (!p.shot.toLowerCase().includes(p.composition.toLowerCase().replace('tight center crop','tight crop'))) errs.push(`composition-contradiction:${p.index}`);
     if (/seated or perched/i.test(p.photoAction) && !seatSpotOk(p.photoSpot)) errs.push(`seated-spot-mismatch:${p.index}`);
@@ -518,7 +527,20 @@ const PLACE_TERMS: [RegExp, string[]][] = [
   [/\b(galeri|gallery|thrift shop)\b/i, ['studio']],
   [/\b(parking lot|parkiran|basement parking|parking basement)\b/i, ['parking']],
   [/\b(library|perpustakaan|library stacks)\b/i, ['library', 'campus']],
+  [/\b(jalanan|street corner|sidewalk|trotoar|zebra crossing)\b/i, ['street']],
+  [/\b(kamar kos|bedroom|kamar tidur|boarding room)\b/i, ['home']],
+  [/\b(sekolah|school corridor)\b/i, ['campus']],
+  [/\b(bandara|airport terminal)\b/i, ['airport']],
 ];
+// Aktivitas/strategi tidak boleh menjanjikan prop atau tangan menutup
+// desain yang dilarang prompt final (plastic bag, phone, hand over print).
+export const STRATEGY_CONTRADICTION_RE = /\b(plastic bag|kantong plastik|shopping bag|paper bag|tote bag|hand over (the )?(print|design|logo|chest)|tangan menutup|menutupi (print|desain|logo|dada)|holding (a |the )?(phone|bag|drink|cup)|checks? (the |her |his )?phone|main (hp|ponsel)|pegang (hp|ponsel|kantong)|sips? (a |the )?drink|iced tea)\b/i;
+export const scrubStrategyContradictions = (text: string): string => {
+  if (!text) return '';
+  const kept = text.split(/(?<=[.!?])\s+/).flatMap(sentence =>
+    sentence.split(/,\s+/).filter(clause => clause.trim() && !STRATEGY_CONTRADICTION_RE.test(clause)));
+  return kept.join(', ').replace(/\s{2,}/g, ' ').replace(/\s+([.!?])/g, '$1').trim();
+};
 export const scrubForeignLocationText = (text: string, area?: string): string => {
   if (!text || !area) return text || '';
   const foreign = (clause: string) => PLACE_TERMS.some(([re, areas]) => re.test(clause) && !areas.includes(area));
@@ -704,7 +726,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
       : isDetailShot ? detailsFrontDesign[i] : details[i];
     const beats: BeatPlan[] = [
       { time: '0.0-2.0s', role: 'hook-start', action: starts[i], camera: sideCams[0], product: side === 'back' ? 'back design clearly visible from the first frame at the same spot, never covered' : 'product clearly visible from the first frame at the same spot, never covered' },
-      { time: '2.0-4.5s', role: 'product-reveal', action: side === 'back' ? revealsBack[i] : reveals[i], camera: sideCams[1], product: side === 'back' ? 'back design is the hero, exactly as in the back reference and fully readable' : 'product is the hero, front exactly as in the front reference and drape readable' },
+      { time: '2.0-4.5s', role: 'product-reveal', action: side === 'back' ? revealsBack[i] : `continuing the same in-place movement, ${reveals[i]}`, camera: sideCams[1], product: side === 'back' ? 'back design is the hero, exactly as in the back reference and fully readable' : 'product is the hero, front exactly as in the front reference and drape readable' },
       { time: '4.5-7.0s', role: 'detail-texture', action: `${detailAction}; ${fabrics[i]}`, camera: sideCams[2], product: side === 'back' ? 'back design artwork and lettering in sharp focus, readable, no invented design features' : isDetailShot ? 'front design artwork and lettering in sharp focus, readable, no invented design features' : 'fabric texture and product detail in focus, no invented product features' },
       { time: '7.0-10.0s', role: 'target-candid', action: target, camera: sideCams[3], product: side === 'back' ? 'back design stays clearly visible, uncovered and readable through the target action, motion continues to the final frame' : 'product stays clearly visible and uncovered through the target action, motion continues to the final frame' },
     ];
