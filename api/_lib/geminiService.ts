@@ -110,7 +110,7 @@ const VIDEO_TRAINING_RULES = `
 - Natural garment & fabric physics: fabric sways naturally with body stride, folds crease organically under gravity, seams and hemline respond to motion.
 - CRITICAL PERSPECTIVE LOCK:
   * Strict single-perspective consistency with the scene's starting frame and active reference ('front' or 'back').
-  * NEVER rotate 180° or 360° around the subject, EXCEPT the single controlled turn in a scene the matrix marks side=turn-reveal (both garment sides are referenced there).
+  * NEVER rotate 180° or 360° around the subject, in any scene. Front scenes stay front and back scenes stay back for the whole shot; there is no turn-reveal.
   * If the scene shows front, camera and model stay within a frontal 35° arc. If showing back (side=back, back reference supplied), stay exclusively on the rear angle and keep the back design readable.
 - Controlled camera dynamics: smooth follow tracking, gentle push-in, low-angle stride glide, or authentic handheld micro-shake. Avoid abrupt jerky pan/tilt while zooming.
 `;
@@ -135,12 +135,12 @@ const videoStructureSchema = {
     type: Type.OBJECT,
     description: "Detailed motion breakdown for Video Generation. MUST BE IN ENGLISH.",
     properties: {
-        subject_movement: { type: Type.STRING, description: "Fluid, natural human kinetic motion with realistic fabric drape and gravity physics (e.g., 'Model walking forward naturally with casual cadence, jacket gently swaying with each stride, pausing at second 3 to brush hair behind ear'). KEEP SUBJECT ANGLE CONSISTENT WITH ACTIVE REFERENCE. NO 180-degree or 360-degree turns EXCEPT the single controlled turn completing in beat 3 of a side=turn-reveal scene (beat 4 holds the back, no second turn)." },
+        subject_movement: { type: Type.STRING, description: "Fluid, natural human kinetic motion with realistic fabric drape and gravity physics (e.g., 'Model walking forward naturally with casual cadence, jacket gently swaying with each stride, pausing at second 3 to brush hair behind ear'). KEEP SUBJECT ANGLE CONSISTENT WITH ACTIVE REFERENCE. NO 180-degree or 360-degree turns in any scene; front stays front, back stays back." },
         scene_atmosphere: { type: Type.STRING, description: "Lighting and mood details. e.g. 'Harsh overhead fluorescent, slight green tint, natural shadows'." },
         micro_story: { type: Type.STRING, description: "Short emotional context and kinetic intention. e.g. 'Subject is feeling confident, striding down the street, checking cuff before pausing.'" },
         camera_motion: { type: Type.STRING, description: "Specific camera movement and framing. e.g. 'Smooth eye-level tracking dolly gliding forward alongside walking subject with subtle handheld stabilization'." },
         product_placement: { type: Type.STRING, description: "How the product is shown and remains stable. e.g. 'Logo and graphic print on chest clearly visible, fabric creases responding naturally to movement'." },
-        engine_safety_rules: { type: Type.STRING, description: "Safety rules and perspective lock; for side=turn-reveal state the single controlled turn completes in beat 3 and beat 4 holds the back with no second turn; never write a blanket no-180-turns rule for turn-reveal scenes." },
+        engine_safety_rules: { type: Type.STRING, description: "Safety rules and perspective lock: no 180-degree or 360-degree turns in any scene; the scene side (front or back) is held for the whole shot." },
         beats: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Exactly 4 short beat strings for 10s video in order." }
     },
     required: ["subject_movement", "scene_atmosphere", "micro_story", "camera_motion", "product_placement", "engine_safety_rules"]
@@ -170,7 +170,7 @@ const conceptProperties = {
         textOverlay: { type: Type.STRING },
         narration: { type: Type.STRING },
         voice_direction: { type: Type.STRING, description: "Instruksi cara membaca narasi (misal: nada, kecepatan, emosi)." },
-        active_reference: { type: Type.STRING, description: "Copy the scene matrix side exactly: 'front', 'back', or 'turn' for turn-reveal." },
+        active_reference: { type: Type.STRING, description: "Copy the scene matrix side exactly: 'front' or 'back'." },
         visual_logic: visualStructureSchema,
         video_logic: videoStructureSchema
       },
@@ -311,11 +311,11 @@ export const sanitizeFrontalAngleText = (raw: any, activeReference?: string, isF
     const text = typeof raw === 'string' ? raw : '';
     if (!text) return text;
     // Scene back tetap boleh belakang, tapi Faceless tetap neck-down.
-    if ((activeReference === 'back' || activeReference === 'turn') && !isFaceless) return text;
+    if (activeReference === 'back' && !isFaceless) return text;
     let out = text;
     const replacements = isFaceless ? FACELESS_FRONTAL_REPLACEMENTS : FRONTAL_REPLACEMENTS;
     for (const [re, replacement] of replacements) {
-        if (isFaceless && (activeReference === 'back' || activeReference === 'turn') && /rear|back|belakang|behind/.test(re.source) && !/over|behind[-\s]the/.test(re.source)) continue;
+        if (isFaceless && activeReference === 'back' && /rear|back|belakang|behind/.test(re.source) && !/over|behind[-\s]the/.test(re.source)) continue;
         out = out.replace(re, replacement);
     }
     return out.replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').trim();
@@ -363,7 +363,7 @@ export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiSt
         parts.push(`lokasi ${locationLabel}`);
     }
     if (lock.activity && accessoryOk(lock.activity, lock.look)) parts.push(`aktivitas ${lock.activity.trim().toLowerCase()}`);
-    if (lock.hasBackImage) parts.push('desain depan-belakang: scene depan, belakang, dan turn reveal');
+    if (lock.hasBackImage) parts.push('desain depan-belakang: scene depan dan belakang terpisah, tanpa berbalik');
     const head = parts.join(' · ') + '.';
     return explanation ? `${head} ${explanation}` : head;
 };
@@ -468,15 +468,11 @@ export const productDesignLockBlock = (design: ProductDesign | undefined, side?:
         : 'no back reference; never show or invent a back design';
     const sideRule = side === 'back'
         ? 'THIS SCENE SHOWS THE BACK: back design fully visible, unobstructed and readable for the whole shot; front design not visible.'
-        : side === 'turn-reveal'
-        ? 'THIS SCENE IS A CONTROLLED TURN REVEAL: start with the front design readable, the single smooth 180-degree turn completes inside beat 3, beat 4 only holds the back design fully visible and readable with no second turn. Both sides are referenced; this is the only turn allowed.'
         : 'THIS SCENE SHOWS THE FRONT: front design fully visible and readable; back design not visible and never invented.';
     return `PRODUCT DESIGN LOCK (MANDATORY, FROM THE REFERENCED GARMENT): Front design: ${front}. Back design: ${back}. ${sideRule} Reproduce referenced artwork and lettering exactly; no extra text, no watermark, no distorted lettering.`;
 };
 const productLineFor = (side?: string): string => side === 'back'
     ? 'Product worn naturally, back design exactly as in the back reference photo, fully visible, unobstructed and readable; no invented artwork or lettering beyond the reference'
-    : side === 'turn-reveal'
-    ? 'Product worn naturally, front design exactly as in the front reference before the turn and back design exactly as in the back reference after it, both readable; no invented artwork or lettering beyond the references'
     : GENERIC_PRODUCT;
 
 // Validator koherensi prompt final vs ScenePlan (sumber tunggal).
@@ -512,15 +508,14 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (design?.hasBackImage) {
         if (!imagePrompt.includes('PRODUCT DESIGN LOCK') || !videoPrompt.includes('PRODUCT DESIGN LOCK')) errs.push('design-lock-missing');
         if (plan.side === 'back' && !/BACK|REAR/.test(videoPrompt)) errs.push('back-perspective-missing');
-        if (plan.side === 'turn-reveal') {
-            if (!/controlled 180-degree turn|CONTROLLED TURN/i.test(videoPrompt)) errs.push('turn-reveal-missing');
-            // Satu putaran saja: beat 4 tidak boleh memutar lagi.
-            if (/\b(turns|turning|pivots|spins|rotates|twist)\b/i.test(plan.beats[3].action)) errs.push('turn-reveal-double-turn');
-            if (!/completes the single controlled 180-degree turn/i.test(plan.beats[2].action)) errs.push('turn-reveal-beat3-incomplete');
-            // Tail perspective lock tidak boleh melarang putaran yang diwajibkan.
-            const tail = videoPrompt.split('PERSPECTIVE LOCK & ENGINE SAFETY RULES:')[1] || '';
-            if (/strict single-perspective lock, no 180-degree turns/i.test(tail)) errs.push('turn-reveal-lock-contradiction');
-        }
+        // Turn-reveal dimatikan (keputusan Tzep, risiko morph putaran):
+        // wording putaran 180 positif di prompt final = error. Baris
+        // larangan di perspective lock/negative tidak dihitung.
+        const turnCore = (imagePrompt + '\n' + videoPrompt)
+            .replace(/no (uncontrolled )?(180|360)[^.;\n]*/gi, '')
+            .replace(/never rotate 180[^.;\n]*/gi, '')
+            .replace(/no turns?\b[^.;\n]*/gi, '');
+        if (/180[- ]degree turn|turn[- ]reveal|turns? (her|his|their|the) back to/i.test(turnCore)) errs.push('turn-reveal-forbidden');
         if (plan.shot.toLowerCase().startsWith('detail close shot') && !/design artwork and lettering in sharp focus/i.test(videoPrompt)) errs.push('detail-not-design');
     }
     // Helmet hanya area jalan/transit/pasar (bukan minimarket/indoor).
@@ -599,26 +594,23 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
         : isFaceless
         ? sanitizeFacelessText(l.camera_motion, 'Smooth chest-level neck-down handheld glide pacing alongside the torso, frame starts below the neck')
         : scrubInventedProductFeatures(l.camera_motion, 'Smooth eye-level handheld glide pacing alongside subject');
-    const sideForRules = plan?.side || (activeReference === 'back' ? 'back' : activeReference === 'turn' ? 'turn-reveal' : 'front');
+    const sideForRules = plan?.side || (activeReference === 'back' ? 'back' : 'front');
     const rawRules = isFaceless
         ? sanitizeFacelessText(l.engine_safety_rules, 'strict neck-down framing lock, stable lighting across frames')
         : (l.engine_safety_rules || 'strict single-perspective lock, stable lighting across frames');
     // Tail safety rules tidak boleh melawan perspective lock scene:
-    // turn-reveal/back tidak mewarisi larangan blanket no-180-turns.
-    const rules = sideForRules === 'turn-reveal'
-        ? rawRules.replace(/[^.;]*\bno (180|360)[^.;]*/gi, '').replace(/\s{2,}/g, ' ').replace(/^[,; ]+/, '') +
-          ' Single controlled 180-degree turn completes in beat 3 only; beat 4 holds the back design readable, no second turn, no other turns.'
-        : sideForRules === 'back'
+    // scene belakang tidak mewarisi larangan blanket no-180-turns dari
+    // Gemini (ia memang mulai membelakangi kamera), tapi tetap tanpa
+    // putaran; scene depan mempertahankan larangan berbalik.
+    const rules = sideForRules === 'back'
         ? rawRules.replace(/[^.;]*\bno (180|360)[^.;]*/gi, '').replace(/\s{2,}/g, ' ').replace(/^[,; ]+/, '') +
           ' Rear perspective held for the whole shot, back design readable, no turns.'
         : rawRules;
-    const side = plan?.side || (activeReference === 'back' ? 'back' : activeReference === 'turn' ? 'turn-reveal' : 'front');
+    const side = plan?.side || (activeReference === 'back' ? 'back' : 'front');
     const ref = isFaceless
         ? (side === 'back' ? 'NECK-DOWN REAR TORSO PERSPECTIVE ONLY, BACK DESIGN READABLE'
-          : side === 'turn-reveal' ? 'NECK-DOWN CONTROLLED TURN REVEAL: FRONT TORSO TO REAR TORSO, BOTH SIDES REFERENCED'
           : 'NECK-DOWN FRONT / THREE-QUARTER TORSO PERSPECTIVE ONLY')
         : (side === 'back' ? 'BACK / REAR PERSPECTIVE ONLY, BACK DESIGN READABLE'
-          : side === 'turn-reveal' ? 'CONTROLLED TURN REVEAL: FRONT TO BACK, BOTH SIDES REFERENCED'
           : 'FRONTAL / THREE-QUARTER PERSPECTIVE ONLY');
 
     const beatBlock = plan ? `DURATION: 10 seconds, one continuous shot, no cuts, 4 beats.
@@ -650,8 +642,8 @@ VISUAL TEXTURE & CAMERA ARTIFACTS:
 
 PERSPECTIVE LOCK & ENGINE SAFETY RULES:
 - Active Angle: ${ref}
-- Strict single-perspective consistency with initial frame, except the one controlled turn in a turn-reveal scene.
-- NO uncontrolled 180-degree or 360-degree body turns; never expose a garment side that has no reference photo. Referenced back design is allowed and required in back and turn-reveal scenes.
+- Strict single-perspective consistency with initial frame for the whole shot; the model never turns around.
+- NO 180-degree or 360-degree body turns in any scene; never expose a garment side that has no reference photo. Referenced back design is allowed and required in back scenes only, which start and stay rear-facing.
 - Pacing: 10 seconds, 4 beats as above; one big movement plus one small product movement per beat.
 - Keep lighting and color grading strictly consistent across all frames; no flicker.
 - ${rules}
@@ -744,8 +736,8 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     const plan = scenePlans?.[sceneIdx];
     // Sisi scene ditentukan matriks sistem, bukan pilihan bebas Gemini:
     // tanpa foto belakang selalu front; dengan foto belakang kuota
-    // front/back/turn-reveal dari ScenePlan yang berlaku.
-    if (plan) scene.active_reference = plan.side === 'turn-reveal' ? 'turn' : plan.side;
+    // front/back terpisah dari ScenePlan (tanpa turn-reveal).
+    if (plan) scene.active_reference = plan.side;
     else if (!lock?.hasBackImage) scene.active_reference = 'front';
     const visualLogic = scene.visual_logic || null;
     const videoLogic = scene.video_logic || null;
@@ -1363,10 +1355,10 @@ export const generateOutfitConcepts = async (
         if (backImage) {
             parts.push({ inlineData: { mimeType: backImage.mimeType, data: backImage.base64 } });
             backImageContext = `
-            - PENTING (DUAL IMAGE REFERENCE): Anda menerima 2 gambar referensi. Gambar pertama adalah tampak DEPAN ('front'), gambar kedua adalah tampak BELAKANG ('back'). Kedua sisi terreferensi, jadi scene tampak belakang dan turn reveal DIIZINKAN dan WAJIB ada sesuai kuota matriks.
+            - PENTING (DUAL IMAGE REFERENCE): Anda menerima 2 gambar referensi. Gambar pertama adalah tampak DEPAN ('front'), gambar kedua adalah tampak BELAKANG ('back'). Kedua sisi terreferensi, jadi scene tampak belakang DIIZINKAN dan WAJIB ada sesuai kuota matriks, terpisah dari scene depan.
             - ANALYZE DESAIN: isi 'product_design' tiap konsep dari kedua foto: front_design dan back_design (penempatan, ukuran, warna, artwork, dan teks garment yang terbaca jelas ditranskrip PERSIS). Abaikan watermark, UI screenshot, dan teks latar. Bila teks tidak terbaca, jelaskan penempatan saja, JANGAN mengarang kata.
-            - KUOTA SISI DETERMINISTIK dari SCENE MATRIX: tiap scene punya side=front/back/turn-reveal. Isi 'active_reference' PERSIS mengikuti side itu ('turn' untuk turn-reveal). Scene back: deskripsi/narasi menyebut desain belakang terlihat. Scene turn-reveal: foto depan sebelum berputar, video satu putaran terkontrol 180 derajat selesai di beat 3, beat 4 hanya menahan desain belakang terbaca tanpa putaran kedua.
-            - PERSPECTIVE LOCK: selain putaran terkontrol turn-reveal, dilarang memutar kamera/model 180°/360° atau menampilkan sisi yang tidak ada foto referensinya.
+            - KUOTA SISI DETERMINISTIK dari SCENE MATRIX: tiap scene punya side=front/back. Isi 'active_reference' PERSIS mengikuti side itu. Scene back: deskripsi/narasi menyebut desain belakang terlihat, foto dan video tampak belakang dari awal sampai akhir. TIDAK ADA turn-reveal: model tidak pernah berbalik dalam satu scene.
+            - PERSPECTIVE LOCK: dilarang memutar kamera/model 180°/360° di scene mana pun atau menampilkan sisi yang tidak ada foto referensinya.
             `;
         }
 
@@ -1773,9 +1765,9 @@ export const regenerateSingleConcept = async (
     if (backImage) {
         parts.push({ inlineData: { mimeType: backImage.mimeType, data: backImage.base64 } });
         backImageContext = `
-        - PENTING (DUAL IMAGE REFERENCE): Gambar pertama tampak DEPAN ('front'), gambar kedua tampak BELAKANG ('back'). Kedua sisi terreferensi; scene belakang dan turn reveal diizinkan dan wajib sesuai kuota SCENE MATRIX.
+        - PENTING (DUAL IMAGE REFERENCE): Gambar pertama tampak DEPAN ('front'), gambar kedua tampak BELAKANG ('back'). Kedua sisi terreferensi; scene belakang terpisah diizinkan dan wajib sesuai kuota SCENE MATRIX, tanpa berbalik.
         - ANALYZE DESAIN: isi 'product_design' (front_design + back_design, teks garment terbaca ditranskrip persis, abaikan watermark/UI/latar, jangan mengarang kata yang tidak terbaca).
-        - Isi 'active_reference' PERSIS mengikuti side matriks tiap scene ('front'/'back'/'turn'). Turn-reveal: satu putaran terkontrol 180 derajat selesai di beat 3, beat 4 menahan belakang tanpa putaran kedua. Selain itu dilarang putaran 180°/360° dan sisi tanpa referensi.
+        - Isi 'active_reference' PERSIS mengikuti side matriks tiap scene ('front'/'back'). Dilarang putaran 180°/360° di scene mana pun dan sisi tanpa referensi; scene depan tetap depan, scene belakang tetap belakang.
         `;
     }
 

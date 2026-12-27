@@ -84,8 +84,8 @@ const SceneItem: React.FC<{
   originalImage: UploadedImage | null;
   backImage?: UploadedImage | null;
 }> = memo(({ scene, index, originalImage, backImage }) => {
-  const isBack = scene.active_reference === 'back' || scene.active_reference === 'turn';
-  const sideLabel = scene.active_reference === 'turn' ? 'TURN REVEAL DEPAN-BELAKANG' : isBack ? 'TAMPAK BELAKANG' : 'TAMPAK DEPAN';
+  const isBack = scene.active_reference === 'back';
+  const sideLabel = isBack ? 'TAMPAK BELAKANG' : 'TAMPAK DEPAN';
   const targetThumbnail = uploadedImageSrc(isBack && backImage ? backImage : originalImage);
 
   return (
@@ -218,7 +218,7 @@ const ConceptCard: React.FC<ConceptCardProps> = memo(({
     md += `## SCENE BREAKDOWN (${concept.scenes.length} SCENE)\n\n`;
 
     concept.scenes.forEach((scene: Scene, i: number) => {
-      const angle = scene.active_reference === 'turn' ? 'TURN REVEAL DEPAN-BELAKANG' : scene.active_reference === 'back' ? 'TAMPAK BELAKANG' : 'TAMPAK DEPAN';
+      const angle = scene.active_reference === 'back' ? 'TAMPAK BELAKANG' : 'TAMPAK DEPAN';
       md += `### SCENE ${i + 1} [${angle}]\n`;
       md += `**Deskripsi**: ${scene.description}\n\n`;
       if (scene.voice_direction) {
