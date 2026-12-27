@@ -95,7 +95,7 @@ export const isFacelessModel = (modelType?: string): boolean => {
 // Scrub deterministik teks Gemini untuk Faceless: klausa yang menyebut
 // wajah/kepala/rambut/ekspresi dibuang utuh, bukan diganti kata per kata,
 // supaya prompt final tidak membawa instruksi berwajah yang tersisa.
-const FACELESS_LEAK_RE = /\b(face|facial|head|chin|jawline|ears?|eyes?|eyelash|mouth|lips?|teeth|smile|smiling|grin|laughing|laugh|hair|makeup|lipstick|sunglasses|glasses|forehead|cheeks?|nose|portrait|headshot|selfie|expression|gaze|blink|eyeliner|mascara|freckles|blush|pupils|temples)\b|eye[-\s]level|looking (at|towards?|into) (the )?camera|eye contact/i;
+const FACELESS_LEAK_RE = /\b(face|facial|head|chin|jawline|ears?|eyes?|eyelash|mouth|lips?|teeth|smile|smiling|grin|grinning|laughing|laugh|hair|makeup|lipstick|sunglasses|glasses|forehead|cheeks?|nose|portrait|headshot|selfie|expression|gaze|glance|glancing|blink|wink|winking|nod|nodding|eyeliner|mascara|freckles|blush|pupils|temples)\b|eye[-\s]level|looking (at|towards?|into) (the )?camera|eye contact/i;
 export const sanitizeFacelessText = (raw: any, fallback: string): string => {
     const text = typeof raw === 'string' ? raw.trim() : '';
     if (!text) return fallback;
@@ -327,7 +327,7 @@ const FACELESS_FRONTAL_REPLACEMENTS: Array<[RegExp, string]> = [
     [/\bdari\s+belakang\b/gi, 'dari depan torso'],
     [/\btampak\s+belakang\b/gi, 'tampak depan torso'],
     [/\bsudut\s+belakang\b/gi, 'sudut depan torso'],
-    [/eye[-\s]level/gi, 'chest-level neck-down'],
+    [/eye[-\s]level/gi, 'waist-level neck-down'],
 ];
 export const sanitizeFrontalAngleText = (raw: any, activeReference?: string, isFaceless: boolean = false): string => {
     const text = typeof raw === 'string' ? raw : '';
@@ -608,7 +608,7 @@ export const sanitizeDesignText = (raw: any): string => {
     // Deskripsi generik tanpa teks terquote dan tanpa detail artwork
     // (mis. "large text on the back") juga dianggap hilang.
     if (!/['"\u2018\u2019]/.test(out) && /^(large|big|small)? ?(white|black|colored)? ?(text|typography|lettering|print|graphic)( layout)?( on the (front|back|chest))?\.?$/i.test(out)) return '';
-    return out.slice(0, 400).trim();
+    return out.slice(0, 400).trim().replace(/\.'(?=\s|$)/g, "'").replace(/\.+$/, '').trim();
 };
 // Kekayaan desain: teks terquote persis menang atas deskripsi generik.
 export const designRichness = (raw: any): number => {
@@ -626,11 +626,27 @@ export const pickBestProductDesign = (concepts: any[], hasBackImage: boolean): P
     const designs = (concepts || []).map(c => c?.product_design).filter(Boolean);
     const firstText = (field: string) => designs.map(d => typeof d[field] === 'string' ? d[field].trim() : '')
         .find(t => t && !/^none$/i.test(t)) || '';
+    // Label garment hanya sah bila terquote persis, cukup panjang, dan
+    // konsisten lintas konsep (atau satu-satunya konsep): fragmen
+    // karangan seperti 'EX' dari satu konsep tidak boleh masuk lock.
+    const labelText = (() => {
+        const vals = designs.map(d => typeof d.label_text === 'string' ? d.label_text.trim() : '')
+            .filter(t => t && !/^none$/i.test(t));
+        const norm = (t: string) => t.replace(/['"\u2018\u2019]/g, '').replace(/\.+$/, '').trim().toUpperCase();
+        const counts = new Map<string, { n: number; raw: string }>();
+        vals.forEach(t => { const k = norm(t); const e = counts.get(k) || { n: 0, raw: t }; e.n++; counts.set(k, e); });
+        const bestLabel = [...counts.entries()].sort((a, b) => b[1].n - a[1].n)[0];
+        if (!bestLabel) return '';
+        const [key, { n, raw }] = bestLabel;
+        if (key.length < 3 || !/['"\u2018\u2019]/.test(raw)) return '';
+        if (designs.length > 1 && n < 2) return '';
+        return raw.replace(/\.'(?=\s|$)/g, "'").replace(/\.+$/, '');
+    })();
     const category = normalizeProductCategory(designs.map(d => d.category).find(Boolean))
         !== 'unknown' ? normalizeProductCategory(designs.map(d => d.category).find(Boolean))
         : inferCategoryFromDesign(best('front_design'), best('back_design'));
     return { front: best('front_design'), back: best('back_design'), hasBackImage, category,
-        motif: firstText('motif'), labelText: firstText('label_text'),
+        motif: firstText('motif').replace(/\.+$/, ''), labelText,
         watermarkText: firstText('watermark_text'),
         isScreenshot: designs.some(d => d.is_screenshot === true) };
 };
@@ -658,7 +674,7 @@ export const productDesignLockBlock = (design: ProductDesign | undefined, side?:
     const checklist = [
         design.category && design.category !== 'unknown' ? `Product category: ${design.category}.` : '',
         design.motif && !/^none$/i.test(design.motif) ? `Motif/pattern: ${design.motif.replace(/\.?$/, '')}, reproduce exactly.` : '',
-        design.labelText && !/^none$/i.test(design.labelText) ? `Garment label: ${design.labelText}, keep exactly as referenced.` : '',
+        design.labelText && !/^none$/i.test(design.labelText) && design.labelText.replace(/['"\u2018\u2019]/g, '').replace(/\.+$/, '').trim().length >= 3 ? `Garment label: ${design.labelText.replace(/\.'(?=\s|$)/g, "'").replace(/\.+$/, '')}, keep exactly as referenced.` : '',
     ].filter(Boolean).join(' ');
     return `PRODUCT DESIGN LOCK (MANDATORY, FROM THE REFERENCED GARMENT): ${checklist ? checklist + ' ' : ''}Front design: ${front}. Back design: ${back}. ${sideRule}${smallChestRule} Reproduce referenced artwork and lettering exactly; no extra text, no distorted lettering. Ignore any watermark, screenshot UI, phone status bar, app buttons and background text in the reference photo; never reproduce them.`;
 };
@@ -758,6 +774,9 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
         if (/180[- ]degree turn|turn[- ]reveal|turns? (her|his|their|the) back to/i.test(turnCore)) errs.push('turn-reveal-forbidden');
         if (plan.shot.toLowerCase().startsWith('detail close shot') && !/design artwork and lettering in sharp focus/i.test(videoPrompt)) errs.push('detail-not-design');
     }
+    if (isFacelessModel(modelType) && /\b(nodding|grinning|glancing|glances|winking)\b/i.test(stripNegativeSections(imagePrompt + '\n' + videoPrompt))) errs.push('faceless-face-action-final');
+    if (['bottom', 'skirt', 'dress'].includes(design?.category || plan.category) && /chest[- ]level/i.test(imagePrompt + videoPrompt)) errs.push('bottom-chest-camera-final');
+    if (/\.\./.test(imagePrompt + videoPrompt)) errs.push('double-period-final');
     // Helmet hanya area jalan/transit/pasar (bukan minimarket/indoor).
     if (/helmet/i.test(stripNegativeSections(imagePrompt + videoPrompt)) && !['street', 'transit', 'market', 'parking', 'workshop'].includes(plan.area)) errs.push('helmet-area');
     if (/\bbacks? into (the )?frame\b|\benters? backwards\b|\bback[- ]first\b/i.test(imagePrompt + videoPrompt)) errs.push('perspective-risk-back-entry');
@@ -833,7 +852,7 @@ Subject: ${sanitizeFacelessText(subject, 'Neck-down torso wearing the product, g
 Action: ${sanitizeFacelessText(action, 'Natural relaxed torso pose, hands resting naturally')}
 Product: ${product}
 Lighting: ${sanitizeFacelessText(lighting, 'Natural ambient lighting')}
-Angle: ${sanitizeFacelessText(angle, 'Chest-level neck-down handheld snapshot, frame starts below the neck')}${planBlock}
+Angle: ${sanitizeFacelessText(angle, 'Waist-level neck-down handheld snapshot, frame starts below the neck, product and hem visible')}${planBlock}
 ${FACELESS_LOCK}
 ${FACELESS_NEGATIVE}`.trim();
     }
@@ -870,7 +889,7 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
     const camera = plan
         ? plan.beats.map((b, i) => `Beat ${i + 1}: ${b.camera}`).join('; ')
         : isFaceless
-        ? sanitizeFacelessText(l.camera_motion, 'Smooth chest-level neck-down handheld glide pacing alongside the torso, frame starts below the neck')
+        ? sanitizeFacelessText(l.camera_motion, 'Smooth waist-level neck-down handheld glide, frame starts below the neck, product and hem visible')
         : scrubInventedProductFeatures(l.camera_motion, 'Smooth eye-level handheld glide pacing alongside subject');
     const sideForRules = plan?.side || (activeReference === 'back' ? 'back' : 'front');
     const rawRules = isFaceless
@@ -1022,6 +1041,12 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
           [/skatepark/i, /skatepark/i], [/wisuda|graduation|toga/i, /campus|library|lecture/i],
           [/night run|lari malam/i, /running track|gym/i], [/muddy|festival lumpur/i, /festival|field/i],
           [/pecel lele/i, /pecel|stall|market/i], [/basketball|basket/i, /gym|court/i],
+          [/\b(drive|driving|road trip|nyetir)\b/i, /drive|driving|road/i],
+          [/\b(ojol|ojek online)\b/i, /ojol|motorbike parking/i],
+          [/\bfestival\b/i, /festival/i],
+          [/\bbench\b/i, /bench/i],
+          [/\b(travel|traveling|travelling|liburan)\b/i, /travel|airport|terminal|station/i],
+          [/\b(airplane|pesawat|flight)\b/i, /airplane|flight|boarding|departure/i],
       ];
       const specificTitleMismatch = SPECIFIC_TITLE_TERMS.some(([term, spotRe]) =>
           term.test(rawTitle) && scenePlans.filter(pl => spotRe.test(pl.spot)).length < 2);
@@ -1087,7 +1112,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     }
 
     if (isFaceless && videoLogic) {
-        videoLogic.camera_motion = sanitizeFacelessText(sceneCamera, 'Smooth chest-level neck-down handheld glide pacing alongside the torso, frame starts below the neck');
+        videoLogic.camera_motion = sanitizeFacelessText(sceneCamera, 'Smooth waist-level neck-down handheld glide, frame starts below the neck, product and hem visible');
     }
     const artifacts = videoArtifacts || "Slight motion blur";
     const activeRef = scene.active_reference || 'front';
@@ -1509,7 +1534,7 @@ Look closely: small chest lettering is a design. Never answer plain/no design if
         category: normalizeProductCategory(parsed.category) !== 'unknown'
             ? normalizeProductCategory(parsed.category)
             : inferCategoryFromDesign(parsed.front_design, parsed.back_design),
-        motif: cleanField(parsed.motif), labelText: cleanField(parsed.label_text),
+        motif: cleanField(parsed.motif).replace(/\.+$/, ''), labelText: (() => { const t = cleanField(parsed.label_text); return t.replace(/['"\u2018\u2019]/g, '').replace(/\.+$/, '').trim().length >= 3 && /['"\u2018\u2019]/.test(t) ? t.replace(/\.'(?=\s|$)/g, "'").replace(/\.+$/, '') : ''; })(),
         watermarkText: cleanField(parsed.watermark_text), isScreenshot: parsed.is_screenshot === true,
     };
 };
@@ -1519,7 +1544,7 @@ export const mergeProductDesign = (a: ProductDesign, b: ProductDesign): ProductD
     back: designRichness(b.back) > designRichness(a.back) ? b.back : a.back,
     hasBackImage: a.hasBackImage || b.hasBackImage,
     category: (b.category && b.category !== 'unknown') ? b.category : a.category,
-    motif: b.motif || a.motif, labelText: b.labelText || a.labelText,
+    motif: b.motif || a.motif, labelText: [b.labelText, a.labelText].find(t => t && t.replace(/['"\u2018\u2019]/g, '').replace(/\.+$/, '').trim().length >= 3) || '',
     watermarkText: b.watermarkText || a.watermarkText,
     isScreenshot: !!(a.isScreenshot || b.isScreenshot),
     frontConfirmedPlain: !!(a.frontConfirmedPlain || b.frontConfirmedPlain) && !sanitizeDesignText(designRichness(b.front) > designRichness(a.front) ? b.front : a.front),
