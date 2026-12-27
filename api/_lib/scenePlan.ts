@@ -4,8 +4,11 @@
 // spot antar-scene boleh beda asal berdekatan & terkorelasi satu area.
 
 export interface BeatPlan { time: string; role: string; action: string; camera: string; product: string }
+// Sisi produk per scene. 'back' dan 'turn-reveal' HANYA bila foto belakang
+// diupload (kedua sisi terreferensi); tanpa foto belakang semua 'front'.
+export type SceneSide = 'front' | 'back' | 'turn-reveal';
 export interface ScenePlan {
-  index: number; family: string; spot: string; photoSpot: string;
+  index: number; family: string; spot: string; photoSpot: string; side: SceneSide;
   shot: string; composition: string; camera: string;
   photoAction: string; targetAction: string; beats: BeatPlan[]; area: string; photoLighting: string; videoLighting: string;
   chain: string; prop: string; fabric: string; label: string;
@@ -151,13 +154,15 @@ export const areaKeyFor = (locationDesc: string): string =>
 export const SPOT_AREA_KEYS = Object.keys(SPOT_AREAS);
 
 export interface SceneMatrixOptions {
-  sceneCount: number; chaosLevel: number; locationDesc: string;
+  sceneCount: number; chaosLevel: number; locationDesc: string; hasBackImage?: boolean;
   isFaceless?: boolean; isHijab?: boolean; isHandsOnly?: boolean;
   recentPicks?: Set<string>; lookDesc?: string;
 }
 
 export const targetSemanticKey = (t: string): string => {
   const x = t.toLowerCase();
+  if (/controlled 180-degree turn|reveal the back design/.test(x)) return 'turn-reveal';
+  if (/back design/.test(x)) return 'back-design:' + x.trim();
   if (/hair/.test(x)) return 'hair';
   if (/laugh|grin/.test(x)) return 'laugh';
   if (/phone/.test(x)) return 'phone';
@@ -311,14 +316,15 @@ export const sanitizeVideoArtifact = (artifact: string, area?: string): string =
   if (/fluorescent/i.test(artifact || '') && area && FLUORESCENT_AREAS.includes(area)) return 'Steady fluorescent tube glow in the background';
   return 'Slight motion blur on fast movements';
 };
-const lightingFor = (spot: string, area: string): string => {
+const lightingFor = (spot: string, area: string, side: SceneSide = 'front'): string => {
+  const surface = side === 'back' ? 'back design' : side === 'turn-reveal' ? 'front then back design' : 'product front';
   const x = spot.toLowerCase();
-  if (/neon|fridge|freezer|vending|glow|poster|storefront|display/.test(x)) return `ambient glow from the ${spot}, product front evenly lit and clearly readable`;
-  if (/window|skylight|sunset|open sky|field|beach|pier|viewpoint/.test(x)) return `natural daylight around ${spot}, soft shadows, product front clearly readable`;
-  if (/lamp|pendant|street lamp|hanging lamp/.test(x)) return `warm lamp light around ${spot}, candid flash fill, product front clearly readable`;
-  if (/shade|awning|tree|bamboo|forest|mangrove/.test(x)) return `open shade around ${spot}, dappled ambient light, product front clearly readable`;
-  if (area === 'mall' || area === 'minimarket') return `bright indoor ambient light around ${spot}, product front clearly readable`;
-  return `natural ambient light around ${spot}, candid flash fill, product front clearly readable`;
+  if (/neon|fridge|freezer|vending|glow|poster|storefront|display/.test(x)) return `ambient glow from the ${spot}, ${surface} evenly lit and clearly readable`;
+  if (/window|skylight|sunset|open sky|field|beach|pier|viewpoint/.test(x)) return `natural daylight around ${spot}, soft shadows, ${surface} clearly readable`;
+  if (/lamp|pendant|street lamp|hanging lamp/.test(x)) return `warm lamp light around ${spot}, candid flash fill, ${surface} clearly readable`;
+  if (/shade|awning|tree|bamboo|forest|mangrove/.test(x)) return `open shade around ${spot}, dappled ambient light, ${surface} clearly readable`;
+  if (area === 'mall' || area === 'minimarket') return `bright indoor ambient light around ${spot}, ${surface} clearly readable`;
+  return `natural ambient light around ${spot}, candid flash fill, ${surface} clearly readable`;
 };
 const PHOTO_ACTIONS = [
   'paused mid-step beside the spot, weight shifted casually, hands relaxed low',
@@ -333,6 +339,78 @@ const PHOTO_ACTIONS = [
   'relaxed candid stand near the spot, fabric drape settled and readable',
 ];
 
+// Pool khusus sisi belakang: aksi/reveal/detail/target yang memang
+// menampilkan desain belakang, bukan aksi depan yang dipaksa membelakangi
+// kamera. Target belakang tidak memakai wajah/rambut/aksesori depan.
+const ENTER_BACK = [
+  'steps into frame with the back three-quarter to camera, back design catching the first flash',
+  'walks in away from camera then settles, back design fully readable',
+  'slides into frame back three-quarter in a controlled entry, shoulders squared to show the back panel',
+  'crosses the frame then stops with the back to camera, design centered',
+  'leans in from behind a foreground prop, back design emerging into light',
+  'steps in sideways then settles back three-quarter, design readable',
+];
+const REVEAL_BACK = [
+  'both hands pull the back hem down then release, back design flat and readable',
+  'one hand sweeps lightly across the back panel exactly as in the back reference',
+  'shoulders roll back so the back design stretches flat for a beat',
+  'turns three-quarter then back, showing back drape and design placement',
+  'shakes the garment once so the back panel settles, design centered',
+  'hands rest low at the sides, back design unobstructed and sharp',
+];
+const DETAIL_BACK = [
+  'camera pushes into the back design artwork and lettering, every line readable',
+  'back typography fills the frame under candid flash, texture sharp',
+  'fingertips trace the edge of the back design without covering it',
+  'back design surface catches light as the fabric moves, lettering stays readable',
+  'macro on the back artwork placement, seam and fabric texture around it',
+  'back panel creases fold and release around the design, artwork never warps',
+];
+const DETAIL_FRONT_DESIGN = [
+  'camera pushes into the front design detail exactly as in the front reference, artwork readable',
+  'front chest design fills the frame under candid flash, lettering sharp',
+  'fingertips trace beside the front design without covering it',
+  'front design surface catches light as the fabric moves, artwork stays readable',
+];
+const CLOSE_BACK = combo([
+  'glances over one shoulder at camera, back design still fully readable',
+  'does a tiny shoulder dance with the back to camera, back design bouncing readable',
+  'sways side to side, back design swinging but readable to the last frame',
+  'points a thumb over the shoulder toward the back design then drops the hand',
+  'bounces on both heels twice, back design bouncing with the motion',
+  'steps back once then hops forward, back design recentered and readable',
+  'rolls both shoulders back, back panel flat and back design sharp',
+  'taps the back design twice with fingertips over the shoulder then drops the hand',
+], ['flash blowout, raw snapshot', 'motion blur on the hands only', 'back design readable through the gesture', 'edgy candid motion continuing to the last frame', 'loop-ready back to the entry pose']); // 40
+const PHOTO_ACTIONS_BACK = [
+  'standing with the back three-quarter to camera beside the spot, back design fully visible and unobstructed',
+  'paused mid-step walking away beside the spot, back design centered and readable',
+  'leaning lightly near the spot with the back to camera, design flat and clear',
+  'glancing over one shoulder beside the spot, back design still fully readable',
+  'relaxed candid stand back-to-camera near the spot, back panel drape settled',
+];
+const TURN_TARGETS = [
+  'turns smoothly in one controlled 180-degree turn to reveal the back design, then holds the back to camera with the design fully readable to the final frame',
+  'pivots on one heel in a single controlled turn, back design swinging into full view and held readable',
+  'spins once, controlled and candid, landing back-to-camera with the back design centered and readable',
+  'turns over the shoulder then completes one controlled 180-degree turn, back design held flat and readable',
+  'does a playful half-twist then finishes the controlled turn, back design readable through the last frame',
+  'rotates smoothly away from camera in one controlled motion, back design revealed and held readable',
+];
+// Kuota sisi deterministik bila ada foto belakang. Pola 5 scene:
+// depan, depan, belakang (detail-close ke desain belakang), belakang,
+// turn-reveal. Scene detail selalu sisi belakang agar tipografi/artwork
+// belakang dapat panggung close-up-nya.
+export const assignSceneSides = (n: number, hasBackImage?: boolean): SceneSide[] => {
+  if (!hasBackImage) return Array.from({ length: n }, () => 'front' as SceneSide);
+  if (n === 1) return ['turn-reveal'];
+  if (n === 2) return ['front', 'back'];
+  if (n === 3) return ['front', 'back', 'turn-reveal'];
+  if (n === 4) return ['front', 'turn-reveal', 'back', 'front'];
+  const pattern: SceneSide[] = ['front', 'front', 'back', 'back', 'turn-reveal'];
+  return Array.from({ length: n }, (_, i) => pattern[i % pattern.length]);
+};
+
 export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lookDesc?: string): string[] => {
   const errs: string[] = [];
   const area = plans[0]?.area;
@@ -346,6 +424,17 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
   const detailCount = plans.filter(p => p.shot.toLowerCase().startsWith('detail close shot')).length;
   if (detailCount > Math.max(1, Math.ceil(plans.length / 5))) errs.push('shot-quota:detail-close');
   uniq(plans.map(p => targetSemanticKey(p.targetAction)), 'targetSemantic');
+  // Kuota sisi: scene belakang/turn hanya sah bila memang direncanakan;
+  // detail-close wajib sisi belakang bila ada scene belakang (desain
+  // belakang dapat close-up), turn-reveal wajib ada untuk n>=3 berfoto belakang.
+  const sides = plans.map(p => p.side || 'front');
+  if (sides.some(x => x !== 'front')) {
+    if (plans.length >= 3 && !sides.includes('turn-reveal')) errs.push('side-quota:no-turn-reveal');
+    if (!sides.includes('back')) errs.push('side-quota:no-back');
+    plans.forEach(p => {
+      if (p.shot.toLowerCase().startsWith('detail close shot') && p.side !== 'back') errs.push(`detail-not-back-design:${p.index}`);
+    });
+  }
   const camCounts = new Map<string, number>();
   plans.forEach(p => p.beats.forEach(b => camCounts.set(cameraBase(b.camera), (camCounts.get(cameraBase(b.camera)) || 0) + 1)));
   // Kuota kamera berskala jumlah scene: 4n slot dari 12 gerakan dasar
@@ -367,7 +456,10 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
     if (!hairActionOk(all, lookDesc)) errs.push(`bandana-hair-action:${p.index}`);
     // Entry membelakangi kamera = risiko perspektif belakang melawan
     // frontal lock (backs into frame lalu berbalik 180 derajat).
-    if (/\bbacks? into (the )?frame\b|\benters? backwards\b|\bback[- ]first\b|\bback to (the )?camera\b|\brear[- ]facing entry\b/i.test(all)) errs.push(`perspective-risk-back-entry:${p.index}`);
+    // Membelakangi kamera hanya sah di scene belakang/turn yang memang
+    // terreferensi foto belakang; entry mundur tetap dilarang di semua sisi.
+    if (/\bbacks? into (the )?frame\b|\benters? backwards\b|\bback[- ]first\b|\brear[- ]facing entry\b/i.test(all)) errs.push(`perspective-risk-back-entry:${p.index}`);
+    if ((p.side || 'front') === 'front' && /\bback to (the )?camera\b|\bback design\b/i.test(all)) errs.push(`front-scene-back-leak:${p.index}`);
     if (!spotContextOk(p.spot, p.area, locationDesc) || !spotContextOk(p.photoSpot, p.area, locationDesc)) errs.push(`spot-context:${p.index}`);
     if (/against the (chest|product)|strap across|covering the product/.test(p.prop)) errs.push(`prop-covers:${p.index}`);
     if (/\bfreeze\b/i.test(all)) errs.push(`early-freeze:${p.index}`);
@@ -436,7 +528,7 @@ export const validateConceptSet = (sets: ScenePlan[][]): string[] => {
     const sharedTarget = sets[j].filter(p => aTargets.has(p.targetAction)).length;
     if (sharedTarget > 0) errs.push(`target-repeat:${i}-${j}:${sharedTarget}`);
     const aTargetSem = new Set(sets[i].map(p => targetSemanticKey(p.targetAction)));
-    const sharedTargetSem = sets[j].filter(p => aTargetSem.has(targetSemanticKey(p.targetAction))).length;
+    const sharedTargetSem = sets[j].filter(p => targetSemanticKey(p.targetAction) !== 'turn-reveal' && aTargetSem.has(targetSemanticKey(p.targetAction))).length;
     if (sharedTargetSem > 0) errs.push(`target-semantic-repeat:${i}-${j}:${sharedTargetSem}`);
     if (sets[i][0]?.area !== sets[j][0]?.area) continue;
     // Batas overlap berskala: di area 12 spot dengan n=10, overlap minimum
@@ -465,6 +557,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   const clean = (pool: string[]) => pool.filter(p =>
     !(opts.isFaceless && FACE_RE.test(p)) && !(opts.isHijab && HIJAB_RE.test(p)) && spotSemanticOk(p, area) && accessoryOk(p, opts.lookDesc));
   const areaSpots = contextSpots(area, opts.locationDesc);
+  const sides = assignSceneSides(n, opts.hasBackImage);
   const spotUseCount = (sp: string) => [1, 2, 3, 4, 5, 6].filter(k => recent.has(`__spotuse:${sp}:${k}`)).length;
   const markSpotUsed = (sp: string) => { recent.add(sp); recent.add(`__spotuse:${sp}:${spotUseCount(sp) + 1}`); };
   // Anti-overlap lintas konsep: greedy meminimalkan overlap maksimum
@@ -539,15 +632,21 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   const families = shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction'])
     .concat(shuffle(['enter-walk', 'reveal-touch', 'detail-texture', 'prop-interaction', 'closing-reaction'])).slice(0, n);
   const enterPool = clean(POOL_BEAT_ENTER);
+  const enterBackPool = clean(ENTER_BACK);
   const enters: string[] = [];
   for (let i = 0; i < n; i++) {
-    const cands = shuffle(enterPool.filter(e => enterSpotOk(e, spots[i]) && !enters.includes(e) && !recent.has(e)));
-    const fallback = shuffle(enterPool.filter(e => enterSpotOk(e, spots[i]) && !enters.includes(e)));
-    const pick = cands[0] || fallback[0] || enterPool[0];
+    const pool = sides[i] === 'back' ? enterBackPool : enterPool;
+    const spotOk = (e: string) => sides[i] === 'back' || enterSpotOk(e, spots[i]);
+    const cands = shuffle(pool.filter(e => spotOk(e) && !enters.includes(e) && !recent.has(e)));
+    const fallback = shuffle(pool.filter(e => spotOk(e) && !enters.includes(e)));
+    const pick = cands[0] || fallback[0] || pool[0];
     enters.push(pick); recent.add(pick);
   }
   const reveals = pickDistinct(clean(POOL_BEAT_REVEAL), n, recent);
+  const revealsBack = pickDistinct(clean(REVEAL_BACK), n, recent);
   const details = pickDistinct(clean(POOL_BEAT_DETAIL), n, recent);
+  const detailsBack = pickDistinct(clean(DETAIL_BACK), n, recent);
+  const detailsFrontDesign = pickDistinct(clean(DETAIL_FRONT_DESIGN), n, recent);
   // Anti-repeat target lintas konsep: semantik target konsep sebelumnya
   // dicatat di recentPicks (__targetsem:<key>:<hitungan>); sampling
   // mengutamakan semantik yang belum pernah jadi target konsep lain.
@@ -561,9 +660,10 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   for (const c of closingPool) { if (closings.length === n) break; const k = targetSemanticKey(c); if (!usedSem.has(k) && prevTargetSemCount(k) === 0 && !closings.includes(c)) { closings.push(c); usedSem.add(k); } }
   for (const c of closingPool) { if (closings.length === n) break; const k = targetSemanticKey(c); if (!usedSem.has(k) && !closings.includes(c)) { closings.push(c); usedSem.add(k); } }
   closings.forEach(c => recent.add(c));
+  const closingsBack = pickDistinct(clean(CLOSE_BACK), n, recent);
   // Prop: utamakan semantik yang belum jadi target konsep sebelumnya dan
   // berbeda semantik antar-scene, baru distinct persis.
-  const propPool = shuffle(clean(POOL_PROP).filter(p => propAreaOk(p, area) && condensationOk(p)))
+  const propPool = shuffle(clean(POOL_PROP).filter(p => propAreaOk(p, area) && condensationOk(p) && (!sides.includes('back') || !/tote|over one shoulder|strap routed/i.test(p))))
     .sort((a, b) => prevTargetSemCount(targetSemanticKey(a)) - prevTargetSemCount(targetSemanticKey(b)));
   const props: string[] = []; const propSem = new Set<string>();
   for (const p of propPool) { if (props.length === n) break; const k = targetSemanticKey(p); if (!propSem.has(k) && !recent.has(p)) { props.push(p); propSem.add(k); } }
@@ -581,12 +681,14 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   }), n, recent);
   // Aksi foto per scene: seated/perched hanya bila spot foto bisa diduduki.
   const photoActionPool = clean(PHOTO_ACTIONS);
+  const photoActionBackPool = clean(PHOTO_ACTIONS_BACK);
   const photoActions: string[] = [];
   for (let i = 0; i < n; i++) {
+    const pool = sides[i] === 'back' ? photoActionBackPool : photoActionPool;
     const ok = (a: string) => !/seated or perched/i.test(a) || seatSpotOk(photoSpots[i]);
-    const cands = shuffle(photoActionPool.filter(a => ok(a) && !photoActions.includes(a) && !recent.has(a)));
-    const fallback = shuffle(photoActionPool.filter(a => ok(a) && !photoActions.includes(a)));
-    const pick = cands[0] || fallback[0] || photoActionPool.find(ok) || photoActionPool[0];
+    const cands = shuffle(pool.filter(a => ok(a) && !photoActions.includes(a) && !recent.has(a)));
+    const fallback = shuffle(pool.filter(a => ok(a) && !photoActions.includes(a)));
+    const pick = cands[0] || fallback[0] || pool.find(ok) || pool[0];
     photoActions.push(pick); recent.add(pick);
   }
   const targets: string[] = [];
@@ -594,8 +696,10 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     const usedTargetSem = new Set<string>();
     const targetBad = (t: string) => usedTargetSem.has(targetSemanticKey(t)) || prevTargetSemCount(targetSemanticKey(t)) > 0;
     for (let i = 0; i < n; i++) {
-      let t = families[i] === 'prop-interaction' ? props[i] : closings[i];
-      if (targetBad(t)) {
+      let t = sides[i] === 'turn-reveal' ? (TURN_TARGETS.find(x => !recent.has(x)) || TURN_TARGETS[0])
+        : sides[i] === 'back' ? closingsBack[i]
+        : families[i] === 'prop-interaction' ? props[i] : closings[i];
+      if (sides[i] === 'front' && targetBad(t)) {
         // Prop target bisa ditukar dengan prop scene non-prop-interaction
         // yang semantiknya segar; bila tidak ada, pakai closing cadangan
         // yang belum jadi target (semantik segar lintas konsep diutamakan).
@@ -610,7 +714,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
           if (alt) t = alt;
         }
       }
-      targets.push(t); usedTargetSem.add(targetSemanticKey(t));
+      targets.push(t); usedTargetSem.add(targetSemanticKey(t)); recent.add(t);
     }
     // Catat semantik target konsep ini untuk anti-repeat konsep berikutnya.
     // recent di sini trial copy sampleSceneMatrix: hanya ter-commit bila
@@ -634,24 +738,42 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
       cams.push(pick); usedBase.add(cameraBase(pick));
       camUse.set(cameraBase(pick), (camUse.get(cameraBase(pick)) || 0) + 1);
     }
+    const side = sides[i];
+    const sideCams = cams.map(c => side === 'back'
+      ? c.replace('arcs within the frontal 35 degree arc', 'arcs within the rear 35 degree arc, back design stays readable')
+      : side === 'turn-reveal'
+      ? c.replace('arcs within the frontal 35 degree arc', 'arcs following the controlled turn, design readable before and after')
+      : c);
+    const isDetailShot = shots[i].toLowerCase().startsWith('detail close shot');
+    const detailAction = side === 'back' ? detailsBack[i]
+      : side === 'turn-reveal' ? 'one controlled 180-degree turn begins, front design rotating out as the back design rotates in, fabric swinging with the turn'
+      : isDetailShot ? detailsFrontDesign[i] : details[i];
     const beats: BeatPlan[] = [
-      { time: '0.0-2.0s', role: 'hook-enter', action: enters[i], camera: cams[0], product: 'product enters frame clearly, never covered' },
-      { time: '2.0-4.5s', role: 'product-reveal', action: reveals[i], camera: cams[1], product: 'product is the hero, front exactly as in the reference and drape readable' },
-      { time: '4.5-7.0s', role: 'detail-texture', action: `${details[i]}; ${fabrics[i]}${interrupt}`, camera: cams[2], product: 'fabric texture and product detail in focus, no invented product features' },
-      { time: '7.0-10.0s', role: 'target-candid', action: target, camera: cams[3], product: 'product stays clearly visible and uncovered through the target action, motion continues to the final frame' },
+      { time: '0.0-2.0s', role: 'hook-enter', action: enters[i], camera: sideCams[0], product: side === 'back' ? 'back design enters frame clearly, never covered' : 'product enters frame clearly, never covered' },
+      { time: '2.0-4.5s', role: 'product-reveal', action: side === 'back' ? revealsBack[i] : reveals[i], camera: sideCams[1], product: side === 'back' ? 'back design is the hero, exactly as in the back reference and fully readable' : 'product is the hero, front exactly as in the front reference and drape readable' },
+      { time: '4.5-7.0s', role: 'detail-texture', action: `${detailAction}; ${fabrics[i]}${interrupt}`, camera: sideCams[2], product: side === 'back' ? 'back design artwork and lettering in sharp focus, readable, no invented design features' : side === 'turn-reveal' ? 'front design readable before the turn, back design readable after it, no invented design features' : isDetailShot ? 'front design artwork and lettering in sharp focus, readable, no invented design features' : 'fabric texture and product detail in focus, no invented product features' },
+      { time: '7.0-10.0s', role: 'target-candid', action: target, camera: sideCams[3], product: side === 'back' ? 'back design stays clearly visible, uncovered and readable through the target action, motion continues to the final frame' : side === 'turn-reveal' ? 'back design held clearly visible and readable after the turn through the final frame' : 'product stays clearly visible and uncovered through the target action, motion continues to the final frame' },
     ];
-    const photoAction = `${photoActions[i]} at ${photoSpots[i]}; moments before the video target action, not yet performing it; product fully visible, unobstructed, stylish edgy candid`;
+    const photoAction = side === 'back'
+      ? `${photoActions[i]} at ${photoSpots[i]}; moments before the video target action, not yet performing it; back design fully visible, unobstructed and readable, stylish edgy candid`
+      : side === 'turn-reveal'
+      ? `${photoActions[i]} at ${photoSpots[i]}; front design fully visible before the turn, moments before the video target action, not yet turning; product unobstructed, stylish edgy candid`
+      : `${photoActions[i]} at ${photoSpots[i]}; moments before the video target action, not yet performing it; product fully visible, unobstructed, stylish edgy candid`;
     if (i === n - 1) {
       recent.add(`__prevspots:${area}:${spots.join('|')}`);
       recent.add(`__prevunion:${area}:${[...new Set([...spots, ...photoSpots])].join('|')}`);
     }
     return {
-      index: i, family: families[i], spot: spots[i], photoSpot: photoSpots[i], area,
-      shot: shots[i], composition: shots[i].split(', ').slice(1).join(', '), camera: cams[1],
-      photoAction, targetAction: target, beats, chain: chains[i],
+      index: i, family: families[i], spot: spots[i], photoSpot: photoSpots[i], area, side,
+      shot: shots[i], composition: shots[i].split(', ').slice(1).join(', '), camera: sideCams[1],
+      photoAction, targetAction: target, beats,
+      chain: side === 'back' ? 'arrive at the spot -> reveal the back design to camera'
+        : side === 'turn-reveal' ? 'enter front-facing -> reveal front design -> one controlled turn -> hold back design readable'
+        : chains[i],
       prop: props[i], fabric: fabrics[i],
-      photoLighting: lightingFor(photoSpots[i], area), videoLighting: lightingFor(spots[i], area),
-      label: `${photoSpots[i].split(' ').slice(0, 4).join(' ')} · ${shots[i].split(',')[0]}`,
+      photoLighting: lightingFor(photoSpots[i], area, side === 'back' ? 'back' : 'front'),
+      videoLighting: lightingFor(spots[i], area, side),
+      label: `${photoSpots[i].split(' ').slice(0, 4).join(' ')} · ${shots[i].split(',')[0]}${side === 'back' ? ' · tampak belakang' : side === 'turn-reveal' ? ' · turn reveal' : ''}`,
     };
   });
 };
@@ -695,10 +817,11 @@ Spot antar-scene berbeda tapi berdekatan dan terkorelasi dalam area yang sama.
 Area spot konsep ini: ${plans[0]?.area || 'street'} (mengikuti lokasi konsep
 terundi). Judul, deskripsi, dan narasi WAJIB berada di area itu; JANGAN
 mengarang lokasi lain (mis. laundromat/pier/mall) bila area bukan itu.
-${plans.map(p => `Scene ${p.index + 1}: family=${p.family}; LABEL=${p.label}; photo spot=${p.photoSpot}; photo lighting=${p.photoLighting}; video spot (nearby, same area)=${p.spot}; video lighting=${p.videoLighting}; shot=${p.shot}; composition=${p.composition}; photo companion action=${p.photoAction}; video target action (beat 4 ONLY, never in photo/description/narration as already happening)=${p.targetAction}; prop=${p.prop} (never covers product); beats: ${p.beats.map(b => `[${b.time} ${b.role}] ${b.action} / camera: ${b.camera}`).join(' | ')}`).join('\n')}
+${plans.map(p => `Scene ${p.index + 1}: side=${p.side || 'front'} (active_reference WAJIB '${p.side === 'turn-reveal' ? 'turn' : (p.side || 'front')}'); family=${p.family}; LABEL=${p.label}; photo spot=${p.photoSpot}; photo lighting=${p.photoLighting}; video spot (nearby, same area)=${p.spot}; video lighting=${p.videoLighting}; shot=${p.shot}; composition=${p.composition}; photo companion action=${p.photoAction}; video target action (beat 4 ONLY, never in photo/description/narration as already happening)=${p.targetAction}; prop=${p.prop} (never covers product); beats: ${p.beats.map(b => `[${b.time} ${b.role}] ${b.action} / camera: ${b.camera}`).join(' | ')}`).join('\n')}
 SUMBER TUNGGAL per scene: title/description/narration/visual_logic WAJIB memakai
 photo spot + photo lighting scene itu persis (bukan spot scene lain, bukan video
-spot). visual_logic.action_pose = photo companion action; lighting_atmosphere =
+spot). Scene side=back: deskripsi/narasi menyebut desain belakang yang terlihat; foto dan video tampak belakang. Scene side=turn-reveal: foto tampak depan sebelum berputar, video SATU putaran terkontrol 180 derajat di beat 3-4 lalu desain belakang ditahan terbaca; ini satu-satunya putaran yang diizinkan karena kedua sisi terreferensi. Scene side=front: hanya desain depan yang terlihat.
+visual_logic.action_pose = photo companion action; lighting_atmosphere =
 photo lighting; camera_angle = shot+composition di photo spot. Jangan karang
 fitur produk (print/logo/zipper/grafis) yang tidak terverifikasi dari referensi;
 deskripsi produk generik, permukaan produk persis referensi i2i. Prop tidak
