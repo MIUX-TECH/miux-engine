@@ -5,7 +5,7 @@ export interface Scene {
   textOverlay: string;
   narration: string;
   voice_direction?: string;
-  active_reference?: 'front' | 'back';
+  active_reference?: 'front' | 'back' | 'turn';
   imageEditPrompt: string;
   videoGenPrompt: string;
   sceneLabel?: string;

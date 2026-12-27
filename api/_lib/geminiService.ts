@@ -53,9 +53,9 @@ no logo distortion
 no text warping
 no background warping
 no garment morphing
-no 180 degree turn
-no 360 spin
-no unreferenced garment side
+no uncontrolled spin
+no garment side without a reference photo
+no extra text beyond the referenced garment design
 no camera jump
 no lighting shift
 no flicker
@@ -110,8 +110,8 @@ const VIDEO_TRAINING_RULES = `
 - Natural garment & fabric physics: fabric sways naturally with body stride, folds crease organically under gravity, seams and hemline respond to motion.
 - CRITICAL PERSPECTIVE LOCK:
   * Strict single-perspective consistency with the scene's starting frame and active reference ('front' or 'back').
-  * NEVER rotate 180° or 360° around the subject. NEVER turn the model's back to the camera if starting from the front, and vice versa.
-  * If the scene shows front, camera and model stay within a frontal 35° arc. If showing back, stay exclusively on the rear angle.
+  * NEVER rotate 180° or 360° around the subject, EXCEPT the single controlled turn in a scene the matrix marks side=turn-reveal (both garment sides are referenced there).
+  * If the scene shows front, camera and model stay within a frontal 35° arc. If showing back (side=back, back reference supplied), stay exclusively on the rear angle and keep the back design readable.
 - Controlled camera dynamics: smooth follow tracking, gentle push-in, low-angle stride glide, or authentic handheld micro-shake. Avoid abrupt jerky pan/tilt while zooming.
 `;
 
@@ -148,6 +148,15 @@ const videoStructureSchema = {
 
 const conceptProperties = {
   title: { type: Type.STRING, description: "Judul konsep (Bahasa Indonesia)." },
+  product_design: {
+    type: Type.OBJECT,
+    description: "Garment design read from the reference photos. Transcribe clearly legible garment text EXACTLY; ignore watermarks, screenshot UI and background text. If text is not legible, describe placement/size/color only, never invent words.",
+    properties: {
+      front_design: { type: Type.STRING, description: "Front design in English: placement, size, color, artwork and exact legible text. 'Plain front, no visible design' if none." },
+      back_design: { type: Type.STRING, description: "Back design in English from the back reference, same rules. 'No back reference supplied' if there is no back photo." }
+    },
+    required: ["front_design", "back_design"]
+  },
   strategy: { type: Type.STRING, description: "Strategi (Bahasa Indonesia)." },
   viralCaption: { type: Type.STRING, description: "Caption sosmed (Bahasa Indonesia)." },
   hashtags: { type: Type.ARRAY, items: { type: Type.STRING } },
@@ -161,7 +170,7 @@ const conceptProperties = {
         textOverlay: { type: Type.STRING },
         narration: { type: Type.STRING },
         voice_direction: { type: Type.STRING, description: "Instruksi cara membaca narasi (misal: nada, kecepatan, emosi)." },
-        active_reference: { type: Type.STRING, description: "Pilih 'front' atau 'back' berdasarkan sisi mana yang sedang difokuskan di scene ini." },
+        active_reference: { type: Type.STRING, description: "Copy the scene matrix side exactly: 'front', 'back', or 'turn' for turn-reveal." },
         visual_logic: visualStructureSchema,
         video_logic: videoStructureSchema
       },
@@ -179,7 +188,7 @@ const fullResponseSchema: Schema = {
           items: {
               type: Type.OBJECT,
               properties: conceptProperties,
-              required: ["title", "strategy", "viralCaption", "hashtags", "scenes"]
+              required: ["title", "product_design", "strategy", "viralCaption", "hashtags", "scenes"]
           }
       }
   },
@@ -189,7 +198,7 @@ const fullResponseSchema: Schema = {
 const singleConceptSchema: Schema = {
   type: Type.OBJECT,
   properties: conceptProperties,
-  required: ["title", "strategy", "viralCaption", "hashtags", "scenes"],
+  required: ["title", "product_design", "strategy", "viralCaption", "hashtags", "scenes"],
 };
 
 const productScanSchema: Schema = {
@@ -302,11 +311,11 @@ export const sanitizeFrontalAngleText = (raw: any, activeReference?: string, isF
     const text = typeof raw === 'string' ? raw : '';
     if (!text) return text;
     // Scene back tetap boleh belakang, tapi Faceless tetap neck-down.
-    if (activeReference === 'back' && !isFaceless) return text;
+    if ((activeReference === 'back' || activeReference === 'turn') && !isFaceless) return text;
     let out = text;
     const replacements = isFaceless ? FACELESS_FRONTAL_REPLACEMENTS : FRONTAL_REPLACEMENTS;
     for (const [re, replacement] of replacements) {
-        if (isFaceless && activeReference === 'back' && /rear|back|belakang|behind/.test(re.source) && !/over|behind[-\s]the/.test(re.source)) continue;
+        if (isFaceless && (activeReference === 'back' || activeReference === 'turn') && /rear|back|belakang|behind/.test(re.source) && !/over|behind[-\s]the/.test(re.source)) continue;
         out = out.replace(re, replacement);
     }
     return out.replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').trim();
@@ -316,7 +325,7 @@ export const sanitizeFrontalAngleText = (raw: any, activeReference?: string, isF
 // (look/framing/hand + lokasi + aktivitas), bukan ditulis bebas Gemini,
 // supaya label selalu sinkron dengan look konsepnya. Penjelasan marketing
 // Gemini dipertahankan sesudahnya.
-export interface ConceptLockLabel { look?: string; location?: string; activity?: string }
+export interface ConceptLockLabel { look?: string; location?: string; activity?: string; hasBackImage?: boolean }
 
 // Sanitasi ciri khas sebelum ditempel ke CHARACTER LOCK / label strategi:
 // pool look lama mencampur pose dan outfit vibe ke dalam frasa Vibe
@@ -354,6 +363,7 @@ export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiSt
         parts.push(`lokasi ${locationLabel}`);
     }
     if (lock.activity && accessoryOk(lock.activity, lock.look)) parts.push(`aktivitas ${lock.activity.trim().toLowerCase()}`);
+    if (lock.hasBackImage) parts.push('desain depan-belakang: scene depan, belakang, dan turn reveal');
     const head = parts.join(' · ') + '.';
     return explanation ? `${head} ${explanation}` : head;
 };
@@ -383,6 +393,7 @@ export const stripNegativeSections = (prompt: string): string => prompt
     // CHARACTER LOCK adalah teks pool sistem terpercaya (mis. look sah
     // "loosening collar button"), bukan karangan Gemini.
     .replace(/CHARACTER LOCK[^\n]*/gi, '')
+    .replace(/PRODUCT DESIGN LOCK[^\n]*/gi, '')
     .replace(/NEGATIVE PROMPT:[\s\S]*$/i, '')
     .replace(/NEGATIVE \(FACELESS\):[^\n]*/gi, '')
     .replace(/no invented[^.;]*/gi, '')
@@ -437,8 +448,39 @@ export const characterLockBlock = (look?: string, modelType?: string): string =>
     return `CHARACTER LOCK (MANDATORY, SAME PERSON IN EVERY SCENE): ${withExpression} ${keep}`;
 };
 
+// PRODUCT DESIGN LOCK: desain depan/belakang dari analyze Gemini dalam
+// respons yang sama (transkripsi teks garment yang terbaca), ditempel
+// deterministik ke prompt final. Bila analyze kosong/generik, fallback
+// generik terverifikasi: desain persis foto referensi masing-masing sisi,
+// tanpa mengarang kata/artwork. Watermark/UI screenshot bukan desain.
+export interface ProductDesign { front?: string; back?: string; hasBackImage?: boolean }
+const sanitizeDesignText = (raw: any): string => {
+    const text = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
+    if (!text || /no back reference|not supplied|unknown/i.test(text)) return '';
+    const kept = text.split(/(?<=[.!?])\s+/).filter(c => !/watermark|screenshot|ketemut/i.test(c));
+    return kept.join(' ').slice(0, 280).trim();
+};
+export const productDesignLockBlock = (design: ProductDesign | undefined, side?: string): string => {
+    if (!design?.hasBackImage && !sanitizeDesignText(design?.front)) return '';
+    const front = sanitizeDesignText(design?.front) || 'front design exactly as in the front reference photo, same placement, size and colors';
+    const back = design?.hasBackImage
+        ? (sanitizeDesignText(design?.back) || 'back design exactly as in the back reference photo, same placement, size and colors')
+        : 'no back reference; never show or invent a back design';
+    const sideRule = side === 'back'
+        ? 'THIS SCENE SHOWS THE BACK: back design fully visible, unobstructed and readable for the whole shot; front design not visible.'
+        : side === 'turn-reveal'
+        ? 'THIS SCENE IS A CONTROLLED TURN REVEAL: start with the front design readable, one smooth 180-degree turn in beat 3, end holding the back design fully visible and readable. Both sides are referenced; this is the only turn allowed.'
+        : 'THIS SCENE SHOWS THE FRONT: front design fully visible and readable; back design not visible and never invented.';
+    return `PRODUCT DESIGN LOCK (MANDATORY, FROM THE REFERENCED GARMENT): Front design: ${front}. Back design: ${back}. ${sideRule} Reproduce referenced artwork and lettering exactly; no extra text, no watermark, no distorted lettering.`;
+};
+const productLineFor = (side?: string): string => side === 'back'
+    ? 'Product worn naturally, back design exactly as in the back reference photo, fully visible, unobstructed and readable; no invented artwork or lettering beyond the reference'
+    : side === 'turn-reveal'
+    ? 'Product worn naturally, front design exactly as in the front reference before the turn and back design exactly as in the back reference after it, both readable; no invented artwork or lettering beyond the references'
+    : GENERIC_PRODUCT;
+
 // Validator koherensi prompt final vs ScenePlan (sumber tunggal).
-export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string, characterLook?: string): string[] => {
+export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string, characterLook?: string, design?: ProductDesign): string[] => {
     if (!plan) return [];
     const errs: string[] = [...validateScenePlans([plan], locationDesc)];
     const photoCore = imagePrompt.replace(/must NOT already perform it:[^.]*\./i, '');
@@ -465,6 +507,14 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
         if (/\bhairstyle\b/i.test(lockLine) && !hasDefinedHairstyle(lockLine)) errs.push('character-lock-keep-hairstyle-undefined');
         if (/\bbrows\b/i.test(lockLine.split('Keep this exact')[1] || '') && !/\b(eye)?brows?\b/i.test(lockLine.split('Keep this exact')[0])) errs.push('character-lock-keep-brows-undefined');
     }
+    // Desain depan-belakang: lock wajib hadir bila ada foto belakang,
+    // sisi scene wajib konsisten dengan perspective/design lock.
+    if (design?.hasBackImage) {
+        if (!imagePrompt.includes('PRODUCT DESIGN LOCK') || !videoPrompt.includes('PRODUCT DESIGN LOCK')) errs.push('design-lock-missing');
+        if (plan.side === 'back' && !/BACK|REAR/.test(videoPrompt)) errs.push('back-perspective-missing');
+        if (plan.side === 'turn-reveal' && !/controlled 180-degree turn|CONTROLLED TURN/i.test(videoPrompt)) errs.push('turn-reveal-missing');
+        if (plan.shot.toLowerCase().startsWith('detail close shot') && !/design artwork and lettering in sharp focus/i.test(videoPrompt)) errs.push('detail-not-design');
+    }
     // Helmet hanya area jalan/transit/pasar (bukan minimarket/indoor).
     if (/helmet/i.test(stripNegativeSections(imagePrompt + videoPrompt)) && !['street', 'transit', 'market', 'parking', 'workshop'].includes(plan.area)) errs.push('helmet-area');
     if (/\bbacks? into (the )?frame\b|\benters? backwards\b|\bback[- ]first\b/i.test(imagePrompt + videoPrompt)) errs.push('perspective-risk-back-entry');
@@ -485,7 +535,7 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     return [...new Set(errs)];
 };
 
-const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: boolean = false, plan?: ScenePlan, characterLook?: string, modelType?: string): string => {
+const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: boolean = false, plan?: ScenePlan, characterLook?: string, modelType?: string, design?: ProductDesign): string => {
     const l = logic || {};
     // Dengan ScenePlan: Action/Lighting/Angle deterministik dari spot FOTO
     // tetangga (sumber tunggal), bukan teks Gemini yang bisa menyebut spot
@@ -493,12 +543,13 @@ const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: bool
     const subjectRaw = scrubInventedProductFeatures(l.subject_desc, 'Authentic candid subject wearing the product exactly as in the reference');
     const subject = plan ? subjectRaw.split(plan.spot).join(plan.photoSpot) : subjectRaw;
     const action = plan ? plan.photoAction : scrubInventedProductFeatures(sanitizeActionText(l.action_pose), 'Natural relaxed pose, product fully visible');
-    const product = GENERIC_PRODUCT;
+    const product = productLineFor(plan?.side);
+    const designLock = productDesignLockBlock(design, plan?.side);
     const lighting = plan ? plan.photoLighting : scrubInventedProductFeatures(l.lighting_atmosphere, 'Natural ambient lighting, product clearly readable');
     const angle = plan ? `${plan.shot}, at ${plan.photoSpot}` : scrubInventedProductFeatures(l.camera_angle, 'Eye-level handheld snapshot');
     const planBlock = plan ? `\nSCENE PLAN (PHOTO COMPANION): photo spot: ${plan.photoSpot}; shot: ${plan.shot}; composition: ${plan.composition}; action: ${plan.photoAction}. Product always clearly visible and unobstructed; any prop stays low/beside and never covers the product. This photo is moments BEFORE the video target action and must NOT already perform it: ${plan.targetAction}.` : '';
     if (isFaceless) {
-        return `${HYPER_REALISM_BASE_FACELESS}
+        return `${HYPER_REALISM_BASE_FACELESS}${designLock ? '\n' + designLock : ''}
 Subject: ${sanitizeFacelessText(subject, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')}
 Action: ${sanitizeFacelessText(action, 'Natural relaxed torso pose, hands resting naturally')}
 Product: ${product}
@@ -509,14 +560,14 @@ ${FACELESS_NEGATIVE}`.trim();
     }
     const charLock = characterLockBlock(characterLook, modelType);
     return `${HYPER_REALISM_BASE}
-${charLock ? charLock + '\n' : ''}Subject: ${subject}
+${designLock ? designLock + '\n' : ''}${charLock ? charLock + '\n' : ''}Subject: ${subject}
 Action: ${action}
 Product: ${product}
 Lighting: ${lighting}
 Angle: ${angle}${planBlock}`.trim();
 };
 
-export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string, isFaceless: boolean = false, plan?: ScenePlan, characterLook?: string, modelType?: string): string => {
+export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string, isFaceless: boolean = false, plan?: ScenePlan, characterLook?: string, modelType?: string, design?: ProductDesign): string => {
     // Artefak difilter per area spot: fluorescent outdoor / flicker yang
     // melawan "no flicker" diganti artefak aman deterministik.
     videoArtifacts = sanitizeVideoArtifact(videoArtifacts, plan?.area);
@@ -529,7 +580,8 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
         : isFaceless
         ? sanitizeFacelessText(sanitizeActionText(l.subject_movement), 'Natural torso movement and subtle garment fabric sway, neck-down framing held')
         : scrubInventedProductFeatures(sanitizeActionText(l.subject_movement), 'Natural walking cadence and subtle garment fabric sway');
-    const product = GENERIC_PRODUCT;
+    const product = productLineFor(plan?.side);
+    const designLock = productDesignLockBlock(design, plan?.side);
     const scene = plan ? `${plan.videoLighting}; video spot: ${plan.spot} (nearby correlated spot, same area as photo spot ${plan.photoSpot})`
         : isFaceless
         ? sanitizeFacelessText(l.scene_atmosphere, 'Natural ambient lighting')
@@ -542,9 +594,14 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
     const rules = isFaceless
         ? sanitizeFacelessText(l.engine_safety_rules, 'strict neck-down framing lock, no 180-degree turns, stable lighting across frames')
         : (l.engine_safety_rules || 'strict single-perspective lock, no 180-degree turns, stable lighting across frames');
+    const side = plan?.side || (activeReference === 'back' ? 'back' : activeReference === 'turn' ? 'turn-reveal' : 'front');
     const ref = isFaceless
-        ? ((activeReference === 'back') ? 'NECK-DOWN REAR TORSO PERSPECTIVE ONLY' : 'NECK-DOWN FRONT / THREE-QUARTER TORSO PERSPECTIVE ONLY')
-        : ((activeReference === 'back') ? 'BACK / REAR PERSPECTIVE ONLY' : 'FRONTAL / THREE-QUARTER PERSPECTIVE ONLY');
+        ? (side === 'back' ? 'NECK-DOWN REAR TORSO PERSPECTIVE ONLY, BACK DESIGN READABLE'
+          : side === 'turn-reveal' ? 'NECK-DOWN CONTROLLED TURN REVEAL: FRONT TORSO TO REAR TORSO, BOTH SIDES REFERENCED'
+          : 'NECK-DOWN FRONT / THREE-QUARTER TORSO PERSPECTIVE ONLY')
+        : (side === 'back' ? 'BACK / REAR PERSPECTIVE ONLY, BACK DESIGN READABLE'
+          : side === 'turn-reveal' ? 'CONTROLLED TURN REVEAL: FRONT TO BACK, BOTH SIDES REFERENCED'
+          : 'FRONTAL / THREE-QUARTER PERSPECTIVE ONLY');
 
     const beatBlock = plan ? `DURATION: 10 seconds, one continuous shot, no cuts, 4 beats.
 CONTINUITY LOCK: same model, outfit, product, lighting and nearby correlated area as the companion photo (photo spot: ${plan.photoSpot}; video spot: ${plan.spot}). The photo shows moments BEFORE the target action; this video leads into it, do not start already performing it.
@@ -554,7 +611,7 @@ Chain: ${plan.chain}. Prop: ${plan.prop}. Fabric: ${plan.fabric}.
     const charLock = characterLockBlock(characterLook, modelType);
     return `${HYPER_REALISM_VIDEO_BASE}
 
-${charLock ? charLock + '\n\n' : ''}${beatBlock}SUBJECT:
+${designLock ? designLock + '\n\n' : ''}${charLock ? charLock + '\n\n' : ''}${beatBlock}SUBJECT:
 ${subject}
 
 ACTION & KINETIC DYNAMICS:
@@ -575,8 +632,8 @@ VISUAL TEXTURE & CAMERA ARTIFACTS:
 
 PERSPECTIVE LOCK & ENGINE SAFETY RULES:
 - Active Angle: ${ref}
-- Strict single-perspective consistency with initial frame.
-- NO 180-degree or 360-degree body turns; never expose unreferenced garment sides.
+- Strict single-perspective consistency with initial frame, except the one controlled turn in a turn-reveal scene.
+- NO uncontrolled 180-degree or 360-degree body turns; never expose a garment side that has no reference photo. Referenced back design is allowed and required in back and turn-reveal scenes.
 - Pacing: 10 seconds, 4 beats as above; one big movement plus one small product movement per beat.
 - Keep lighting and color grading strictly consistent across all frames; no flicker.
 - ${rules}
@@ -648,8 +705,14 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
       scenePlans = sampleSceneMatrix({
           sceneCount: concept.scenes.length, chaosLevel, locationDesc,
           isFaceless, isHijab: /hijab/i.test(modelType || ''), lookDesc: lock?.look,
+          hasBackImage: !!lock?.hasBackImage,
       });
   }
+  const design: ProductDesign = {
+      front: concept.product_design?.front_design,
+      back: concept.product_design?.back_design,
+      hasBackImage: !!lock?.hasBackImage,
+  };
   // Judul Gemini tidak boleh mengarang lokasi area lain dari spot-nya.
   if (scenePlans?.length && typeof concept.title === 'string') {
       const titleArea = locationAreaExplicit(concept.title);
@@ -661,6 +724,11 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
   }
   const processedScenes = concept.scenes.map((scene: any, sceneIdx: number) => {
     const plan = scenePlans?.[sceneIdx];
+    // Sisi scene ditentukan matriks sistem, bukan pilihan bebas Gemini:
+    // tanpa foto belakang selalu front; dengan foto belakang kuota
+    // front/back/turn-reveal dari ScenePlan yang berlaku.
+    if (plan) scene.active_reference = plan.side === 'turn-reveal' ? 'turn' : plan.side;
+    else if (!lock?.hasBackImage) scene.active_reference = 'front';
     const visualLogic = scene.visual_logic || null;
     const videoLogic = scene.video_logic || null;
     const activeRefEarly = scene.active_reference || 'front';
@@ -693,7 +761,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
         }
     }
     const characterLook = (!isFaceless && !isHandsOnlyModel(modelType)) ? lock?.look : undefined;
-    let compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless, plan, characterLook, modelType);
+    let compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless, plan, characterLook, modelType, design);
 
     // Dynamically resolve camera motion per scene if not provided by Gemini, or use Gemini's if valid
     let sceneCamera = videoLogic?.camera_motion;
@@ -712,10 +780,10 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     }
     const artifacts = videoArtifacts || "Slight motion blur";
     const activeRef = scene.active_reference || 'front';
-    let compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan, characterLook, modelType);
+    let compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan, characterLook, modelType, design);
     // Validator koherensi + resample deterministik: bila teks Gemini masih
     // bocor, rakit ulang tanpa logic Gemini (plan saja) sampai bersih.
-    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc, characterLook).length > 0) {
+    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc, characterLook, design).length > 0) {
         // Rakit ulang dari plan saja, TAPI subject_desc Gemini yang sudah
         // ter-scrub dipertahankan — ciri khas karakter tidak boleh hilang
         // hanya karena teks scene lain bocor.
@@ -723,8 +791,8 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
             scrubInventedProductFeatures(visualLogic?.subject_desc || videoLogic?.subject_desc, ''),
             lock?.look) || undefined;
         const keptLogic = keptSubject ? { subject_desc: keptSubject } : null;
-        compiledImagePrompt = assembleImagePrompt(keptLogic, undefined, isFaceless, plan, characterLook, modelType);
-        compiledVideoPrompt = assembleVideoPrompt(keptLogic, artifacts, false, undefined, activeRef, isFaceless, plan, characterLook, modelType);
+        compiledImagePrompt = assembleImagePrompt(keptLogic, undefined, isFaceless, plan, characterLook, modelType, design);
+        compiledVideoPrompt = assembleVideoPrompt(keptLogic, artifacts, false, undefined, activeRef, isFaceless, plan, characterLook, modelType, design);
     }
 
     const newScene = {
@@ -1144,11 +1212,18 @@ export const generateOutfitConcepts = async (
             }
         };
 
+        // Anti-repeat look antar konsep: look/framing/hand yang sudah dipakai
+        // konsep sebelumnya dikeluarkan dari pool konsep berikutnya.
+        const usedLookLabels = new Set<string>();
+        const freshPool = <T extends { label: string }>(pool: T[]): T[] => {
+            const fresh = pool.filter(item => !usedLookLabels.has(item.label));
+            return fresh.length >= 3 ? fresh : pool;
+        };
         const sampleConceptEntropy = (conceptNum: number): ConceptEntropy => {
             let coreCameraAngle = pickWeightedRandom(getCameraAnglePool(isFacelessBody, !!backImage), chaosLevel, true, recentPicks);
 
             if (isProductOnly) {
-                const coreHand = pickWeightedRandom(getHandPoolForModel(modelType || ""), chaosLevel, true, recentPicks);
+                const coreHand = pickWeightedRandom(freshPool(getHandPoolForModel(modelType || "")), chaosLevel, true, recentPicks);
                 const coreLocation = pickWeightedRandom(POOL_HAND_LOCATION, chaosLevel, true, recentPicks);
                 const coreActivity = pickConditioned(getHandActivityPool(isWearable), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
@@ -1169,10 +1244,10 @@ export const generateOutfitConcepts = async (
             - Imperfections: ${overlayImperfections.length > 0 ? overlayImperfections.join(" + ") : "None (Clean)"}
             - Video Motion Artifact: ${videoArtifacts.label}
             `;
-                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreHand.label, location: coreLocation.name, activity: coreActivity.label } };
+                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreHand.label, location: coreLocation.name, activity: coreActivity.label, hasBackImage: !!backImage } };
             } else if (isFacelessBody) {
                 const styleKey = mapModelToStyleKey(modelType);
-                const { look: coreFraming0, location: coreLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
+                const { look: coreFraming0, location: coreLocation } = pickLookAndLocation(freshPool(getStylePool(styleKey, !!backImage)), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
                 let coreFraming = coreFraming0;
                 let coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
@@ -1185,7 +1260,7 @@ export const generateOutfitConcepts = async (
                 validateAndResample(
                     () => ({ look: coreFraming.label, location: coreLocation, activity: coreActivity.label, angle: coreCameraAngle.label, imperfections: overlayImperfections }),
                     (dim) => {
-                        if (dim === 'look') coreFraming = pickConditioned(getStylePool(styleKey, !!backImage), chaosLevel, recentPicks, coreLocation);
+                        if (dim === 'look') coreFraming = pickConditioned(freshPool(getStylePool(styleKey, !!backImage)), chaosLevel, recentPicks, coreLocation);
                         else if (dim === 'activity') coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
                         else if (dim === 'angle') coreCameraAngle = pickConditioned(getCameraAnglePool(true, !!backImage), chaosLevel, recentPicks, coreLocation);
                         else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label; }
@@ -1203,10 +1278,10 @@ export const generateOutfitConcepts = async (
             - Imperfections: ${overlayImperfections.length > 0 ? overlayImperfections.join(" + ") : "Clean (Level 1)"}
             - Video Motion Artifact: ${videoArtifacts.label}
             `;
-                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreFraming.label, location: coreLocation.name, activity: coreActivity.label } };
+                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreFraming.label, location: coreLocation.name, activity: coreActivity.label, hasBackImage: !!backImage } };
             } else {
                 const styleKey = mapModelToStyleKey(modelType);
-                const { look: coreLook0, location: coreLocation } = pickLookAndLocation(getStylePool(styleKey, !!backImage), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
+                const { look: coreLook0, location: coreLocation } = pickLookAndLocation(freshPool(getStylePool(styleKey, !!backImage)), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
                 let coreLook = coreLook0;
                 let coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
@@ -1219,7 +1294,7 @@ export const generateOutfitConcepts = async (
                 validateAndResample(
                     () => ({ look: coreLook.label, location: coreLocation, activity: coreActivity.label, angle: coreCameraAngle.label, imperfections: overlayImperfections }),
                     (dim) => {
-                        if (dim === 'look') coreLook = pickConditioned(getStylePool(styleKey, !!backImage), chaosLevel, recentPicks, coreLocation);
+                        if (dim === 'look') coreLook = pickConditioned(freshPool(getStylePool(styleKey, !!backImage)), chaosLevel, recentPicks, coreLocation);
                         else if (dim === 'activity') coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
                         else if (dim === 'angle') coreCameraAngle = pickConditioned(getCameraAnglePool(false, !!backImage), chaosLevel, recentPicks, coreLocation);
                         else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label; }
@@ -1237,21 +1312,23 @@ export const generateOutfitConcepts = async (
             - Imperfections: ${overlayImperfections.length > 0 ? overlayImperfections.join(" + ") : "Clean (Level 1)"}
             - Video Motion Artifact: ${videoArtifacts.label}
             `;
-                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreLook.label, location: coreLocation.name, activity: coreActivity.label } };
+                return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreLook.label, location: coreLocation.name, activity: coreActivity.label, hasBackImage: !!backImage } };
             }
         };
 
-        const conceptEntropies = [
-            sampleConceptEntropy(1),
-            sampleConceptEntropy(2),
-            sampleConceptEntropy(3),
-        ];
+        const conceptEntropies = [1, 2, 3].map(num => {
+            const entropy = sampleConceptEntropy(num);
+            if (entropy.lock.look) usedLookLabels.add(entropy.lock.look);
+            return entropy;
+        });
         const conceptScenePlans = conceptEntropies.map(e => sampleSceneMatrix({
             sceneCount, chaosLevel, locationDesc: e.selectedLocationDesc,
             isFaceless: isFacelessBody, isHijab: /hijab/i.test(modelType),
             isHandsOnly: isProductOnly, recentPicks, lookDesc: e.lock.look,
+            hasBackImage: !!backImage,
         }));
 
+        if (backImage) negativePrompt = negativePrompt.replace('text, watermark, logo,', 'extra text beyond the referenced garment design, watermark, distorted lettering,');
         const voicePersona = getVoicePersonaPrompt(narrationStyle);
 
         const outfitRule = isProductOnly ? `
@@ -1268,11 +1345,10 @@ export const generateOutfitConcepts = async (
         if (backImage) {
             parts.push({ inlineData: { mimeType: backImage.mimeType, data: backImage.base64 } });
             backImageContext = `
-            - PENTING (DUAL IMAGE REFERENCE): Anda menerima 2 gambar referensi. Gambar pertama adalah tampak DEPAN ('front'), gambar kedua adalah tampak BELAKANG ('back').
-            - Buatlah variasi scene yang menampilkan kedua sisi produk secara logis dan proporsional.
-            - ATURAN MUTLAK PERSPECTIVE LOCK:
-              * Isi kolom 'active_reference' dengan 'front' (jika scene menyorot sisi depan) ATAU 'back' (jika scene menyorot sisi belakang).
-              * Setiap scene HANYA berfokus pada 1 sudut pandang sesuai active_reference. DILARANG memutar kamera 180°/360° atau menampilkan sisi yang tidak ada di foto referensi frame awal!
+            - PENTING (DUAL IMAGE REFERENCE): Anda menerima 2 gambar referensi. Gambar pertama adalah tampak DEPAN ('front'), gambar kedua adalah tampak BELAKANG ('back'). Kedua sisi terreferensi, jadi scene tampak belakang dan turn reveal DIIZINKAN dan WAJIB ada sesuai kuota matriks.
+            - ANALYZE DESAIN: isi 'product_design' tiap konsep dari kedua foto: front_design dan back_design (penempatan, ukuran, warna, artwork, dan teks garment yang terbaca jelas ditranskrip PERSIS). Abaikan watermark, UI screenshot, dan teks latar. Bila teks tidak terbaca, jelaskan penempatan saja, JANGAN mengarang kata.
+            - KUOTA SISI DETERMINISTIK dari SCENE MATRIX: tiap scene punya side=front/back/turn-reveal. Isi 'active_reference' PERSIS mengikuti side itu ('turn' untuk turn-reveal). Scene back: deskripsi/narasi menyebut desain belakang terlihat. Scene turn-reveal: foto depan sebelum berputar, video satu putaran terkontrol 180 derajat di beat 3-4 lalu desain belakang ditahan terbaca.
+            - PERSPECTIVE LOCK: selain putaran terkontrol turn-reveal, dilarang memutar kamera/model 180°/360° atau menampilkan sisi yang tidak ada foto referensinya.
             `;
         }
 
@@ -1530,7 +1606,7 @@ export const regenerateSingleConcept = async (
              const activity = pickConditioned(getHandActivityPool(options.isWearable), chaosLevel, recentPicks, location);
              const flaw = pickConditioned(POOL_HAND_IMPERFECTION, chaosLevel, recentPicks, location);
              selectedLocationDesc = `${location.name} ${location.desc}`;
-             regenLock = { look: hand.label, location: location.name, activity: activity.label };
+             regenLock = { look: hand.label, location: location.name, activity: activity.label, hasBackImage: !!backImage };
 
              specificPrompt = `
              MODE: Product Realism Regeneration.
@@ -1578,7 +1654,7 @@ export const regenerateSingleConcept = async (
              const selectedActivity = pickConditioned(getHumanActivityPool(options.isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, selectedLocation);
              const selectedImperfection = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, recentPicks, selectedLocation);
              selectedLocationDesc = `${selectedLocation.name} ${selectedLocation.desc}`;
-             regenLock = { look: selectedFraming.label, location: selectedLocation.name, activity: selectedActivity.label };
+             regenLock = { look: selectedFraming.label, location: selectedLocation.name, activity: selectedActivity.label, hasBackImage: !!backImage };
 
              specificPrompt = `
              MODE: Faceless / Body Only Outfit Regeneration.
@@ -1626,7 +1702,7 @@ export const regenerateSingleConcept = async (
              const selectedActivity = pickConditioned(getHumanActivityPool(options.isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, selectedLocation);
              const selectedImperfection = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: selectedLocation.name }), chaosLevel, recentPicks, selectedLocation);
              selectedLocationDesc = `${selectedLocation.name} ${selectedLocation.desc}`;
-             regenLock = { look: selectedStyle.label, location: selectedLocation.name, activity: selectedActivity.label };
+             regenLock = { look: selectedStyle.label, location: selectedLocation.name, activity: selectedActivity.label, hasBackImage: !!backImage };
 
              specificPrompt = `
              MODE: Human Realism Regeneration.
@@ -1679,11 +1755,9 @@ export const regenerateSingleConcept = async (
     if (backImage) {
         parts.push({ inlineData: { mimeType: backImage.mimeType, data: backImage.base64 } });
         backImageContext = `
-        - PENTING (DUAL IMAGE REFERENCE): Anda menerima 2 gambar referensi. Gambar pertama adalah tampak DEPAN ('front'), gambar kedua adalah tampak BELAKANG ('back').
-        - Buatlah variasi scene yang menampilkan kedua sisi produk secara logis dan proporsional.
-        - ATURAN MUTLAK PERSPECTIVE LOCK:
-          * Isi kolom 'active_reference' dengan 'front' (jika scene menyorot sisi depan) ATAU 'back' (jika scene menyorot sisi belakang).
-          * Setiap scene HANYA berfokus pada 1 sudut pandang sesuai active_reference. DILARANG memutar kamera 180°/360° atau menampilkan sisi yang tidak ada di foto referensi frame awal!
+        - PENTING (DUAL IMAGE REFERENCE): Gambar pertama tampak DEPAN ('front'), gambar kedua tampak BELAKANG ('back'). Kedua sisi terreferensi; scene belakang dan turn reveal diizinkan dan wajib sesuai kuota SCENE MATRIX.
+        - ANALYZE DESAIN: isi 'product_design' (front_design + back_design, teks garment terbaca ditranskrip persis, abaikan watermark/UI/latar, jangan mengarang kata yang tidak terbaca).
+        - Isi 'active_reference' PERSIS mengikuti side matriks tiap scene ('front'/'back'/'turn'). Turn-reveal: satu putaran terkontrol 180 derajat beat 3-4. Selain itu dilarang putaran 180°/360° dan sisi tanpa referensi.
         `;
     }
 
@@ -1699,6 +1773,7 @@ export const regenerateSingleConcept = async (
         isFaceless: !!modelType && isFacelessModel(modelType),
         isHijab: !!modelType && /hijab/i.test(modelType),
         isHandsOnly: !!modelType && /hands|review/i.test(modelType), recentPicks, lookDesc: regenLock.look,
+        hasBackImage: !!backImage,
     });
     const requestContents = {
       parts: [
