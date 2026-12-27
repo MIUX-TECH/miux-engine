@@ -389,13 +389,15 @@ const PHOTO_ACTIONS_BACK = [
   'glancing over one shoulder beside the spot, back design still fully readable',
   'relaxed candid stand back-to-camera near the spot, back panel drape settled',
 ];
-const TURN_TARGETS = [
-  'turns smoothly in one controlled 180-degree turn to reveal the back design, then holds the back to camera with the design fully readable to the final frame',
-  'pivots on one heel in a single controlled turn, back design swinging into full view and held readable',
-  'spins once, controlled and candid, landing back-to-camera with the back design centered and readable',
-  'turns over the shoulder then completes one controlled 180-degree turn, back design held flat and readable',
-  'does a playful half-twist then finishes the controlled turn, back design readable through the last frame',
-  'rotates smoothly away from camera in one controlled motion, back design revealed and held readable',
+// Beat 4 turn-reveal: putaran SUDAH selesai di beat 3, beat 4 hanya
+// menahan desain belakang terbaca (tanpa putaran kedua).
+const TURN_HOLDS = [
+  'holds the back design flat and readable to camera, slight shoulder sway, design sharp to the final frame',
+  'settles back-to-camera, back panel drape smoothing out, design centered and readable',
+  'glances over one shoulder with a candid grin, back design still fully readable',
+  'bounces lightly on both heels, back design bouncing gently and staying readable',
+  'rolls both shoulders back once, back design flat, lettering sharp to the last frame',
+  'steps half a pace sideways then settles, back design recentered and readable',
 ];
 // Kuota sisi deterministik bila ada foto belakang. Pola 5 scene:
 // depan, depan, belakang (detail-close ke desain belakang), belakang,
@@ -696,7 +698,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     const usedTargetSem = new Set<string>();
     const targetBad = (t: string) => usedTargetSem.has(targetSemanticKey(t)) || prevTargetSemCount(targetSemanticKey(t)) > 0;
     for (let i = 0; i < n; i++) {
-      let t = sides[i] === 'turn-reveal' ? (TURN_TARGETS.find(x => !recent.has(x)) || TURN_TARGETS[0])
+      let t = sides[i] === 'turn-reveal' ? (TURN_HOLDS.find(x => !recent.has(x)) || TURN_HOLDS[0])
         : sides[i] === 'back' ? closingsBack[i]
         : families[i] === 'prop-interaction' ? props[i] : closings[i];
       if (sides[i] === 'front' && targetBad(t)) {
@@ -746,7 +748,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
       : c);
     const isDetailShot = shots[i].toLowerCase().startsWith('detail close shot');
     const detailAction = side === 'back' ? detailsBack[i]
-      : side === 'turn-reveal' ? 'one controlled 180-degree turn begins, front design rotating out as the back design rotates in, fabric swinging with the turn'
+      : side === 'turn-reveal' ? 'completes the single controlled 180-degree turn inside this beat, front design rotating out and back design landing flat and readable by the end of the beat, fabric swinging with the turn; no second turn after this'
       : isDetailShot ? detailsFrontDesign[i] : details[i];
     const beats: BeatPlan[] = [
       { time: '0.0-2.0s', role: 'hook-enter', action: enters[i], camera: sideCams[0], product: side === 'back' ? 'back design enters frame clearly, never covered' : 'product enters frame clearly, never covered' },
@@ -820,7 +822,7 @@ mengarang lokasi lain (mis. laundromat/pier/mall) bila area bukan itu.
 ${plans.map(p => `Scene ${p.index + 1}: side=${p.side || 'front'} (active_reference WAJIB '${p.side === 'turn-reveal' ? 'turn' : (p.side || 'front')}'); family=${p.family}; LABEL=${p.label}; photo spot=${p.photoSpot}; photo lighting=${p.photoLighting}; video spot (nearby, same area)=${p.spot}; video lighting=${p.videoLighting}; shot=${p.shot}; composition=${p.composition}; photo companion action=${p.photoAction}; video target action (beat 4 ONLY, never in photo/description/narration as already happening)=${p.targetAction}; prop=${p.prop} (never covers product); beats: ${p.beats.map(b => `[${b.time} ${b.role}] ${b.action} / camera: ${b.camera}`).join(' | ')}`).join('\n')}
 SUMBER TUNGGAL per scene: title/description/narration/visual_logic WAJIB memakai
 photo spot + photo lighting scene itu persis (bukan spot scene lain, bukan video
-spot). Scene side=back: deskripsi/narasi menyebut desain belakang yang terlihat; foto dan video tampak belakang. Scene side=turn-reveal: foto tampak depan sebelum berputar, video SATU putaran terkontrol 180 derajat di beat 3-4 lalu desain belakang ditahan terbaca; ini satu-satunya putaran yang diizinkan karena kedua sisi terreferensi. Scene side=front: hanya desain depan yang terlihat.
+spot). Scene side=back: deskripsi/narasi menyebut desain belakang yang terlihat; foto dan video tampak belakang. Scene side=turn-reveal: foto tampak depan sebelum berputar, video SATU putaran terkontrol 180 derajat selesai di beat 3, beat 4 hanya menahan desain belakang terbaca tanpa putaran kedua; ini satu-satunya putaran yang diizinkan karena kedua sisi terreferensi. Scene side=front: hanya desain depan yang terlihat.
 visual_logic.action_pose = photo companion action; lighting_atmosphere =
 photo lighting; camera_angle = shot+composition di photo spot. Jangan karang
 fitur produk (print/logo/zipper/grafis) yang tidak terverifikasi dari referensi;
