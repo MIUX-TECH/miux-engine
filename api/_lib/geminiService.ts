@@ -38,6 +38,14 @@ SKIN/FACE RULES: authentic unretouched skin texture, natural skin details, imper
 DETAILS: natural hair dynamics, sharp eyes, realistic skin texture without AI smoothing. Natural beauty marks permitted.
 `;
 
+// Scene belakang: wajah tidak terlihat, base foto TIDAK membawa
+// SKIN/FACE RULES / sharp eyes (kontradiksi back perspective).
+const HYPER_REALISM_BASE_BACK = `
+(RAW PHOTO, IPHONE 15 PRO MAX SNAPSHOT 9 16). style of viral tiktok photo, amateur photography style, authentic look, unedited, natural film grain, back view.
+BACK RULES: back design fully visible and readable, natural fabric texture, imperfect lighting, raw candid photo, 4k, ultra-realistic.
+DETAILS: natural hair dynamics from behind, realistic garment drape without AI smoothing.
+`;
+
 const RAW_NEGATIVE_PROMPT = `
 cartoon, 3D render, anime, illustration, painting, text, watermark, logo, low quality, distorted face, bad anatomy, extra fingers,
 posing, model behavior, expressive acting,
@@ -505,13 +513,27 @@ export const traitForSide = (look?: string, side?: string): string => {
         .replace(/[^.]*\b(smile|smiling|smirk|deadpan|gaze|glance|glancing|eyes|grin|wink|pout|expression)\b[^.]*\.?/gi, '')
         .replace(/\s{2,}/g, ' ').trim();
 };
+// Ekspresi eksplisit WAJIB di semua konsep scene depan: klausa
+// "Expression: ..." selalu ditempel, bukan hanya bila trait pool tidak
+// menyebut kata mirip ekspresi ("cool attitude" bukan ekspresi eksplisit
+// dan generator mengarang ekspresi berbeda antar scene/konsep). Bila
+// trait memang mendefinisikan ekspresi kuat, klausa diturunkan darinya
+// agar tidak melawan trait; selain itu varian default rotasi konsep.
+export const explicitExpressionFor = (trait: string, look?: string, modelType?: string, conceptIndex: number = 0): string => {
+    const t = trait.toLowerCase();
+    if (/deadpan/.test(t)) return 'deadpan expression with direct gaze';
+    if (/soft expression/.test(t)) return 'soft relaxed expression with gentle gaze';
+    if (/tired eyes/.test(t)) return 'tired-eyes candid expression with relaxed gaze';
+    if (/cool attitude|nonchalant/.test(t)) return 'cool nonchalant expression with direct gaze';
+    if (/quirky smile/.test(t)) return 'quirky smile with playful gaze';
+    if (/smile|smiling|grin/.test(t)) return 'candid smile with soft direct gaze';
+    return defaultExpressionFor(look, modelType, conceptIndex);
+};
 const traitWithExpression = (look?: string, modelType?: string, side?: string, conceptIndex: number = 0): string => {
     const trait = traitForSide(look, side);
     if (!trait) return '';
     if (side === 'back') return `${trait.replace(/\.?\s*$/, '.')} Posture: relaxed shoulders, head angled naturally away from the camera, face not visible.`;
-    return EXPLICIT_EXPRESSION_RE.test(trait)
-        ? trait
-        : `${trait.replace(/\.?\s*$/, '.')} Expression: ${defaultExpressionFor(look, modelType, conceptIndex)}.`;
+    return `${trait.replace(/\.?\s*$/, '.')} Expression: ${explicitExpressionFor(trait, look, modelType, conceptIndex)}.`;
 };
 export const deterministicSubject = (look?: string, modelType?: string, side?: string, conceptIndex: number = 0): string => {
     const trait = traitWithExpression(look, modelType, side, conceptIndex);
@@ -532,8 +554,10 @@ export const characterLockBlock = (look?: string, modelType?: string, side?: str
     // "makeup unchanged" bila makeup tidak pernah disebut.
     const dims: string[] = [];
     if (hasDefinedHairstyle(withExpression)) dims.push('hairstyle');
-    if (/\b(eye)?brows?\b/i.test(withExpression)) dims.push('brows');
-    if (/\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|eyeliner|mascara|eyeshadow|foundation|glitter on cheeks|acne patch|kohl|lipstick)\b/i.test(withExpression)) dims.push('makeup');
+    // Scene belakang: keep tidak menyebut brows/makeup/expression
+    // (wajah tidak terlihat; menyebutnya = face rules bocor ke back).
+    if (side !== 'back' && /\b(eye)?brows?\b/i.test(withExpression)) dims.push('brows');
+    if (side !== 'back' && /\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|eyeliner|mascara|eyeshadow|foundation|glitter on cheeks|acne patch|kohl|lipstick)\b/i.test(withExpression)) dims.push('makeup');
     if (side !== 'back' && EXPLICIT_EXPRESSION_RE.test(withExpression)) dims.push('expression'); // scene belakang wajah tidak terlihat: keep tidak menyebut expression
     if (/\b(headphones|earphones|earbuds|glasses|sunglasses|chains|earrings|necklace|bag|watch|ring|piercing|bracelet|choker|lanyard|camera|tote|clutch|brooch|hairpin|barrette|wristband|ear cuffs)\b/i.test(withExpression)) dims.push('signature accessory');
     const keep = dims.length
@@ -593,7 +617,26 @@ export const productDesignLockBlock = (design: ProductDesign | undefined, side?:
     const sideRule = side === 'back'
         ? 'THIS SCENE SHOWS THE BACK: back design fully visible, unobstructed and readable for the whole shot; front design not visible.'
         : 'THIS SCENE SHOWS THE FRONT: front design fully visible and readable; back design not visible and never invented.';
-    return `PRODUCT DESIGN LOCK (MANDATORY, FROM THE REFERENCED GARMENT): Front design: ${front}. Back design: ${back}. ${sideRule} Reproduce referenced artwork and lettering exactly; no extra text, no watermark, no distorted lettering.`;
+    const smallChestRule = isSmallFrontDesign(design) && side !== 'back'
+        ? ' The small chest design must stay fully uncovered and readable: no scarf, headphones, strap or hand across the chest.'
+        : '';
+    return `PRODUCT DESIGN LOCK (MANDATORY, FROM THE REFERENCED GARMENT): Front design: ${front}. Back design: ${back}. ${sideRule}${smallChestRule} Reproduce referenced artwork and lettering exactly; no extra text, no watermark, no distorted lettering.`;
+};
+// Aksesori yang menggantung di leher/dada (syal rajut oversized,
+// headphone/earphone/kamera/lanyard/handuk around neck) menutup logo
+// dada kecil. Bila desain depan kecil di dada, klausa aksesori itu
+// disaring dari look terkunci sebelum masuk prompt/strategi; hijab/
+// pashmina BUKAN syal penutup dada dan tidak disentuh.
+export const CHEST_COVER_ACCESSORY_RE = /\b(knitted scarf|oversized scarf|neck scarf|scarf around (the )?neck|headphones? around (the )?neck|earphones? around (the )?neck|earbuds around (the )?neck|camera around (the )?neck|lanyard around (the )?neck|towel around (the )?neck|discman headphones)\b/i;
+export const isSmallFrontDesign = (design?: ProductDesign): boolean => {
+    const front = sanitizeDesignText(design?.front);
+    return !!front && /\b(small|kecil)\b/i.test(front) && /\b(chest|dada)\b/i.test(front);
+};
+export const lookForDesign = (look?: string, design?: ProductDesign): string | undefined => {
+    if (!look || !isSmallFrontDesign(design) || !CHEST_COVER_ACCESSORY_RE.test(look)) return look;
+    const kept = look.split(/(?<=[.!?])\s+/).flatMap(sentence =>
+        sentence.split(/,\s+/).filter(clause => clause.trim() && !CHEST_COVER_ACCESSORY_RE.test(clause)));
+    return kept.join(', ').replace(/\s+([.!?])/g, '$1').replace(/,\s*,+/g, ',').trim() || look;
 };
 const productLineFor = (side?: string): string => side === 'back'
     ? 'Product worn naturally, back design exactly as in the back reference photo, fully visible, unobstructed and readable; no invented artwork or lettering beyond the reference'
@@ -624,6 +667,10 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
         if (/\bmakeup\b/i.test(lockLine) && !/\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|eyeliner|mascara|brows|eyeshadow|foundation|glitter on cheeks|acne patch)\b/i.test(trait)) errs.push('character-lock-undefined-makeup');
         if (!hasDefinedHairstyle(lockLine)) errs.push('character-lock-hairstyle-undefined');
         if (plan.side !== 'back' && !EXPLICIT_EXPRESSION_RE.test(lockLine)) errs.push('character-lock-expression-missing');
+        if (plan.side !== 'back' && !/\bExpression:/.test(lockLine)) errs.push('character-lock-expression-not-explicit');
+        if (plan.side === 'back' && (/SKIN\/FACE RULES|sharp eyes/i.test(imagePrompt) || /no face morphing/i.test(videoPrompt))) errs.push('back-face-rules');
+        if (plan.side === 'back' && /\b(expression|makeup|brows)\b/i.test(lockLine.split('Keep this exact')[1] || '')) errs.push('back-keep-face-dims');
+        if (isSmallFrontDesign(design) && CHEST_COVER_ACCESSORY_RE.test(lockLine)) errs.push('chest-cover-accessory');
         if (plan.side === 'back' && /direct gaze|smile|smirk|deadpan/i.test(lockLine)) errs.push('back-expression-gaze');
         if (plan.side === 'back' && /\bexpression\b/i.test(lockLine.split('Keep this exact')[1] || '')) errs.push('back-keep-expression');
         if (plan.side === 'back' && /\b(glanc\w*|look\w*|peek\w*)[^.\n]*\bover (one|the) shoulder\b/i.test(stripNegativeSections(imagePrompt + '\n' + videoPrompt))) errs.push('back-glance-over-shoulder');
@@ -723,7 +770,7 @@ ${FACELESS_LOCK}
 ${FACELESS_NEGATIVE}`.trim();
     }
     const charLock = characterLockBlock(characterLook, modelType, plan?.side, conceptIndex);
-    return `${HYPER_REALISM_BASE}
+    return `${plan?.side === 'back' ? HYPER_REALISM_BASE_BACK : HYPER_REALISM_BASE}
 ${designLock ? designLock + '\n' : ''}${charLock ? charLock + '\n' : ''}Subject: ${subject}
 Action: ${action}
 Product: ${product}
@@ -812,7 +859,7 @@ PERSPECTIVE LOCK & ENGINE SAFETY RULES:
 - ${rules}
 
 ${isFaceless ? FACELESS_LOCK + '\n' : ''}NEGATIVE PROMPT:
-${VIDEO_NEGATIVE_PROMPT}${isFaceless ? '\n' + FACELESS_NEGATIVE : ''}`.trim();
+${side === 'back' && !isFaceless ? VIDEO_NEGATIVE_PROMPT.replace('no face morphing\n', '') : VIDEO_NEGATIVE_PROMPT}${isFaceless ? '\n' + FACELESS_NEGATIVE : ''}`.trim();
 };
 
 // P0: hashtag guard per archetype. Hashtag hijab hanya untuk archetype hijab,
@@ -886,6 +933,9 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
       back: concept.product_design?.back_design,
       hasBackImage: !!lock?.hasBackImage,
   };
+  // Look efektif: syal/headphone penutup dada disaring bila desain
+  // depan kecil; dipakai konsisten prompt, strategi, dan caption.
+  if (lock?.look) lock = { ...lock, look: lookForDesign(lock.look, design) };
   // Judul tema konsep wajib selaras lokasi/spot plan: judul berlokasi
   // asing diganti, judul tanpa penanda area diberi penanda area spot.
   if (scenePlans?.length) {
@@ -893,8 +943,10 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
       const rawTitle = typeof concept.title === 'string' ? concept.title.trim() : '';
       const titleArea = rawTitle ? locationAreaExplicit(rawTitle) : undefined;
       if (!rawTitle || (titleArea && titleArea !== scenePlans[0].area) || scrubForeignLocationText(rawTitle, scenePlans[0].area) !== rawTitle) {
-          concept.title = `Candid ${areaLabel}`;
-      } else if (!rawTitle.toLowerCase().includes(areaLabel.split('/')[0].toLowerCase()) && titleArea !== scenePlans[0].area) {
+          concept.title = `Candid di ${areaLabel}`;
+      } else if (!rawTitle.toLowerCase().includes(areaLabel.split('/')[0].toLowerCase())) {
+          // Judul wajib menyebut area spot yang benar-benar dipakai plan,
+          // bukan lokasi bebas Gemini yang tidak ada di scene mana pun.
           concept.title = `${rawTitle.replace(/\s+di\s+\S+$/i, '')} di ${areaLabel}`;
       }
   }

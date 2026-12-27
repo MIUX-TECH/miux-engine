@@ -178,7 +178,7 @@ export interface SceneMatrixOptions {
 export const targetSemanticKey = (t: string): string => {
   const x = t.toLowerCase();
   if (/reveal the back design/.test(x)) return 'back-design-reveal';
-  if (/back design/.test(x)) return 'back-design:' + x.trim();
+  if (/back design/.test(x)) return 'back-design:' + x.split(',')[0].trim();
   if (/hair/.test(x)) return 'hair';
   if (/laugh|grin/.test(x)) return 'laugh';
   if (/phone/.test(x)) return 'phone';
@@ -669,7 +669,17 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   for (const c of closingPool) { if (closings.length === n) break; const k = targetSemanticKey(c); if (!usedSem.has(k) && prevTargetSemCount(k) === 0 && !closings.includes(c)) { closings.push(c); usedSem.add(k); } }
   for (const c of closingPool) { if (closings.length === n) break; const k = targetSemanticKey(c); if (!usedSem.has(k) && !closings.includes(c)) { closings.push(c); usedSem.add(k); } }
   closings.forEach(c => recent.add(c));
-  const closingsBack = pickDistinct(clean(CLOSE_BACK), n, recent);
+  // Kandidat target belakang: urut semantik aksi dasar yang belum dipakai
+// konsep sebelumnya dulu, semantik unik di depan; kandidat cadangan
+// TIDAK di-commit ke recent (hanya target terpilih yang di-commit),
+// agar varian aksi dasar lain tidak ikut habis.
+  const closingsBack = (() => {
+    const pool = shuffle(clean(CLOSE_BACK))
+      .sort((a, b) => prevTargetSemCount(targetSemanticKey(a)) - prevTargetSemCount(targetSemanticKey(b)));
+    const seenSem = new Set<string>(); const head: string[] = []; const tail: string[] = [];
+    for (const c of pool) { const k = targetSemanticKey(c); if (!seenSem.has(k)) { seenSem.add(k); head.push(c); } else tail.push(c); }
+    return [...head, ...tail].slice(0, Math.max(n * 3, 12));
+  })();
   // Prop dihapus: tidak ada barang tambahan di scene mana pun.
   const fabrics = pickDistinct(clean(POOL_FABRIC), n, recent);
   const chains = pickDistinct(clean(POOL_CHAIN), n, recent);
@@ -692,9 +702,13 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     const targetBad = (t: string) => usedTargetSem.has(targetSemanticKey(t)) || prevTargetSemCount(targetSemanticKey(t)) > 0;
     for (let i = 0; i < n; i++) {
       let t = sides[i] === 'back' ? closingsBack[i] : closings[i];
-      if (sides[i] === 'front' && targetBad(t)) {
-        const alt = closings.find(c => !targets.includes(c) && !targetBad(c))
-          || closings.find(c => !targets.includes(c) && !usedTargetSem.has(targetSemanticKey(c)));
+      if (targetBad(t)) {
+        // Anti-repeat target berlaku SEMUA sisi: target belakang tidak
+        // boleh mengulang aksi dasar konsep sebelumnya (sufiks beda
+        // tetap dihitung aksi yang sama).
+        const pool = sides[i] === 'back' ? closingsBack : closings;
+        const alt = pool.find(c => !targets.includes(c) && !targetBad(c))
+          || pool.find(c => !targets.includes(c) && !usedTargetSem.has(targetSemanticKey(c)));
         if (alt) t = alt;
       }
       targets.push(t); usedTargetSem.add(targetSemanticKey(t)); recent.add(t);
