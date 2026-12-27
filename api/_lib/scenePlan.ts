@@ -12,11 +12,28 @@ export interface BeatPlan { time: string; role: string; action: string; camera: 
 // Sisi produk per scene. 'back' HANYA bila foto belakang
 // diupload (kedua sisi terreferensi); tanpa foto belakang semua 'front'.
 export type SceneSide = 'front' | 'back';
+// Kategori produk dari analyze foto (bukan undian). Kategori menentukan
+// pool shot/target/detail/trait yang boleh diundi: template atasan tidak
+// boleh bocor ke bawahan/rok/outer, dan sebaliknya.
+export type ProductCategory = 'top' | 'hoodie' | 'jacket' | 'outer' | 'bottom' | 'skirt' | 'dress' | 'unknown';
+export const normalizeProductCategory = (raw?: string): ProductCategory => {
+  const t = (raw || '').toLowerCase();
+  if (/hoodie|hooded/.test(t)) return 'hoodie';
+  if (/outer|kimono|cardigan|drape|shawl|poncho|cape/.test(t)) return 'outer';
+  if (/jacket|jaket|blazer|coat|parka|bomber/.test(t)) return 'jacket';
+  if (/skirt|rok/.test(t)) return 'skirt';
+  if (/dress|gaun|gamis/.test(t)) return 'dress';
+  if (/bottom|pants|celana|jeans|denim|kulot|trousers|shorts|legging/.test(t)) return 'bottom';
+  if (/top|atasan|tee|t-shirt|kaos|shirt|blouse|sweater|knit/.test(t)) return 'top';
+  return 'unknown';
+};
+export const inferCategoryFromDesign = (front?: string, back?: string): ProductCategory =>
+  normalizeProductCategory(`${front || ''} ${back || ''}`);
 export interface ScenePlan {
   index: number; family: string; spot: string; photoSpot: string; side: SceneSide;
   shot: string; composition: string; camera: string;
   photoAction: string; targetAction: string; beats: BeatPlan[]; area: string; photoLighting: string; videoLighting: string;
-  chain: string; prop: string; fabric: string; label: string;
+  chain: string; prop: string; fabric: string; label: string; category: ProductCategory;
 }
 
 const combo = (a: string[], b: string[], joiner = ', '): string[] =>
@@ -64,26 +81,26 @@ export const POOL_CHAIN = combo(
 // lokasi konsep terundi (areaKeyFor); spot WAJIB satu area dengan lokasi itu,
 // bukan selalu street. Urutan spot = rute jalan kaki, tetangga indeks berdekatan.
 const SPOT_AREAS: Record<string, string[]> = {
-  street: ['curb edge by the parked motorbikes', 'under the street lamp pool of light', 'beside the shuttered shopfront', 'on the zebra crossing corner', 'against the graffiti wall end', 'by the food cart steam', 'alley entrance', 'next to the bus stop pole', 'on the cracked sidewalk tiles', 'under the shop awning drip line', 'beside the stacked crates', 'at the parking row gap', 'by the mural wall corner', 'under the pedestrian bridge shadow', 'beside the row of potted plants', 'at the minimarket frontage edge', 'by the traffic cone cluster', 'along the painted curb line'],
-  cafe: ['window seat with street behind', 'counter edge near the menu board', 'corner table under the pendant lamp', 'doorway threshold of the cafe', 'beside the pastry display glass', 'stool row facing the street', 'near the neon sign reflection', 'by the stacked chairs', 'under the hanging plants', 'at the takeaway pickup shelf', 'beside the chalkboard menu', 'window reflection double frame'],
+  street: ['curb edge by the parked motorbikes', 'under the street lamp pool of light', 'beside the shuttered shopfront', 'on the zebra crossing corner', 'against the graffiti wall end', 'by the food cart steam', 'alley entrance', 'next to the bus stop pole', 'on the cracked sidewalk tiles', 'under the shop awning drip line', 'beside the stacked crates', 'at the parking row gap', 'by the mural wall corner', 'under the pedestrian bridge shadow', 'beside the row of potted plants', 'at the minimarket frontage edge', 'by the traffic cone cluster', 'along the painted curb line', 'skatepark ledge corner'],
+  cafe: ['window seat with street behind', 'counter edge near the menu board', 'corner table under the pendant lamp', 'doorway threshold of the cafe', 'beside the pastry display glass', 'stool row facing the street', 'near the neon sign reflection', 'by the stacked chairs', 'under the hanging plants', 'at the takeaway pickup shelf', 'beside the chalkboard menu', 'cafe window ledge', 'matcha bar counter edge', 'warteg bench row'],
   minimarket: ['drinks fridge door glow', 'snack aisle end cap', 'checkout queue side', 'entrance mat by the glass door', 'instant noodle shelf row', 'freezer chest edge', 'promo stand corner', 'window poster backdrop', 'coffee machine corner', 'parking line outside the glass', 'basket stack beside the door', 'bright aisle vanishing point'],
   campus: ['stairwell landing window', 'corridor pillar shadow', 'classroom doorway frame', 'notice board wall', 'library steps edge', 'canteen bench end', 'courtyard tree shade', 'vending machine glow', 'lecture hall side door', 'shuttle stop bench', 'bike rack row', 'open field fence line'],
-  transit: ['platform yellow line edge', 'train door window reflection', 'station stair mid-landing', 'ticket gate side', 'bench row under the sign', 'pillar with route map', 'escalator side glass', 'waiting area window light', 'footbridge railing', 'exit tunnel entrance', 'vending corner of the station', 'platform end open sky'],
-  home: ['bedroom door frame', 'wardrobe mirror side', 'bookshelf aisle gap', 'desk chair spun sideways', 'window curtain light edge', 'balcony railing view', 'sofa arm perch', 'floor cushion corner', 'kitchen counter corner', 'laundry rack backdrop', 'staircase bottom step', 'front porch step'],
+  transit: ['platform yellow line edge', 'train door side panel', 'station stair mid-landing', 'ticket gate side', 'bench row under the sign', 'pillar with route map', 'escalator side glass', 'waiting area window light', 'footbridge railing', 'exit tunnel entrance', 'vending corner of the station', 'platform end open sky'],
+  home: ['bedroom door frame', 'wardrobe door side', 'bookshelf aisle gap', 'desk chair spun sideways', 'window curtain light edge', 'balcony railing view', 'sofa arm perch', 'floor cushion corner', 'kitchen counter corner', 'laundry rack backdrop', 'staircase bottom step', 'front porch step'],
   market: ['stall awning shade edge', 'produce crate stack side', 'narrow aisle passing point', 'hanging lamp row', 'scale counter corner', 'plastic stool cluster', 'tarpaulin color backdrop', 'ice box beside the stall', 'alley between stalls', 'motorbike parking fringe', 'banner pole base', 'wet concrete reflection patch'],
-  mall: ['escalator landing glass', 'storefront window glow', 'food court table edge', 'atrium railing overlook', 'elevator lobby mirror', 'promo booth corner', 'cinema poster wall', 'parking basement pillar', 'skylight pool on tiles', 'bench by the fountain', 'fitting room corridor entrance', 'rooftop garden door'],
-  gym: ['rack row aisle', 'mirror wall side angle', 'bench press end', 'treadmill window line', 'locker corridor corner', 'mat area edge', 'cable machine frame', 'water station side', 'entrance turnstile', 'stretching corner light', 'dumbbell rack foreground', 'studio door glass'],
+  mall: ['escalator landing glass', 'storefront window glow', 'food court table edge', 'atrium railing overlook', 'elevator lobby pillar', 'promo booth corner', 'cinema poster wall', 'parking basement pillar', 'skylight pool on tiles', 'bench by the fountain', 'fitting room corridor entrance', 'rooftop garden door'],
+  gym: ['rack row aisle', 'gym wall padding side', 'bench press end', 'treadmill window line', 'locker corridor corner', 'mat area edge', 'cable machine frame', 'water station side', 'entrance turnstile', 'stretching corner light', 'dumbbell rack foreground', 'studio door glass', 'padel court glass side', 'padel court bench edge'],
   nature: ['mangrove boardwalk rail', 'beach rock perch', 'park bench under banyan shade', 'riverbank stone step', 'hill viewpoint fence', 'bamboo grove gap', 'waterfall mist edge', 'rice field path bund', 'lake pier end', 'forest trail bend', 'sunset field fence', 'garden stone lantern side'],
   laundry: ['laundromat entrance glass door', 'payment kiosk side', 'plastic basket stack', 'washer row drum doors', 'detergent vending corner', 'folding counter edge', 'dryer wall warm vent', 'waiting bench row', 'front window seat glass', 'tile floor reflection patch', 'lost-and-found shelf', 'laundry bag pile corner'],
   coastal: ['promenade palm shade', 'pier entrance gate', 'mooring post row', 'harbor railing overlook', 'wooden pier plank stretch', 'boat rope coil side', 'canal stone embankment', 'beach rock perch', 'lifeguard tower base', 'seaside bench row', 'sunset viewpoint fence', 'harbor lamp pool of light'],
   rooftop: ['rooftop stair door threshold', 'railing skyline overlook', 'water tank shadow side', 'drying rack terrace line', 'ledge seating edge', 'planter box corner', 'string light pole', 'glass balustrade corner', 'outdoor sofa terrace edge', 'pool deck lounger row', 'infinity pool glass edge', 'pergola shade frame', 'terrace bar ledge side', 'skyline bench row', 'city view corner', 'rooftop garden path'],
-  venue: ['venue entrance queue barrier', 'ticket gate side', 'poster wall lightbox', 'arcade cabinet row glow', 'stage barrier front row', 'amplifier stack side', 'dance floor edge', 'booth seating corner', 'neon sign backdrop', 'photobox curtain entrance', 'bowling lane approach', 'foyer staircase landing'],
-  studio: ['studio door glass', 'gallery white wall bench', 'craft workbench edge', 'shelving aisle gap', 'fitting curtain entrance', 'mirror frame side', 'display table corner', 'record shelf row', 'pottery wheel side', 'flower plinth row', 'warehouse rack aisle', 'skylight pool on floor'],
+  venue: ['venue entrance queue barrier', 'ticket gate side', 'poster wall lightbox', 'arcade cabinet row glow', 'stage barrier front row', 'amplifier stack side', 'dance floor edge', 'booth seating corner', 'neon sign backdrop', 'photobox curtain entrance', 'bowling lane approach', 'foyer staircase landing', 'skatepark ramp edge'],
+  studio: ['studio door glass', 'gallery white wall bench', 'craft workbench edge', 'shelving aisle gap', 'fitting curtain entrance', 'display frame side', 'display table corner', 'record shelf row', 'pottery wheel side', 'flower plinth row', 'warehouse rack aisle', 'skylight pool on floor'],
   workshop: ['open garage doorway daylight', 'cafe racer display side', 'wrench rack wall', 'motorcycle workbench edge', 'tool cabinet corner', 'leather saddle display stand', 'chrome parts shelf row', 'coffee counter beside the workshop window', 'cafe stool row by the garage glass', 'pendant lamp table corner', 'helmet shelf row', 'tire stack beside the roller door'],
   airport: ['departure hall glass wall', 'check-in counter row side', 'luggage carousel edge', 'boarding gate seating row', 'terminal pillar with flight board', 'security queue barrier side', 'duty-free storefront glow', 'arrival hall railing', 'terminal escalator glass', 'passport control counter side', 'waiting bench by the window', 'baggage trolley row'],
   parking: ['basement parking pillar', 'concrete ramp edge', 'parked car row gap', 'fluorescent tube pool of light', 'painted parking line corner', 'ventilation duct shadow', 'ticket machine side', 'concrete wall pipe run', 'stairwell door of the basement', 'motorbike parking row end', 'speed bump crossing point', 'exit sign glow corner'],
   library: ['bookshelf stack aisle', 'reading table lamp row', 'window seat between stacks', 'catalog shelf end', 'quiet corner carrel', 'staircase between floors', 'book return counter side', 'tall shelf ladder side', 'reading amphitheater step', 'archive shelf gap', 'study table partition edge', 'library entrance glass door'],
-  interior: ['doorway threshold frame', 'mirror wall edge', 'window light corner', 'seat edge by the wall', 'curtain backdrop side', 'desk corner glow', 'wardrobe door side', 'sofa arm perch', 'floor cushion corner', 'balcony door glass', 'hallway pillar shadow', 'staircase bottom step'],
+  interior: ['doorway threshold frame', 'wall panel edge', 'window light corner', 'seat edge by the wall', 'curtain backdrop side', 'desk corner glow', 'wardrobe door side', 'sofa arm perch', 'floor cushion corner', 'balcony door glass', 'hallway pillar shadow', 'staircase bottom step'],
 };
 export const POOL_SPOT = Object.values(SPOT_AREAS).flat(); // 250
 
@@ -134,6 +151,19 @@ const pickDistinct = (pool: string[], n: number, recent: Set<string>): string[] 
   out.forEach(p => recent.add(p));
   return out;
 };
+// Picker bias kategori: entri pool kategori didahulukan (detail/target
+// produknya sendiri), pool generik hanya pengisi variasi yang lolos filter.
+const pickBiased = (catPool: string[], genericPool: string[], n: number, recent: Set<string>): string[] => {
+  const out: string[] = [];
+  for (const pool of [catPool, genericPool]) {
+    const fresh = shuffle([...new Set(pool)].filter(x => !recent.has(x) && !out.includes(x)));
+    const rest = shuffle([...new Set(pool)].filter(x => !out.includes(x)));
+    for (const x of [...fresh, ...rest]) { if (out.length >= n) break; out.push(x); }
+    if (out.length >= n) break;
+  }
+  out.forEach(x => recent.add(x));
+  return out;
+};
 // Pemetaan lokasi konsep -> area spot. Urutan spesifik-ke-umum: lokasi
 // bernama khas (laundromat, pier, rooftop cafe, minimarket curb) harus menang
 // atas kata umum di deskripsinya (cafe, curb, street). Tanpa kata kunci
@@ -172,7 +202,7 @@ export const SPOT_AREA_KEYS = Object.keys(SPOT_AREAS);
 export interface SceneMatrixOptions {
   sceneCount: number; chaosLevel: number; locationDesc: string; hasBackImage?: boolean;
   isFaceless?: boolean; isHijab?: boolean; isHandsOnly?: boolean;
-  recentPicks?: Set<string>; lookDesc?: string;
+  recentPicks?: Set<string>; lookDesc?: string; category?: ProductCategory;
 }
 
 export const targetSemanticKey = (t: string): string => {
@@ -419,7 +449,188 @@ export const CONTINUITY_NEW_ELEMENT_RE = /\b(interruption:|friend's hand|cat cro
 export const CONTINUITY_NEW_PROP_RE = /\b(iced tea|iced drink|snack bag|tote bag|keychain|paper bag|water bottle|notebook|lanyard|checks the phone|sips the|holds a phone|helmet by the strap|spins a cap|holds sunglasses)\b/i;
 export const CONTINUITY_CAMERA_RE = /\b(retreats two steps|pacing alongside|pulls back revealing|slides sideways past a foreground|pans short with the turn|follow tracking|tracking dolly|gliding forward alongside)\b/i;
 
-export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lookDesc?: string): string[] => {
+
+// === POOL BERLABEL KATEGORI PRODUK ===
+// Tiap kategori punya shot/detail/target/foto/fabric sendiri yang
+// realistis untuk produknya. Pool generik lama hanya dipakai bila lolos
+// filter kategori (categoryTextOk), jadi residu template atasan
+// (manset lengan, samping dada, sentuh depan produk) tidak bocor ke
+// bawahan/rok, dan detail-close mendarat di detail produk kategori itu
+// (lace/rhinestone/hem, motif outer, gesper jaket, tali hoodie).
+export interface CategoryPools { photo: string[]; detail: string[]; target: string[]; fabric: string[]; reveal: string[] }
+export const CATEGORY_POOLS: Record<ProductCategory, CategoryPools> = {
+  top: {
+    photo: ['standing at the spot facing camera, front design fully visible, hands low away from the design, movement not yet started', 'standing three-quarter at the spot, torso upright, front design readable, movement not yet started'],
+    detail: ['camera pushes into the front design detail exactly as in the front reference, artwork readable', 'front fabric texture and design surface catch light as it moves, lettering sharp', 'fingertips trace beside the front design without covering it, texture in focus'],
+    target: ['shrugs with palms up, front design still readable', 'does a tiny shoulder dance in place, front design bouncing readable', 'points a thumb toward the front design then drops the hand', 'bounces on both heels twice, front design bouncing with the motion'],
+    fabric: ['front panel creases fold and release under gravity, design never warps', 'hem sways gently with the in-place movement then settles, design readable'],
+    reveal: ['continuing the same sway, shoulders settle back so the front design reads flat and clear', 'continuing the same movement, hands drop low away from the front design'],
+  },
+  hoodie: {
+    photo: ['standing at the spot facing camera, drawstring neckline and front panel fully visible, hands low, movement not yet started', 'standing three-quarter at the spot, relaxed drape and ribbed texture readable, movement not yet started', 'standing at the spot with arms relaxed low, front panel unobstructed, movement not yet started'],
+    detail: ['camera pushes into the drawstring and ribbed knit texture, front panel sharp', 'ribbed cuff texture fills the lower frame while the same movement continues', 'front panel fabric creases fold and release, texture readable under flash', 'drawstrings sway gently against the front panel, detail in focus'],
+    target: ['sways side to side, drawstrings swinging with the motion', 'rolls both shoulders back, front panel settling flat and readable', 'bounces on both heels twice, drawstrings bouncing with the motion', 'does a tiny shoulder dance in place, ribbed texture catching light', 'shakes both shoulders loose, drape swinging then settling', 'leans side to side in a loose sway, front panel centered'],
+    fabric: ['drawstrings swing with the in-place movement then settle, front panel never warps', 'ribbed fabric ripples as the arms move in place, texture stays sharp', 'front panel drape bounces softly with the movement, realistic gravity'],
+    reveal: ['continuing the same sway, shoulders settle so the drawstring neckline and front panel read clearly', 'continuing the same movement, hands drop low and the drape settles naturally'],
+  },
+  jacket: {
+    photo: ['standing at the spot facing camera, jacket front structure and pattern fully visible, hands low, movement not yet started', 'standing three-quarter at the spot, shoulder line and front panels readable, movement not yet started', 'standing at the spot with torso upright, jacket front unobstructed, movement not yet started'],
+    detail: ['camera pushes into the metal clasp and pattern alignment on the jacket front, detail sharp', 'pattern weave and front panel texture fill the frame while the same movement continues', 'shoulder structure and sleeve drape in close view, fabric texture readable', 'front panel edge and fastening detail catch light as it moves'],
+    target: ['rolls both shoulders back confidently, jacket front settling flat', 'does a tiny shoulder dance in place, pattern swinging readable', 'sways side to side, jacket panels moving with the motion', 'adjusts stance with hands low, jacket front centered and sharp', 'leans side to side in a loose sway, shoulder line readable', 'bounces both shoulders twice in place, jacket bouncing with the motion'],
+    fabric: ['jacket panels swing gently with the in-place sway then settle, pattern never warps', 'sleeve fabric ripples as the arms move in place, texture stays sharp', 'front panel creases fold under gravity, fastenings stay exactly as referenced'],
+    reveal: ['continuing the same movement, shoulders settle back so the jacket front structure reads clearly', 'continuing the same sway, hands drop low away from the jacket front'],
+  },
+  outer: {
+    photo: ['standing at the spot facing camera, open outer drape and motif fully visible over the inner layer, movement not yet started', 'standing three-quarter at the spot, outer panels falling naturally, motif readable, movement not yet started', 'standing at the spot with arms relaxed low, outer drape unobstructed, movement not yet started'],
+    detail: ['camera pushes into the outer motif and border pattern, artwork readable', 'outer panel fringe and border detail fill the frame while the same movement continues', 'motif surface catches light as the drape moves, pattern never warps', 'open front edge and inner layer contrast in close view, texture sharp'],
+    target: ['sways side to side, outer panels swinging gently with the motif readable', 'rolls both shoulders back, drape settling over the shoulders', 'leans side to side in a loose sway, outer panels flowing', 'does a tiny shoulder dance in place, motif bouncing readable', 'bounces on both heels twice, drape bouncing with the motion', 'raises both hands low with open palms then drops them, panels settling'],
+    fabric: ['outer panels flow with the in-place sway then settle, motif never warps', 'drape swings gently under gravity, border detail stays sharp', 'open front panels ripple as the arms move in place'],
+    reveal: ['continuing the same sway, shoulders settle so the open drape and motif read clearly', 'continuing the same movement, hands drop low and the panels settle naturally'],
+  },
+  bottom: {
+    photo: ['standing at the spot facing camera, full leg line and hem fully visible, hands beside the thighs, movement not yet started', 'standing three-quarter at the spot, waistband to hem readable in frame, movement not yet started', 'standing at the spot with weight shifted casually, both legs and hem unobstructed, movement not yet started', 'standing at the spot with one heel lightly raised, hem detail readable, movement not yet started'],
+    detail: ['camera pushes into the hem detail and leg panel texture, detail sharp', 'side leg panel detail fills the frame while the same movement continues', 'waistband and front seam detail in close view, fabric texture readable', 'hem edge swings in close view, stitching and detail readable', 'leg fabric creases fold and release, panel detail never warps'],
+    target: ['shifts weight side to side, hem swaying and leg line readable', 'taps one heel in place, hem detail bouncing readable', 'sways hips gently in place, leg panels swinging with the motion', 'does a small step in place then settles, full leg line visible', 'rocks weight heel to toe in place, hem swinging gently', 'bounces on both heels twice, hem bouncing with the motion', 'taps one toe twice in place, hem detail catching light', 'leans side to side in a loose sway, waistband to hem readable'],
+    fabric: ['hem sways gently with the in-place movement then settles, leg line readable', 'leg fabric creases fold under gravity, panel detail never warps', 'drape swings gently with the hip sway, texture stays sharp'],
+    reveal: ['continuing the same weight shift, posture straightens so the full leg line and hem read clearly', 'continuing the same sway, hands stay beside the thighs away from the leg panels'],
+  },
+  skirt: {
+    photo: ['standing at the spot facing camera, full skirt drape and hem fully visible, hands low, movement not yet started', 'standing three-quarter at the spot, pleats and hem readable in frame, movement not yet started', 'standing at the spot with weight shifted casually, skirt falling naturally, movement not yet started'],
+    detail: ['camera pushes into the pleat folds and hem detail, texture sharp', 'hem edge and fabric flow fill the frame while the same movement continues', 'waistband and pleat detail in close view, drape readable', 'skirt fabric creases fold and release, hem never warps'],
+    target: ['sways side to side, skirt drape flowing and hem swinging gently', 'shifts weight side to side, pleats opening and settling readable', 'rocks weight heel to toe in place, hem arc swinging softly', 'does a tiny shoulder dance in place, skirt drape bouncing gently', 'leans side to side in a loose sway, full hem visible', 'taps one heel in place, hem detail bouncing readable'],
+    fabric: ['skirt drape flows with the in-place sway then settles, pleats readable', 'hem swings gently under gravity, fabric texture stays sharp', 'pleat folds crease and release with the movement, never warping'],
+    reveal: ['continuing the same sway, posture straightens so the full skirt drape and hem read clearly', 'continuing the same movement, hands drop low away from the pleats'],
+  },
+  dress: {
+    photo: ['standing at the spot facing camera, full dress silhouette and hem fully visible, movement not yet started', 'standing three-quarter at the spot, waist drape and skirt flow readable, movement not yet started', 'standing at the spot with arms relaxed low, dress unobstructed, movement not yet started'],
+    detail: ['camera pushes into the waist drape and fabric texture, detail sharp', 'hem flow and fabric surface fill the frame while the same movement continues', 'neckline and front panel texture in close view, readable under flash'],
+    target: ['sways side to side, dress drape flowing and hem swinging gently', 'rolls both shoulders back, silhouette settling readable', 'shifts weight side to side, skirt flow opening and settling', 'does a tiny shoulder dance in place, drape bouncing gently', 'leans side to side in a loose sway, full silhouette visible'],
+    fabric: ['dress drape flows with the in-place sway then settles, silhouette readable', 'hem swings gently under gravity, texture stays sharp'],
+    reveal: ['continuing the same sway, posture straightens so the full silhouette reads clearly', 'continuing the same movement, hands drop low and the drape settles'],
+  },
+  unknown: {
+    photo: ['standing at the spot facing camera, product fully visible and unobstructed, movement not yet started', 'standing three-quarter at the spot, product readable in frame, movement not yet started'],
+    detail: ['camera pushes into the product surface detail exactly as referenced, texture sharp', 'product fabric detail fills the frame while the same movement continues'],
+    target: ['sways side to side in place, product swinging gently readable', 'rolls both shoulders back, product settling centered', 'shifts weight side to side, product drape readable', 'does a tiny shoulder dance in place, product bouncing readable'],
+    fabric: ['product drape moves with the in-place sway then settles, never warping', 'fabric creases fold under gravity, texture stays sharp'],
+    reveal: ['continuing the same sway, posture straightens so the product reads clearly', 'continuing the same movement, hands drop low away from the product'],
+  },
+};
+// Tambahan pool berkualitas per kategori (foto/detail/target/fabric/
+// reveal realistis, satu gerakan di tempat, tanpa prop baru).
+const CATEGORY_POOL_EXTRA: Record<ProductCategory, CategoryPools> = {
+  top: { photo: ['standing at the spot with shoulders relaxed, front design centered, movement not yet started','standing three-quarter at the spot, hands low, design readable, movement not yet started'],
+    detail: ['front design edge and fabric grain in macro, artwork sharp','sleeve drape and front panel texture catch light together'],
+    target: ['waves one hand overhead, front design still centered','claps hands low twice, design bouncing readable','snaps fingers beside the hip, front design sharp','leans side to side, design swinging readable'],
+    fabric: ['sleeve fabric ripples with the arm movement, design never warps'],
+    reveal: ['continuing the same bounce softer, front design settling readable'] },
+  hoodie: { photo: ['standing at the spot with hands low beside the hips, drawstrings hanging naturally, movement not yet started','standing three-quarter at the spot, ribbed texture readable, movement not yet started'],
+    detail: ['drawstring tips and neckline ribbing in macro, texture sharp','front pouch panel seam detail fills the frame, fabric readable'],
+    target: ['wiggles fingers low beside the hips, drawstrings swaying','taps one heel in place, front panel bouncing gently','raises both hands low then drops them, drape settling','snaps fingers to an imaginary beat, ribbed texture catching light'],
+    fabric: ['back drape behind the shoulders moves softly with the sway, front panel readable'],
+    reveal: ['continuing the same shoulder roll, drawstrings settling against the front panel'] },
+  jacket: { photo: ['standing at the spot with hands low, pattern alignment readable, movement not yet started','standing three-quarter at the spot, sleeve drape natural, movement not yet started'],
+    detail: ['pattern matching across the front panels in close view, weave sharp','cuff and sleeve seam texture fill the frame, jacket detail readable'],
+    target: ['snaps fingers beside the hip, jacket front sharp','claps hands low twice, panels bouncing readable','waves one hand overhead, shoulder line readable','taps one heel in place, pattern swinging gently'],
+    fabric: ['shoulder structure holds its shape through the sway, pattern never warps'],
+    reveal: ['continuing the same bounce softer, jacket front settling flat'] },
+  outer: { photo: ['standing at the spot with panels falling open naturally, motif centered, movement not yet started','standing three-quarter at the spot, border detail readable, movement not yet started'],
+    detail: ['border pattern and fringe ends in macro, motif sharp','inner layer contrast against the motif panel in close view'],
+    target: ['wiggles fingers low beside the hips, panels flowing','taps one heel in place, motif bouncing readable','snaps fingers beside the hip, drape swinging gently','claps hands low twice, border detail catching light'],
+    fabric: ['fringe ends sway with the movement then settle, motif readable'],
+    reveal: ['continuing the same bounce softer, panels settling over the shoulders'] },
+  bottom: { photo: ['standing at the spot with feet apart casually, hem detail readable, movement not yet started','standing three-quarter at the spot, side panel line visible, movement not yet started'],
+    detail: ['hem stitching and panel detail in macro, texture sharp','front seam and waistband detail in close view, fabric readable'],
+    target: ['wiggles fingers low beside the thighs, hem swaying','snaps fingers beside the hip, leg line readable','claps hands low twice, hem bouncing gently','shuffles both feet in place then settles, hem detail visible'],
+    fabric: ['side panel detail catches light through the sway, never warping'],
+    reveal: ['continuing the same heel-to-toe rock, hem settling readable'] },
+  skirt: { photo: ['standing at the spot with hands low, pleats falling naturally, movement not yet started','standing three-quarter at the spot, hem arc readable, movement not yet started'],
+    detail: ['pleat fold shadows and hem stitching in macro, texture sharp','waistband seam and pleat tops in close view, drape readable'],
+    target: ['wiggles fingers low beside the hips, pleats swaying','snaps fingers beside the hip, hem arc swinging','claps hands low twice, drape bouncing gently','shuffles both feet in place then settles, hem visible'],
+    fabric: ['pleat folds open and close softly with the sway, hem readable'],
+    reveal: ['continuing the same bounce softer, pleats settling naturally'] },
+  dress: { photo: ['standing at the spot with hands low, silhouette centered, movement not yet started','standing three-quarter at the spot, waist drape readable, movement not yet started'],
+    detail: ['waist seam and fabric grain in macro, texture sharp','hem stitching and drape flow in close view'],
+    target: ['wiggles fingers low beside the hips, drape flowing','snaps fingers beside the hip, silhouette readable','claps hands low twice, hem bouncing gently','taps one heel in place, skirt flow swinging'],
+    fabric: ['waist drape creases fold softly through the sway, silhouette readable'],
+    reveal: ['continuing the same bounce softer, silhouette settling naturally'] },
+  unknown: { photo: ['standing at the spot with hands low, product centered, movement not yet started'],
+    detail: ['product edge and surface grain in macro, texture sharp'],
+    target: ['snaps fingers beside the hip, product readable','claps hands low twice, product bouncing gently'],
+    fabric: ['product surface catches light through the sway, never warping'],
+    reveal: ['continuing the same bounce softer, product settling readable'] },
+};
+for (const cat of Object.keys(CATEGORY_POOLS) as ProductCategory[]) {
+  const base = CATEGORY_POOLS[cat], extra = CATEGORY_POOL_EXTRA[cat];
+  base.photo.push(...extra.photo); base.detail.push(...extra.detail);
+  base.target.push(...extra.target); base.fabric.push(...extra.fabric);
+  base.reveal.push(...extra.reveal);
+}
+// Tangga shot per kategori: bawahan/rok/dress wajib kaki+hem utuh
+// (medium/waist-up memotong jualan produknya); faceless wajib neck-down
+// (wide full shot melawan crop collarbone-down).
+export const shotArcFor = (category: ProductCategory, isFaceless?: boolean): string[] => {
+  if (isFaceless) {
+    return (category === 'bottom' || category === 'skirt' || category === 'dress')
+      ? ['neck-down full-length shot, head outside frame, legs and hem fully visible', 'neck-down wide shot, head outside frame, waistband to hem visible', 'detail close shot', 'neck-down medium shot, head outside frame, hem visible', 'neck-down wide shot, head outside frame, legs and hem fully visible']
+      : ['neck-down wide shot, head outside frame, torso and product fully visible', 'neck-down medium shot, head outside frame', 'detail close shot', 'neck-down medium close shot, head outside frame', 'neck-down medium shot, head outside frame'];
+  }
+  if (category === 'bottom' || category === 'skirt' || category === 'dress')
+    return ['wide full shot, legs and hem fully visible', 'wide full shot, waistband to hem visible', 'detail close shot', 'medium wide shot, hem fully visible', 'wide full shot, legs and hem fully visible'];
+  if (category === 'outer' || category === 'jacket')
+    return ['wide full shot', 'medium shot', 'detail close shot', 'medium close shot', 'medium shot'];
+  return ['wide full shot', 'medium shot', 'detail close shot', 'medium close shot', 'medium shot'];
+};
+const HOP_RE = /\bhops?\b|\bhopping\b/i;
+const ENERGETIC_RE = /\bhops?\b|lifts one knee|marches in place|jazz hands|fist-pumps/i;
+// Filter kesesuaian teks pool terhadap kategori + chaos. Ini akar poin
+// 1/2/4/5/8: pool yang sama tidak boleh diundi untuk semua produk.
+export const categoryTextOk = (text: string, category: ProductCategory = 'unknown', chaosLevel: number = 3): boolean => {
+  const t = (text || '').toLowerCase();
+  // Lompat: hanya chaos tinggi dan kategori yang masuk akal.
+  if (HOP_RE.test(t) && (chaosLevel < 4 || ['skirt', 'dress', 'jacket', 'outer'].includes(category))) return false;
+  if (ENERGETIC_RE.test(t) && chaosLevel <= 1) return false;
+  if (/lifts one knee/.test(t) && (chaosLevel < 3 || category === 'skirt' || category === 'dress')) return false;
+  // Residu template atasan di bawahan/rok.
+  if (['bottom', 'skirt'].includes(category) &&
+      /sleeve cuff|beside the chest|past the chest|thumbs-up toward camera beside the chest|taps the product front|brushes dust off the product front|chest design|front design|hood only|chest opens|chest-level/.test(t)) return false;
+  if (category === 'dress' && /sleeve cuff|taps the product front|brushes dust off/.test(t)) return false;
+  // Hood/drawstring hanya hoodie; gesper hanya jaket; motif hanya outer/dress/top berdesain.
+  if (/\bhood\b/.test(t) && category !== 'hoodie') return false;
+  if (/drawstring/.test(t) && category !== 'hoodie') return false;
+  if (/metal clasp|fastening detail/.test(t) && category !== 'jacket') return false;
+  if (/leg line|waistband to hem|side leg panel/.test(t) && category !== 'bottom') return false;
+  if (/pleat/.test(t) && !['skirt', 'bottom', 'dress'].includes(category)) return false;
+  // Arah tubuh melawan lock: profil samping/twist/pantulan/cermin.
+  if (/side[- ]profile|profile view|window reflection|mirror reflection|mirror selfie|reflection double|twists? (shoulders|torso|body)|three-quarter then returns/.test(t)) return false;
+  if (/lip balm.*phone|phone screen as mirror|delivery parcel|outfit on hanger|drink between knees|holding outfit/.test(t)) return false;
+  // Prop tangan yang mengancam kontinuitas.
+  if (/holding (a |the )?(phone|coffee|cup|bag|drink)|mask under|checks? (the )?phone|sips? (a |the )?drink/.test(t)) return false;
+  return true;
+};
+// Trait karakter tidak praktis untuk kategori/karakter: lutut memar di
+// balik celana/rok panjang, headphone leher di hijab, kalung di atas
+// hijab, tangan cat di jaket formal, prop kopi/HP/masker di vibe.
+export const lookOkForCategory = (look: string, category: ProductCategory = 'unknown', isHijab?: boolean): boolean => {
+  const t = (look || '').toLowerCase();
+  if (['bottom', 'skirt', 'dress'].includes(category) && /bruised knee|knee bruise|scraped knee/.test(t)) return false;
+  if (isHijab && /headphones? around (the )?neck|earphones? around (the )?neck|gold necklace|necklace over/.test(t)) return false;
+  if (category === 'jacket' && /paint on (the )?hands|paint-stained hands/.test(t)) return false;
+  if (/holding (a |the )?(phone|coffee|cup|bag|drink)|mask under (the )?chin|iced coffee in hand|coffee cup in hand/.test(t)) return false;
+  return true;
+};
+export const scrubLookForCategory = (look?: string, category: ProductCategory = 'unknown', isHijab?: boolean): string | undefined => {
+  if (!look) return look;
+  if (lookOkForCategory(look, category, isHijab)) return look;
+  const kept = look.split(/(?<=[.!?])\s+/).flatMap(sentence =>
+    sentence.split(/,\s+/).filter(clause => clause.trim() && lookOkForCategory(clause, category, isHijab)));
+  return kept.join(', ').replace(/\s+([.!?])/g, '$1').replace(/,\s*,+/g, ',').trim() || look;
+};
+
+export interface ValidatePlanOptions { category?: ProductCategory; chaosLevel?: number; isFaceless?: boolean; isHijab?: boolean }
+export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lookDesc?: string, vopts: ValidatePlanOptions = {}): string[] => {
+  const category = vopts.category || plans[0]?.category || 'unknown';
+  const chaosLevel = vopts.chaosLevel ?? 3;
   const errs: string[] = [];
   const area = plans[0]?.area;
   // Spot-area wajib sama dengan area lokasi konsep terundi.
@@ -471,6 +682,9 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
     // Scene belakang: glance/look over shoulder memutar torso dan
     // menampilkan wajah, melawan face-not-visible + risiko torso turn.
     if ((p.side || 'front') === 'back' && /\b(glanc\w*|look\w*|peek\w*|turn\w* (her|his|their|the)? ?(head|face))[^|]*\bover (one|the) shoulder\b/i.test(all)) errs.push(`back-glance-over-shoulder:${p.index}`);
+    // Spot cermin di scene belakang: pantulan menampilkan sisi depan/
+    // wajah, melawan back perspective + face-not-visible.
+    if ((p.side || 'front') === 'back' && /\bmirror\b/i.test(p.spot)) errs.push(`back-mirror-spot:${p.index}`);
     if (/180[- ]degree turn|turn[- ]reveal|turns? (her|his|their|the) back to/i.test(all)) errs.push(`turn-reveal-forbidden:${p.index}`);
     if (!spotContextOk(p.spot, p.area, locationDesc) || !spotContextOk(p.photoSpot, p.area, locationDesc)) errs.push(`spot-context:${p.index}`);
     if (/against the (chest|product)|strap across|covering the product/.test(p.prop)) errs.push(`prop-covers:${p.index}`);
@@ -492,6 +706,18 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
     // Beat 2 wajib kelanjutan gerakan yang sama, bukan aksi garment baru.
     if (!/continuing the same/i.test(p.beats[1]?.action || '')) errs.push(`beat2-not-continuation:${p.index}`);
     if (BEAT2_GARMENT_ACTION_RE.test(p.beats[1]?.action || '')) errs.push(`beat2-garment-action:${p.index}`);
+    // Kategori produk: residu template kategori lain, lompat chaos
+    // rendah/formal, profil samping/twist/pantulan, duduk vs target
+    // berdiri, shot memotong hem bawahan, faceless wide/eye-level.
+    const planText = [p.photoAction, p.targetAction, p.fabric, p.shot, ...p.beats.map(b => `${b.action} ${b.product}`)].join(' | ');
+    if (!categoryTextOk(planText, category, chaosLevel)) errs.push(`category-residue:${p.index}`);
+    if (HOP_RE.test(p.targetAction) && (chaosLevel < 4 || ['skirt', 'dress', 'jacket', 'outer'].includes(category))) errs.push(`hop-chaos-category:${p.index}`);
+    if (/side[- ]profile|window reflection|mirror reflection|twists? (shoulders|torso|body)/i.test(planText)) errs.push(`perspective-profile-twist:${p.index}`);
+    if (/\b(seated|perched|sitting)\b/i.test(p.photoAction) && /\b(standing|heel|sway|bounce|dance|march|hop)/i.test(p.targetAction)) errs.push(`seated-standing-conflict:${p.index}`);
+    if (['bottom', 'skirt', 'dress'].includes(category) && /^(medium shot|medium close shot|waist-up shot)/i.test(p.shot)) errs.push(`shot-crops-hem:${p.index}`);
+    if (vopts.isFaceless && (/^wide full shot/i.test(p.shot) || /eye[- ]level/i.test(planText))) errs.push(`faceless-framing:${p.index}`);
+    if (p.shot.toLowerCase().startsWith('detail close shot') && (p.side || 'front') === 'front' &&
+        !/detail|texture|motif|hem|pleat|clasp|drawstring|pattern|artwork|lettering|seam|waistband|fringe|border/i.test(p.beats[2]?.action || '')) errs.push(`detail-not-product:${p.index}`);
     p.beats.forEach((b, bi) => { if (bi < 3 && /closing/i.test(b.camera)) errs.push(`closing-camera-early:${p.index}`); });
     if (!p.shot.toLowerCase().includes(p.composition.toLowerCase().replace('tight center crop','tight crop'))) errs.push(`composition-contradiction:${p.index}`);
     if (/seated or perched/i.test(p.photoAction) && !seatSpotOk(p.photoSpot)) errs.push(`seated-spot-mismatch:${p.index}`);
@@ -534,10 +760,16 @@ const PLACE_TERMS: [RegExp, string[]][] = [
   [/\b(kamar kos|bedroom|kamar tidur|boarding room)\b/i, ['home']],
   [/\b(sekolah|school corridor)\b/i, ['campus']],
   [/\b(bandara|airport terminal)\b/i, ['airport']],
+  [/\b(padel)\b/i, ['gym']],
+  [/\b(warteg|angkringan)\b/i, ['cafe', 'market']],
+  [/\b(matcha bar)\b/i, ['cafe']],
+  [/\b(skatepark)\b/i, ['street', 'venue']],
+  [/\b(wisuda|graduation|toga)\b/i, ['campus']],
+  [/\b(pecel lele)\b/i, ['market', 'street']],
 ];
 // Aktivitas/strategi tidak boleh menjanjikan prop atau tangan menutup
 // desain yang dilarang prompt final (plastic bag, phone, hand over print).
-export const STRATEGY_CONTRADICTION_RE = /\b(plastic bag|kantong plastik|shopping bag|paper bag|tote bag|hand over (the )?(print|design|logo|chest)|tangan menutup|menutupi (print|desain|logo|dada)|holding (a |the )?(phone|bag|drink|cup)|checks? (the |her |his )?phone|main (hp|ponsel)|pegang (hp|ponsel|kantong)|sips? (a |the )?drink|iced tea)\b/i;
+export const STRATEGY_CONTRADICTION_RE = /\b(mask under (the )?chin|masker di dagu|holding (a )?(coffee|cup of coffee)|pegang kopi|muddy festival|festival lumpur|night run|lari malam|formal evening guest|tamu formal|plastic bag|kantong plastik|shopping bag|paper bag|tote bag|hand over (the )?(print|design|logo|chest)|tangan menutup|menutupi (print|desain|logo|dada)|holding (a |the )?(phone|bag|drink|cup)|checks? (the |her |his )?phone|main (hp|ponsel)|pegang (hp|ponsel|kantong)|sips? (a |the )?drink|iced tea)\b/i;
 export const scrubStrategyContradictions = (text: string): string => {
   if (!text) return '';
   const kept = text.split(/(?<=[.!?])\s+/).flatMap(sentence =>
@@ -589,8 +821,11 @@ export const validateConceptSet = (sets: ScenePlan[][]): string[] => {
 const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] => {
   const n = Math.max(1, opts.sceneCount || 5);
   const area = areaKeyFor(opts.locationDesc);
+  const category = opts.category || 'unknown';
+  const catPools = CATEGORY_POOLS[category];
   const clean = (pool: string[]) => pool.filter(p =>
-    !(opts.isFaceless && FACE_RE.test(p)) && !(opts.isHijab && HIJAB_RE.test(p)) && spotSemanticOk(p, area) && accessoryOk(p, opts.lookDesc));
+    !(opts.isFaceless && FACE_RE.test(p)) && !(opts.isHijab && HIJAB_RE.test(p)) && spotSemanticOk(p, area) && accessoryOk(p, opts.lookDesc)
+    && categoryTextOk(p, category, opts.chaosLevel));
   const areaSpots = contextSpots(area, opts.locationDesc);
   const sides = assignSceneSides(n, opts.hasBackImage);
   const spotUseCount = (sp: string) => [1, 2, 3, 4, 5, 6].filter(k => recent.has(`__spotuse:${sp}:${k}`)).length;
@@ -616,13 +851,31 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     }
     spots.push(best); candidates.splice(candidates.indexOf(best), 1);
   }
+  // Spot cermin hanya untuk scene depan: tukar spot cermin yang jatuh
+  // di indeks belakang dengan spot non-cermin scene depan (set spot dan
+  // urutan rute tidak berubah, hanya penugasan sisi yang diselaraskan).
+  for (let i = 0; i < spots.length; i++) {
+    if (sides[i] === 'back' && /\bmirror\b/i.test(spots[i])) {
+      const j = spots.findIndex((sp, k) => sides[k] === 'front' && !/\bmirror\b/i.test(sp));
+      if (j >= 0) { [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    }
+  }
   spots.forEach(markSpotUsed);
   // Kontinuitas per scene: spot foto = spot video scene yang sama.
   // Beda scene spotnya berbeda (berdekatan, satu area), tapi dalam satu
   // scene karakter tidak berpindah spot dari foto ke akhir video.
   const photoSpots: string[] = [...spots];
-  const shotsArc = ['wide full shot', 'medium shot', 'detail close shot', 'medium close shot', 'medium shot'];
-  const shotPool = clean(POOL_SHOT).filter(shotCompositionOk);
+  const shotsArc = shotArcFor(category, opts.isFaceless);
+  // Shot kategori (neck-down/hem utuh) tidak ada di POOL_SHOT generik:
+  // rakit dari arc kategori + komposisi pool, tetap satu sumber shot.
+  const compositions = ['subject left third, foreground depth blur', 'subject center, leading lines to product', 'subject right third, negative space left', 'off-center subject, spot depth behind', 'subject left third, leading lines to product'];
+  const categoryShots = [...new Set(shotsArc)].flatMap(arc => compositions.map(c => `${arc}, ${c}`));
+  const shotPool = [...categoryShots, ...clean(POOL_SHOT).filter(shotCompositionOk)]
+    .filter(sh => categoryTextOk(sh, category, opts.chaosLevel))
+    .filter(sh => !opts.isFaceless || !/^wide full shot/i.test(sh))
+    .filter(sh => !['bottom', 'skirt', 'dress'].includes(category) || !/^(medium shot|medium close shot|waist-up shot)/i.test(sh))
+    .filter(sh => !['bottom', 'skirt', 'dress'].includes(category) || !/tight crop|subject low in frame/i.test(sh))
+    .filter(sh => !opts.isFaceless || /^neck-down|^detail close shot/i.test(sh));
   const detailQuota = Math.max(1, Math.ceil(n / 5));
   const shots: string[] = [];
   for (let i = 0; i < n; i++) {
@@ -651,9 +904,9 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     const pick = cands[0] || fallback[0] || pool[0];
     starts.push(pick); recent.add(pick);
   }
-  const reveals = pickDistinct(clean(POOL_BEAT_REVEAL), n, recent);
+  const reveals = pickBiased(clean(catPools.reveal.map(r => r.replace(/^continuing the same [^,]+, /, ''))), clean(POOL_BEAT_REVEAL), n, recent);
   const revealsBack = pickDistinct(clean(REVEAL_BACK), n, recent);
-  const details = pickDistinct(clean(POOL_BEAT_DETAIL), n, recent);
+  const details = pickBiased(clean(catPools.detail), clean(POOL_BEAT_DETAIL), n, recent);
   const detailsBack = pickDistinct(clean(DETAIL_BACK), n, recent);
   const detailsFrontDesign = pickDistinct(clean(DETAIL_FRONT_DESIGN), n, recent);
   // Anti-repeat target lintas konsep: semantik target konsep sebelumnya
@@ -662,7 +915,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   const prevTargetSemCount = (key: string): number =>
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(k => recent.has(`__targetsem:${key}:${k}`)).length;
   // Target semantik unik dalam konsep: satu keluarga makna per scene.
-  const closingPool = shuffle(clean(POOL_BEAT_CLOSING))
+  const closingPool = [...shuffle(clean(catPools.target.flatMap(t => CLOSE_B.map(b => `${t}, ${b}`)))), ...shuffle(clean(POOL_BEAT_CLOSING))]
     .sort((a, b) => prevTargetSemCount(targetSemanticKey(a)) - prevTargetSemCount(targetSemanticKey(b)));
   const closings: string[] = []; const usedSem = new Set<string>();
   for (const c of closingPool) { const k = targetSemanticKey(c); if (!usedSem.has(k) && prevTargetSemCount(k) === 0 && !recent.has(c)) { closings.push(c); usedSem.add(k); if (closings.length === n) break; } }
@@ -681,18 +934,20 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     return [...head, ...tail].slice(0, Math.max(n * 3, 12));
   })();
   // Prop dihapus: tidak ada barang tambahan di scene mana pun.
-  const fabrics = pickDistinct(clean(POOL_FABRIC), n, recent);
+  const fabrics = pickBiased(clean(catPools.fabric.flatMap(f => ['realistic gravity', 'texture stays sharp'].map(b => `${f}, ${b}`))), clean(POOL_FABRIC), n, recent);
   const chains = pickDistinct(clean(POOL_CHAIN), n, recent);
   // Interupsi dihapus: tidak ada elemen baru masuk frame di tengah beat.
   // Aksi foto per scene: seated/perched hanya bila spot foto bisa diduduki.
+  const photoActionCatPool = clean(catPools.photo);
   const photoActionPool = clean(PHOTO_ACTIONS);
   const photoActionBackPool = clean(PHOTO_ACTIONS_BACK);
   const photoActions: string[] = [];
   for (let i = 0; i < n; i++) {
     const pool = sides[i] === 'back' ? photoActionBackPool : photoActionPool;
     const ok = (a: string) => !/seated or perched/i.test(a) || seatSpotOk(photoSpots[i]);
-    const cands = shuffle(pool.filter(a => ok(a) && !photoActions.includes(a) && !recent.has(a)));
-    const fallback = shuffle(pool.filter(a => ok(a) && !photoActions.includes(a)));
+    const catCands = sides[i] === 'back' ? [] : shuffle(photoActionCatPool.filter(a => ok(a) && !photoActions.includes(a) && !recent.has(a)));
+    const cands = [...catCands, ...shuffle(pool.filter(a => ok(a) && !photoActions.includes(a) && !recent.has(a)))];
+    const fallback = [...shuffle(photoActionCatPool.filter(a => ok(a) && !photoActions.includes(a))), ...shuffle(pool.filter(a => ok(a) && !photoActions.includes(a)))];
     const pick = cands[0] || fallback[0] || pool.find(ok) || pool[0];
     photoActions.push(pick); recent.add(pick);
   }
@@ -740,11 +995,11 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
       : c);
     const isDetailShot = shots[i].toLowerCase().startsWith('detail close shot');
     const detailAction = side === 'back' ? detailsBack[i]
-      : isDetailShot ? detailsFrontDesign[i] : details[i];
+      : isDetailShot && category === 'top' ? detailsFrontDesign[i] : details[i];
     const beats: BeatPlan[] = [
       { time: '0.0-2.0s', role: 'hook-start', action: starts[i], camera: sideCams[0], product: side === 'back' ? 'back design clearly visible from the first frame at the same spot, never covered' : 'product clearly visible from the first frame at the same spot, never covered' },
       { time: '2.0-4.5s', role: 'product-reveal', action: side === 'back' ? revealsBack[i] : `continuing the same in-place movement, ${reveals[i]}`, camera: sideCams[1], product: side === 'back' ? 'back design is the hero, exactly as in the back reference and fully readable' : 'product is the hero, front exactly as in the front reference and drape readable' },
-      { time: '4.5-7.0s', role: 'detail-texture', action: `${detailAction}; ${fabrics[i]}`, camera: sideCams[2], product: side === 'back' ? 'back design artwork and lettering in sharp focus, readable, no invented design features' : isDetailShot ? 'front design artwork and lettering in sharp focus, readable, no invented design features' : 'fabric texture and product detail in focus, no invented product features' },
+      { time: '4.5-7.0s', role: 'detail-texture', action: `${detailAction}; ${fabrics[i]}`, camera: sideCams[2], product: side === 'back' ? 'back design artwork and lettering in sharp focus, readable, no invented design features' : isDetailShot ? 'product detail exactly as referenced in sharp focus, readable, no invented design features' : 'fabric texture and product detail in focus, no invented product features' },
       { time: '7.0-10.0s', role: 'target-candid', action: target, camera: sideCams[3], product: side === 'back' ? 'back design stays clearly visible, uncovered and readable through the target action, motion continues to the final frame' : 'product stays clearly visible and uncovered through the target action, motion continues to the final frame' },
     ];
     const photoAction = side === 'back'
@@ -758,6 +1013,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
       index: i, family: families[i], spot: spots[i], photoSpot: photoSpots[i], area, side,
       shot: shots[i], composition: shots[i].split(', ').slice(1).join(', '), camera: sideCams[1],
       photoAction, targetAction: target, beats,
+      category,
       chain: side === 'back' ? 'start pose at the spot -> reveal the back design in place -> continue the same movement into the target action, same spot throughout'
         : chains[i],
       prop: NO_ADDED_PROP, fabric: fabrics[i],
@@ -776,7 +1032,7 @@ export const sampleSceneMatrix = (opts: SceneMatrixOptions): ScenePlan[] => {
     const trialRecent = new Set(baseRecent);
     last = sampleOnce(opts, trialRecent);
     lastTrialRecent = trialRecent;
-    if (validateScenePlans(last, opts.locationDesc, opts.lookDesc).length === 0) {
+    if (validateScenePlans(last, opts.locationDesc, opts.lookDesc, { category: opts.category, chaosLevel: opts.chaosLevel, isFaceless: opts.isFaceless, isHijab: opts.isHijab }).length === 0) {
       trialRecent.forEach(x => baseRecent.add(x));
       return last;
     }
@@ -810,7 +1066,7 @@ frame, tidak pindah lokasi; prop/aksesori hanya yang sudah ada sejak
 foto, tidak ada barang/orang/hewan yang muncul tiba-tiba di tengah
 video; 4 beat adalah tahapan satu gerakan yang sama diteruskan.
 Spot antar-scene berbeda tapi berdekatan dan terkorelasi dalam area yang sama.
-Area spot konsep ini: ${plans[0]?.area || 'street'} (mengikuti lokasi konsep
+Kategori produk konsep ini: ${plans[0]?.category || 'unknown'} (pool shot/target/detail sudah disaring kategori ini; jangan menambah gerakan/template kategori lain). Area spot konsep ini: ${plans[0]?.area || 'street'} (mengikuti lokasi konsep
 terundi). Judul, deskripsi, dan narasi WAJIB berada di area itu; JANGAN
 mengarang lokasi lain (mis. laundromat/pier/mall) bila area bukan itu.
 ${plans.map(p => `Scene ${p.index + 1}: side=${p.side || 'front'} (active_reference WAJIB '${p.side || 'front'}'); family=${p.family}; LABEL=${p.label}; spot (foto dan video SAMA)=${p.spot}; lighting=${p.videoLighting}; shot=${p.shot}; composition=${p.composition}; photo companion action=${p.photoAction}; video target action (beat 4 ONLY, never in photo/description/narration as already happening)=${p.targetAction}; prop=${p.prop}; beats: ${p.beats.map(b => `[${b.time} ${b.role}] ${b.action} / camera: ${b.camera}`).join(' | ')}`).join('\n')}

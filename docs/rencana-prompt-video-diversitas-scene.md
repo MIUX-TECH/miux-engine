@@ -307,3 +307,35 @@ Aturan baru, hanya per scene (bukan per konsep):
   mulai-di-spot; target dan kamera disaring in-place.
 - Validator kontinuitas menolak wording relokasi, elemen/prop baru,
   dan kamera yang mengungkap lokasi baru, di plan maupun prompt final.
+
+## 10. Kategori produk + pool berlabel (keputusan Tzep, 2026-12-27)
+
+Audit 10 produk (jeans, celana lace, outer kimono, rok, celana beige,
+hoodie, 3 jaket, jaket screenshot) menemukan 8 pola: template atasan
+bocor ke bawahan/outer, tangga shot tetap memotong hem, judul/lokasi/
+spot tiga sumber kebenaran, trait tidak praktis, lompat semua chaos,
+ekspresi hilang, watermark/detail desain tidak konsisten,
+profil/twist/pantulan/duduk-vs-berdiri.
+
+Alur baru: analyze dulu, undi kemudian.
+
+1. Gemini membaca fakta garment saja (checklist): kategori
+   (top/hoodie/jacket/outer/bottom/skirt/dress), desain depan/belakang
+   teks persis, motif, label, watermark, screenshot.
+2. Sistem mengundi look/lokasi/aktivitas/spot/shot/target hanya dari
+   pool berlabel yang cocok kategori + karakter + chaos
+   (`CATEGORY_POOLS`, `categoryTextOk`, `lookOkForCategory`).
+   Bawahan/rok/dress wajib kaki+hem utuh; faceless wajib neck-down;
+   lompat hanya chaos >=4 dan bukan rok/dress/jaket/outer;
+   detail-close ke detail kategori (lace/rhinestone/hem, motif outer,
+   gesper jaket, tali hoodie).
+3. Spot adalah satu sumber kebenaran lokasi: judul/strategi hanya
+   boleh menyebut area/sub-lokasi yang ada di daftar spot plan.
+4. Ekspresi kolom wajib (`Expression:`) di lock scene depan;
+   watermark + UI screenshot selalu dikecualikan eksplisit di prompt.
+5. Validator plan + prompt final menolak residu kategori lain.
+
+Yang dipertahankan: design lock teks persis depan/belakang,
+kontinuitas per scene, kuota 3 depan/2 belakang tanpa turn-reveal,
+identitas subjek archetype, beat 2 kelanjutan gerakan, strategi
+dari plan.

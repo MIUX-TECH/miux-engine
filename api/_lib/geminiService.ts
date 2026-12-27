@@ -29,7 +29,7 @@ import {
     findHardConflicts,
     pickLookAndLocation
 } from "./entropyEngine.js";
-import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk, accessoryOk, scrubAccessoryText, artifactOkForArea, sanitizeVideoArtifact, seatSpotOk, CONTINUITY_RELOCATE_RE, CONTINUITY_NEW_ELEMENT_RE, CONTINUITY_NEW_PROP_RE, CONTINUITY_CAMERA_RE, NO_ADDED_PROP, BEAT2_GARMENT_ACTION_RE, scrubStrategyContradictions, STRATEGY_CONTRADICTION_RE } from "./scenePlan.js";
+import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk, accessoryOk, scrubAccessoryText, artifactOkForArea, sanitizeVideoArtifact, seatSpotOk, CONTINUITY_RELOCATE_RE, CONTINUITY_NEW_ELEMENT_RE, CONTINUITY_NEW_PROP_RE, CONTINUITY_CAMERA_RE, NO_ADDED_PROP, BEAT2_GARMENT_ACTION_RE, scrubStrategyContradictions, STRATEGY_CONTRADICTION_RE, ProductCategory, normalizeProductCategory, inferCategoryFromDesign, categoryTextOk, lookOkForCategory, scrubLookForCategory } from "./scenePlan.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
 const HYPER_REALISM_BASE = `
@@ -47,7 +47,7 @@ DETAILS: natural hair dynamics from behind, realistic garment drape without AI s
 `;
 
 const RAW_NEGATIVE_PROMPT = `
-cartoon, 3D render, anime, illustration, painting, text, watermark, logo, low quality, distorted face, bad anatomy, extra fingers,
+cartoon, 3D render, anime, illustration, painting, extra text, watermark, screenshot UI, phone status bar, app buttons, distorted lettering, low quality, distorted face, bad anatomy, extra fingers,
 posing, model behavior, expressive acting,
 cinematic lighting, studio lighting, beauty filter, AI glow, plastic skin, skin smoothing,
 perfect symmetry, airbrushed, digital art, professional photoshoot.
@@ -64,6 +64,8 @@ no garment morphing
 no uncontrolled spin
 no garment side without a reference photo
 no extra text beyond the referenced garment design
+no watermark
+no screenshot UI, phone status bar or app buttons
 no camera jump
 no location change
 no background change
@@ -168,9 +170,14 @@ const conceptProperties = {
     description: "Garment design read from the reference photos. Transcribe clearly legible garment text EXACTLY; ignore watermarks, screenshot UI and background text. If text is not legible, describe placement/size/color only, never invent words.",
     properties: {
       front_design: { type: Type.STRING, description: "Front design in English: garment color, placement, size, artwork color and EXACT legible text in single quotes. Inspect the chest closely: small lettering still counts. Only say 'Plain front, no visible design' if the front truly has no text, logo or artwork at all." },
-      back_design: { type: Type.STRING, description: "Back design in English from the back reference: placement, size, artwork color and EXACT legible text in single quotes, every line. Generic wording like 'large text on the back' without the transcribed words is a failure. 'No back reference supplied' only if there is no back photo." }
+      back_design: { type: Type.STRING, description: "Back design in English from the back reference: placement, size, artwork color and EXACT legible text in single quotes, every line. Generic wording like 'large text on the back' without the transcribed words is a failure. 'No back reference supplied' only if there is no back photo." },
+      category: { type: Type.STRING, description: "Product category, exactly one of: top, hoodie, jacket, outer, bottom, skirt, dress. Judge by the garment itself, not the styling around it." },
+      motif: { type: Type.STRING, description: "Pattern/motif/artwork description in English (e.g. plaid weave, landscape print, lace hem, rhinestone side panels), or 'none'." },
+      label_text: { type: Type.STRING, description: "Visible garment label/brand text transcribed exactly in single quotes, or 'none'. Watermark text is NOT a label." },
+      watermark_text: { type: Type.STRING, description: "Watermark or shop-name overlay text visible in the photo, transcribed, or 'none'. This must be excluded from generated output." },
+      is_screenshot: { type: Type.BOOLEAN, description: "True if the reference is a phone screenshot with status bar, app UI or video controls." }
     },
-    required: ["front_design", "back_design"]
+    required: ["front_design", "back_design", "category", "motif", "label_text", "watermark_text", "is_screenshot"]
   },
   strategy: { type: Type.STRING, description: "Strategi (Bahasa Indonesia)." },
   viralCaption: { type: Type.STRING, description: "Caption sosmed (Bahasa Indonesia)." },
@@ -506,12 +513,21 @@ export const defaultExpressionFor = (look?: string, modelType?: string, conceptI
 // Scene belakang: wajah membelakangi kamera, ekspresi/gaze tidak terlihat
 // dan tidak boleh dijanjikan (direct gaze di scene back = kontradiksi).
 // Klausa ekspresi dibuang dari trait khusus sisi back, diganti postur.
+// Trait wajah (makeup/blush/lip/brows/cheeks/skin wajah/ekspresi) tidak
+// terlihat dari belakang: klausanya dibuang dari lock scene back SAJA,
+// trait rambut/hijab/aksesori signature dipertahankan utuh.
+export const BACK_FACE_TRAIT_RE = /\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|lipstick|eyeliner|mascara|eyeshadow|foundation|brows?|cheeks?|acne patch|glitter on cheeks|freckles|dimples?|septum|nose piercing|forehead|chin|jawline|dewy (skin|cheekbones)|glazed donut skin|skin glow|flushed|smile|smiling|smirk|deadpan|gaze|glance|glancing|eyes|grin|wink|pout|expression|laugh\w*)\b/i;
 export const traitForSide = (look?: string, side?: string): string => {
     const trait = sanitizeCharacterTrait(look);
     if (!trait || side !== 'back') return trait;
-    return trait
-        .replace(/[^.]*\b(smile|smiling|smirk|deadpan|gaze|glance|glancing|eyes|grin|wink|pout|expression)\b[^.]*\.?/gi, '')
-        .replace(/\s{2,}/g, ' ').trim();
+    const kept = trait.split(/(?<=[.!?])\s+/).flatMap(sentence =>
+        sentence.split(/,\s+/).filter(clause => clause.trim() && !BACK_FACE_TRAIT_RE.test(clause)));
+    // Frasa wajah yang menempel di klausa rambut (mis. "wolf cut with
+    // heavy eyeliner") dibuang per frasa, rambutnya dipertahankan.
+    return kept.join(', ')
+        .replace(/\bwith\s+(heavy\s+)?(eyeliner|mascara|blush|makeup|acne patch|septum piercing|glitter on cheeks)\b/gi, '')
+        .replace(/\b(heavy eyeliner|septum piercing|acne patch on (the )?cheek|glitter on cheeks)\b/gi, '')
+        .replace(/\s+([.!?])/g, '$1').replace(/,\s*,+/g, ',').replace(/\s{2,}/g, ' ').trim();
 };
 // Ekspresi eksplisit WAJIB di semua konsep scene depan: klausa
 // "Expression: ..." selalu ditempel, bukan hanya bila trait pool tidak
@@ -526,6 +542,12 @@ export const explicitExpressionFor = (trait: string, look?: string, modelType?: 
     if (/tired eyes/.test(t)) return 'tired-eyes candid expression with relaxed gaze';
     if (/cool attitude|nonchalant/.test(t)) return 'cool nonchalant expression with direct gaze';
     if (/quirky smile/.test(t)) return 'quirky smile with playful gaze';
+    if (/crying makeup/.test(t)) return 'soft melancholic expression with gentle gaze';
+    if (/\bsmirk|bored|unimpressed/.test(t)) return 'relaxed smirk with a sideways glance at the camera';
+    if (/glancing away|looking away|glancing off/.test(t)) return 'relaxed expression glancing slightly off-camera';
+    if (/laugh/.test(t)) return 'candid laughing expression with relaxed gaze';
+    if (/serene|calm|polished|contemplative/.test(t)) return 'calm serene expression with soft gaze';
+    if (/focused|determined/.test(t)) return 'focused expression with determined gaze';
     if (/smile|smiling|grin/.test(t)) return 'candid smile with soft direct gaze';
     return defaultExpressionFor(look, modelType, conceptIndex);
 };
@@ -571,7 +593,8 @@ export const characterLockBlock = (look?: string, modelType?: string, side?: str
 // deterministik ke prompt final. Bila analyze kosong/generik, fallback
 // generik terverifikasi: desain persis foto referensi masing-masing sisi,
 // tanpa mengarang kata/artwork. Watermark/UI screenshot bukan desain.
-export interface ProductDesign { front?: string; back?: string; hasBackImage?: boolean; frontConfirmedPlain?: boolean; backConfirmedPlain?: boolean }
+export interface ProductDesign { front?: string; back?: string; hasBackImage?: boolean; frontConfirmedPlain?: boolean; backConfirmedPlain?: boolean;
+    category?: ProductCategory; motif?: string; labelText?: string; watermarkText?: string; isScreenshot?: boolean }
 // Regresi PR31: Gemini kadang mengembalikan "Plain front, no visible
 // design" / back generik padahal desain berteks jelas. Wording kosong/
 // generik itu BUKAN desain: diperlakukan hilang agar memicu design scan
@@ -600,7 +623,16 @@ export const pickBestProductDesign = (concepts: any[], hasBackImage: boolean): P
     const best = (field: string) => (concepts || [])
         .map(c => c?.product_design?.[field])
         .sort((a, b) => designRichness(b) - designRichness(a))[0];
-    return { front: best('front_design'), back: best('back_design'), hasBackImage };
+    const designs = (concepts || []).map(c => c?.product_design).filter(Boolean);
+    const firstText = (field: string) => designs.map(d => typeof d[field] === 'string' ? d[field].trim() : '')
+        .find(t => t && !/^none$/i.test(t)) || '';
+    const category = normalizeProductCategory(designs.map(d => d.category).find(Boolean))
+        !== 'unknown' ? normalizeProductCategory(designs.map(d => d.category).find(Boolean))
+        : inferCategoryFromDesign(best('front_design'), best('back_design'));
+    return { front: best('front_design'), back: best('back_design'), hasBackImage, category,
+        motif: firstText('motif'), labelText: firstText('label_text'),
+        watermarkText: firstText('watermark_text'),
+        isScreenshot: designs.some(d => d.is_screenshot === true) };
 };
 export const designTextMissing = (design?: ProductDesign): boolean => {
     if (!design) return false;
@@ -609,7 +641,7 @@ export const designTextMissing = (design?: ProductDesign): boolean => {
     return false;
 };
 export const productDesignLockBlock = (design: ProductDesign | undefined, side?: string): string => {
-    if (!design?.hasBackImage && !sanitizeDesignText(design?.front)) return '';
+    if (!design) return '';
     const front = sanitizeDesignText(design?.front) || 'front design exactly as in the front reference photo, same placement, size and colors';
     const back = design?.hasBackImage
         ? (sanitizeDesignText(design?.back) || 'back design exactly as in the back reference photo, same placement, size and colors')
@@ -620,7 +652,15 @@ export const productDesignLockBlock = (design: ProductDesign | undefined, side?:
     const smallChestRule = isSmallFrontDesign(design) && side !== 'back'
         ? ' The small chest design must stay fully uncovered and readable: no scarf, headphones, strap or hand across the chest.'
         : '';
-    return `PRODUCT DESIGN LOCK (MANDATORY, FROM THE REFERENCED GARMENT): Front design: ${front}. Back design: ${back}. ${sideRule}${smallChestRule} Reproduce referenced artwork and lettering exactly; no extra text, no watermark, no distorted lettering.`;
+    // Daftar periksa desain: kategori, motif, label dari analyze;
+    // watermark dan UI screenshot SELALU dikecualikan eksplisit di
+    // setiap prompt, bukan hanya bila Gemini ingat menyebutnya.
+    const checklist = [
+        design.category && design.category !== 'unknown' ? `Product category: ${design.category}.` : '',
+        design.motif && !/^none$/i.test(design.motif) ? `Motif/pattern: ${design.motif.replace(/\.?$/, '')}, reproduce exactly.` : '',
+        design.labelText && !/^none$/i.test(design.labelText) ? `Garment label: ${design.labelText}, keep exactly as referenced.` : '',
+    ].filter(Boolean).join(' ');
+    return `PRODUCT DESIGN LOCK (MANDATORY, FROM THE REFERENCED GARMENT): ${checklist ? checklist + ' ' : ''}Front design: ${front}. Back design: ${back}. ${sideRule}${smallChestRule} Reproduce referenced artwork and lettering exactly; no extra text, no distorted lettering. Ignore any watermark, screenshot UI, phone status bar, app buttons and background text in the reference photo; never reproduce them.`;
 };
 // Aksesori yang menggantung di leher/dada (syal rajut oversized,
 // headphone/earphone/kamera/lanyard/handuk around neck) menutup logo
@@ -638,14 +678,23 @@ export const lookForDesign = (look?: string, design?: ProductDesign): string | u
         sentence.split(/,\s+/).filter(clause => clause.trim() && !CHEST_COVER_ACCESSORY_RE.test(clause)));
     return kept.join(', ').replace(/\s+([.!?])/g, '$1').replace(/,\s*,+/g, ',').trim() || look;
 };
-const productLineFor = (side?: string): string => side === 'back'
-    ? 'Product worn naturally, back design exactly as in the back reference photo, fully visible, unobstructed and readable; no invented artwork or lettering beyond the reference'
-    : GENERIC_PRODUCT;
+const productLineFor = (side?: string, design?: ProductDesign): string => {
+    if (side === 'back') return 'Product worn naturally, back design exactly as in the back reference photo, fully visible, unobstructed and readable; no invented artwork or lettering beyond the reference';
+    switch (design?.category) {
+        case 'bottom': return 'Bottoms worn naturally, full leg line and hem exactly as in the reference photo, fully visible and unobstructed; no invented details beyond the reference';
+        case 'skirt': return 'Skirt worn naturally, full drape, pleats and hem exactly as in the reference photo, fully visible and unobstructed; no invented details beyond the reference';
+        case 'dress': return 'Dress worn naturally, full silhouette and hem exactly as in the reference photo, fully visible and unobstructed; no invented details beyond the reference';
+        case 'outer': return 'Open outer worn naturally over the inner layer, drape and motif exactly as in the reference photo, fully visible and unobstructed; no invented details beyond the reference';
+        case 'jacket': return 'Jacket worn naturally, front structure, pattern and fastenings exactly as in the reference photo, fully visible and unobstructed; no invented details beyond the reference';
+        case 'hoodie': return 'Hoodie worn naturally, drawstring neckline and front panel exactly as in the reference photo, fully visible and unobstructed; no invented details beyond the reference';
+        default: return GENERIC_PRODUCT;
+    }
+};
 
 // Validator koherensi prompt final vs ScenePlan (sumber tunggal).
-export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string, characterLook?: string, design?: ProductDesign, modelType?: string, conceptIndex: number = 0): string[] => {
+export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string, characterLook?: string, design?: ProductDesign, modelType?: string, conceptIndex: number = 0, chaosLevel: number = 3): string[] => {
     if (!plan) return [];
-    const errs: string[] = [...validateScenePlans([plan], locationDesc)];
+    const errs: string[] = [...validateScenePlans([plan], locationDesc, characterLook, { category: design?.category || plan.category, chaosLevel })];
     const photoCore = imagePrompt.replace(/must NOT already perform it:[^.]*\./i, '');
     if (!imagePrompt.includes(plan.photoSpot)) errs.push('photo-spot-missing');
     if (!imagePrompt.includes(plan.photoLighting)) errs.push('photo-lighting-mismatch');
@@ -672,6 +721,13 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
         if (plan.side === 'back' && /\b(expression|makeup|brows)\b/i.test(lockLine.split('Keep this exact')[1] || '')) errs.push('back-keep-face-dims');
         if (isSmallFrontDesign(design) && CHEST_COVER_ACCESSORY_RE.test(lockLine)) errs.push('chest-cover-accessory');
         if (plan.side === 'back' && /direct gaze|smile|smirk|deadpan/i.test(lockLine)) errs.push('back-expression-gaze');
+        if (plan.side === 'back' && BACK_FACE_TRAIT_RE.test(lockLine.split('Keep this exact')[0].replace(/face not visible/gi, ''))) errs.push('back-lock-face-trait');
+        // Klausa Expression tidak boleh melawan trait terkunci konsep
+        // (deadpan/bored/crying/tired/glancing-away + smile/grin/direct
+        // gaze = dua ekspresi bertabrakan dalam satu lock).
+        const exprClause = (lockLine.match(/Expression: ([^.]*)/) || [])[1] || '';
+        if (plan.side !== 'back' && /\b(deadpan|bored|nonchalant|crying makeup|tired eyes|glancing away|looking away)\b/i.test(trait)
+            && /\b(candid smile|cheerful grin|friendly candid smile)\b/i.test(exprClause)) errs.push('trait-expression-contradiction');
         if (plan.side === 'back' && /\bexpression\b/i.test(lockLine.split('Keep this exact')[1] || '')) errs.push('back-keep-expression');
         if (plan.side === 'back' && /\b(glanc\w*|look\w*|peek\w*)[^.\n]*\bover (one|the) shoulder\b/i.test(stripNegativeSections(imagePrompt + '\n' + videoPrompt))) errs.push('back-glance-over-shoulder');
         if (/\bhairstyle\b/i.test(lockLine) && !hasDefinedHairstyle(lockLine)) errs.push('character-lock-keep-hairstyle-undefined');
@@ -734,6 +790,16 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     // Beat 2 kelanjutan gerakan yang sama, bukan aksi garment terpisah.
     if (!/continuing the same/i.test(plan.beats[1]?.action || '')) errs.push('beat2-not-continuation');
     if (BEAT2_GARMENT_ACTION_RE.test(plan.beats[1]?.action || '')) errs.push('beat2-garment-action');
+    // Kategori produk di prompt final: residu template kategori lain,
+    // watermark/screenshot selalu dikecualikan, ekspresi kolom wajib,
+    // detail-close ke detail produk kategori itu.
+    const category = design?.category || plan.category || 'unknown';
+    const promptCore = stripNegativeSections(photoCore + '\n' + videoPrompt);
+    if (!categoryTextOk(promptCore, category, chaosLevel)) errs.push('category-residue-final');
+    if (!/ignore any watermark, screenshot ui/i.test(imagePrompt) || !/ignore any watermark, screenshot ui/i.test(videoPrompt)) errs.push('watermark-screenshot-exclude-missing');
+    if (design && (!imagePrompt.includes('PRODUCT DESIGN LOCK') || !videoPrompt.includes('PRODUCT DESIGN LOCK'))) errs.push('design-lock-missing');
+    if (plan.shot.toLowerCase().startsWith('detail close shot') && plan.side !== 'back' &&
+        !/detail|texture|motif|hem|pleat|clasp|drawstring|pattern|artwork|lettering|seam|waistband|fringe|border/i.test(plan.beats[2]?.action || '')) errs.push('detail-not-product');
     // Subject identitas archetype + trait lock konsisten foto/video.
     if (characterLook && modelType && !isFacelessModel(modelType) && !isHandsOnlyModel(modelType)) {
         const expected = deterministicSubject(characterLook, modelType, plan?.side, conceptIndex);
@@ -750,11 +816,13 @@ const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: bool
     // tetangga (sumber tunggal), bukan teks Gemini yang bisa menyebut spot
     // video / aksi tujuan / fitur produk karangan.
     const subjectRaw = scrubInventedProductFeatures(l.subject_desc, 'Authentic candid subject wearing the product exactly as in the reference');
-    const subject = (!isFaceless && !isHandsOnlyModel(modelType) && (characterLook || modelType))
+    const subject = isFaceless
+        ? `Neck-down ${design?.category && design.category !== 'unknown' ? design.category : 'garment'} framing, head and face completely outside the frame, product drape and fabric texture in focus, wearing the product exactly as in the reference`
+        : (!isHandsOnlyModel(modelType) && (characterLook || modelType))
         ? deterministicSubject(characterLook, modelType, plan?.side, conceptIndex)
         : plan ? subjectRaw.split(plan.spot).join(plan.photoSpot) : subjectRaw;
     const action = plan ? plan.photoAction : scrubInventedProductFeatures(sanitizeActionText(l.action_pose), 'Natural relaxed pose, product fully visible');
-    const product = productLineFor(plan?.side);
+    const product = productLineFor(plan?.side, design);
     const designLock = productDesignLockBlock(design, plan?.side);
     const lighting = plan ? plan.photoLighting : scrubInventedProductFeatures(l.lighting_atmosphere, 'Natural ambient lighting, product clearly readable');
     const angle = plan ? `${plan.shot}, at ${plan.photoSpot}` : scrubInventedProductFeatures(l.camera_angle, 'Eye-level handheld snapshot');
@@ -784,7 +852,7 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
     videoArtifacts = sanitizeVideoArtifact(videoArtifacts, plan?.area);
     const l = logic || {};
     const subject = isFaceless
-        ? sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')
+        ? `Neck-down ${design?.category && design.category !== 'unknown' ? design.category : 'garment'} framing, head and face completely outside the frame, product drape and fabric texture in focus, wearing the product exactly as in the reference`
         : (!isHandsOnlyModel(modelType) && (characterLook || modelType))
         ? deterministicSubject(characterLook, modelType, plan?.side, conceptIndex)
         : scrubInventedProductFeatures(l.subject_desc || fallbackDesc, 'Authentic candid subject wearing the product exactly as in the reference');
@@ -793,7 +861,7 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
         : isFaceless
         ? sanitizeFacelessText(sanitizeActionText(l.subject_movement), 'Natural torso movement and subtle garment fabric sway, neck-down framing held')
         : scrubInventedProductFeatures(sanitizeActionText(l.subject_movement), 'Natural walking cadence and subtle garment fabric sway');
-    const product = productLineFor(plan?.side);
+    const product = productLineFor(plan?.side, design);
     const designLock = productDesignLockBlock(design, plan?.side);
     const scene = plan ? `${plan.videoLighting}; spot: ${plan.spot} (same spot and background as the companion photo, fixed for the whole scene)`
         : isFaceless
@@ -926,23 +994,38 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
           sceneCount: concept.scenes.length, chaosLevel, locationDesc,
           isFaceless, isHijab: /hijab/i.test(modelType || ''), lookDesc: lock?.look,
           hasBackImage: !!lock?.hasBackImage,
+          category: designOverride?.category || inferCategoryFromDesign(concept.product_design?.front_design, concept.product_design?.back_design),
       });
   }
-  const design: ProductDesign = designOverride || {
-      front: concept.product_design?.front_design,
-      back: concept.product_design?.back_design,
-      hasBackImage: !!lock?.hasBackImage,
-  };
+  const design: ProductDesign = designOverride || pickBestProductDesign([concept], !!lock?.hasBackImage);
+  if (!design.category || design.category === 'unknown') design.category = inferCategoryFromDesign(design.front, design.back);
   // Look efektif: syal/headphone penutup dada disaring bila desain
-  // depan kecil; dipakai konsisten prompt, strategi, dan caption.
-  if (lock?.look) lock = { ...lock, look: lookForDesign(lock.look, design) };
+  // depan kecil, trait tidak praktis kategori/karakter disaring;
+  // dipakai konsisten prompt, strategi, dan caption.
+  if (lock?.look) lock = { ...lock, look: scrubLookForCategory(lookForDesign(lock.look, design), design.category, /hijab/i.test(modelType || '')) };
   // Judul tema konsep wajib selaras lokasi/spot plan: judul berlokasi
   // asing diganti, judul tanpa penanda area diberi penanda area spot.
   if (scenePlans?.length) {
       const areaLabel = AREA_LABEL_ID[scenePlans[0].area] || scenePlans[0].area;
       const rawTitle = typeof concept.title === 'string' ? concept.title.trim() : '';
       const titleArea = rawTitle ? locationAreaExplicit(rawTitle) : undefined;
-      if (!rawTitle || (titleArea && titleArea !== scenePlans[0].area) || scrubForeignLocationText(rawTitle, scenePlans[0].area) !== rawTitle) {
+      // Judul sub-lokasi spesifik (fitting room, matcha bar, photobox,
+      // arcade, karaoke, bowling) hanya sah bila spot plan benar-benar
+      // memuatnya di >=2 scene; selain itu judul generik area saja,
+      // jangan menjanjikan tempat yang tidak tampil di scene mana pun.
+      const SPECIFIC_TITLE_TERMS: [RegExp, RegExp][] = [
+          [/fitting room/i, /fitting/i], [/matcha bar/i, /matcha/i],
+          [/photobox|photobooth/i, /photobox|photobooth/i], [/\barcade\b/i, /arcade/i],
+          [/karaoke/i, /karaoke/i], [/bowling/i, /bowling/i],
+          [/rooftop bar/i, /rooftop|terrace bar/i], [/coffee bar/i, /coffee|counter/i],
+          [/padel/i, /padel/i], [/warteg/i, /warteg/i], [/angkringan/i, /angkringan/i],
+          [/skatepark/i, /skatepark/i], [/wisuda|graduation|toga/i, /campus|library|lecture/i],
+          [/night run|lari malam/i, /running track|gym/i], [/muddy|festival lumpur/i, /festival|field/i],
+          [/pecel lele/i, /pecel|stall|market/i], [/basketball|basket/i, /gym|court/i],
+      ];
+      const specificTitleMismatch = SPECIFIC_TITLE_TERMS.some(([term, spotRe]) =>
+          term.test(rawTitle) && scenePlans.filter(pl => spotRe.test(pl.spot)).length < 2);
+      if (!rawTitle || specificTitleMismatch || (titleArea && titleArea !== scenePlans[0].area) || scrubForeignLocationText(rawTitle, scenePlans[0].area) !== rawTitle) {
           concept.title = `Candid di ${areaLabel}`;
       } else if (!rawTitle.toLowerCase().includes(areaLabel.split('/')[0].toLowerCase())) {
           // Judul wajib menyebut area spot yang benar-benar dipakai plan,
@@ -1011,7 +1094,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     let compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan, characterLook, modelType, design, conceptIndex);
     // Validator koherensi + resample deterministik: bila teks Gemini masih
     // bocor, rakit ulang tanpa logic Gemini (plan saja) sampai bersih.
-    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc, characterLook, design, modelType, conceptIndex).length > 0) {
+    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc, characterLook, design, modelType, conceptIndex, chaosLevel).length > 0) {
         // Rakit ulang dari plan saja, TAPI subject_desc Gemini yang sudah
         // ter-scrub dipertahankan — ciri khas karakter tidak boleh hilang
         // hanya karena teks scene lain bocor.
@@ -1391,8 +1474,13 @@ const designScanSchema: Schema = {
         back_design: { type: Type.STRING, description: "Back garment design from second image if supplied: placement, size, artwork color, EXACT legible text in single quotes, every line." },
         front_has_visible_design: { type: Type.BOOLEAN, description: "True if front has any text, logo or artwork, however small." },
         back_has_visible_design: { type: Type.BOOLEAN, description: "True if back has any text, logo or artwork." },
+        category: { type: Type.STRING, description: "Product category, exactly one of: top, hoodie, jacket, outer, bottom, skirt, dress." },
+        motif: { type: Type.STRING, description: "Pattern/motif/artwork description in English, or 'none'." },
+        label_text: { type: Type.STRING, description: "Visible garment label/brand text exactly in single quotes, or 'none'. Watermark is not a label." },
+        watermark_text: { type: Type.STRING, description: "Watermark/shop overlay text in the photo, or 'none'." },
+        is_screenshot: { type: Type.BOOLEAN, description: "True if reference is a phone screenshot with status bar/app UI/video controls." },
     },
-    required: ["front_design", "back_design", "front_has_visible_design", "back_has_visible_design"],
+    required: ["front_design", "back_design", "front_has_visible_design", "back_has_visible_design", "category", "motif", "label_text", "watermark_text", "is_screenshot"],
 };
 // Design scan khusus: dipanggil hanya bila product_design dari respons
 // konsep hilang/plain/generik (regresi PR31). Satu tugas sempit membaca
@@ -1403,8 +1491,9 @@ export const scanProductDesign = async (
 ): Promise<ProductDesign> => {
     const parts: any[] = [{ inlineData: { mimeType, data: base64Image } }];
     if (backImage) parts.push({ inlineData: { mimeType: backImage.mimeType, data: backImage.base64 } });
-    parts.push({ text: `Read ONLY the garment design from the reference photo(s). ${backImage ? 'First image = FRONT of the garment, second image = BACK.' : 'The image shows the FRONT.'}
-For each side: garment color, design placement, size, artwork/text color, and transcribe EVERY legible word of garment lettering EXACTLY inside single quotes, preserving capitalization and line order. Look closely: small chest lettering is a design. Never answer plain/no design if any lettering, logo or artwork is visible. Ignore watermarks, screenshot UI and background text. If a word is truly illegible, describe its placement without inventing the word. Generic answers without the transcribed words are a failure.` });
+    parts.push({ text: `Read ONLY the garment facts from the reference photo(s). ${backImage ? 'First image = FRONT of the garment, second image = BACK.' : 'The image shows the FRONT.'}
+Checklist, every field: (1) category of the garment itself, exactly one of top, hoodie, jacket, outer, bottom, skirt, dress; (2) for each side: garment color, design placement, size, artwork/text color, and transcribe EVERY legible word of garment lettering EXACTLY inside single quotes, preserving capitalization and line order; (3) motif/pattern/artwork (plaid, lace hem, rhinestone panels, landscape print) or 'none'; (4) garment label/brand text exactly or 'none'; (5) watermark/shop overlay text or 'none'; (6) is_screenshot if phone status bar, app UI or video controls are visible.
+Look closely: small chest lettering is a design. Never answer plain/no design if any lettering, logo or artwork is visible. Watermark and screenshot UI are NOT garment design and NOT a label. If a word is truly illegible, describe its placement without inventing the word. Generic answers without the transcribed words are a failure.` });
     const response: GenerateContentResponse = await executeWithKeyPool(apiKey, async (ai, model) => {
         return await ai.models.generateContent({
             model, contents: { parts },
@@ -1412,10 +1501,16 @@ For each side: garment color, design placement, size, artwork/text color, and tr
         });
     }, { baseUrl, preferredModel });
     const parsed = safeJsonParse(response.text || "{}");
+    const cleanField = (v: any) => typeof v === 'string' && !/^none$/i.test(v.trim()) ? v.trim() : '';
     return {
         front: parsed.front_design, back: parsed.back_design, hasBackImage: !!backImage,
         frontConfirmedPlain: parsed.front_has_visible_design === false && !sanitizeDesignText(parsed.front_design),
         backConfirmedPlain: parsed.back_has_visible_design === false && !sanitizeDesignText(parsed.back_design),
+        category: normalizeProductCategory(parsed.category) !== 'unknown'
+            ? normalizeProductCategory(parsed.category)
+            : inferCategoryFromDesign(parsed.front_design, parsed.back_design),
+        motif: cleanField(parsed.motif), labelText: cleanField(parsed.label_text),
+        watermarkText: cleanField(parsed.watermark_text), isScreenshot: parsed.is_screenshot === true,
     };
 };
 // Gabung dua hasil desain: per sisi ambil yang terkaya (teks persis menang).
@@ -1423,6 +1518,10 @@ export const mergeProductDesign = (a: ProductDesign, b: ProductDesign): ProductD
     front: designRichness(b.front) > designRichness(a.front) ? b.front : a.front,
     back: designRichness(b.back) > designRichness(a.back) ? b.back : a.back,
     hasBackImage: a.hasBackImage || b.hasBackImage,
+    category: (b.category && b.category !== 'unknown') ? b.category : a.category,
+    motif: b.motif || a.motif, labelText: b.labelText || a.labelText,
+    watermarkText: b.watermarkText || a.watermarkText,
+    isScreenshot: !!(a.isScreenshot || b.isScreenshot),
     frontConfirmedPlain: !!(a.frontConfirmedPlain || b.frontConfirmedPlain) && !sanitizeDesignText(designRichness(b.front) > designRichness(a.front) ? b.front : a.front),
     backConfirmedPlain: !!(a.backConfirmedPlain || b.backConfirmedPlain) && !sanitizeDesignText(designRichness(b.back) > designRichness(a.back) ? b.back : a.back),
 });
@@ -1463,6 +1562,23 @@ export const generateOutfitConcepts = async (
         // Video specific chaos (capped at level 3 for safety)
         const videoChaosLevel = Math.min(chaosLevel, 3);
 
+        // ANALYZE DULU, UNDI KEMUDIAN: kategori + checklist desain dari
+        // foto menentukan pool yang boleh diundi. Gemini hanya membaca
+        // fakta garment; sistem yang mengundi konsep/scene. Scan gagal
+        // -> kategori unknown (pool generik tersaring ketat), generate
+        // tetap jalan dan design scan pasca-konsep jadi cadangan.
+        let productProfile: ProductDesign = { hasBackImage: !!backImage, category: 'unknown' };
+        try {
+            productProfile = await scanProductDesign(apiKey, base64Image, mimeType, backImage, baseUrl, preferredModel);
+        } catch (e) { console.error('Product profile scan gagal, kategori unknown:', e); }
+        const productCategory = productProfile.category || 'unknown';
+        const isHijabModel = /hijab/i.test(modelType);
+        const filterPool = <T extends { label: string }>(pool: T[]): T[] => {
+            const ok = pool.filter(item => categoryTextOk(item.label, productCategory, chaosLevel)
+                && lookOkForCategory(item.label, productCategory, isHijabModel));
+            return ok.length >= 3 ? ok : pool;
+        };
+
         interface ConceptEntropy {
             conceptNum: number;
             videoArtifacts: { label: string };
@@ -1491,12 +1607,12 @@ export const generateOutfitConcepts = async (
             return fresh.length >= 3 ? fresh : pool;
         };
         const sampleConceptEntropy = (conceptNum: number): ConceptEntropy => {
-            let coreCameraAngle = pickWeightedRandom(getCameraAnglePool(isFacelessBody, !!backImage), chaosLevel, true, recentPicks);
+            let coreCameraAngle = pickWeightedRandom(filterPool(getCameraAnglePool(isFacelessBody, !!backImage)), chaosLevel, true, recentPicks);
 
             if (isProductOnly) {
-                const coreHand = pickWeightedRandom(freshPool(getHandPoolForModel(modelType || "")), chaosLevel, true, recentPicks);
+                const coreHand = pickWeightedRandom(filterPool(freshPool(getHandPoolForModel(modelType || ""))), chaosLevel, true, recentPicks);
                 const coreLocation = pickWeightedRandom(POOL_HAND_LOCATION, chaosLevel, true, recentPicks);
-                const coreActivity = pickConditioned(getHandActivityPool(isWearable), chaosLevel, recentPicks, coreLocation);
+                const coreActivity = pickConditioned(filterPool(getHandActivityPool(isWearable)), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
                 const overlayImperfections: string[] = [];
@@ -1518,23 +1634,23 @@ export const generateOutfitConcepts = async (
                 return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreHand.label, location: coreLocation.name, activity: coreActivity.label, hasBackImage: !!backImage } };
             } else if (isFacelessBody) {
                 const styleKey = mapModelToStyleKey(modelType);
-                const { look: coreFraming0, location: coreLocation } = pickLookAndLocation(freshPool(getStylePool(styleKey, !!backImage)), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
+                const { look: coreFraming0, location: coreLocation } = pickLookAndLocation(filterPool(freshPool(getStylePool(styleKey, !!backImage))), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
                 let coreFraming = coreFraming0;
-                let coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
+                let coreActivity = pickConditioned(filterPool(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody)), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
                 const overlayImperfections: string[] = [];
-                if (chaosLevel >= 2) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
-                if (chaosLevel >= 4) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
-                if (chaosLevel === 5) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
-                coreCameraAngle = pickConditioned(getCameraAnglePool(true, !!backImage), chaosLevel, recentPicks, coreLocation);
+                if (chaosLevel >= 2) overlayImperfections.push(pickConditioned(filterPool(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name })), chaosLevel, recentPicks, coreLocation).label);
+                if (chaosLevel >= 4) overlayImperfections.push(pickConditioned(filterPool(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name })), chaosLevel, recentPicks, coreLocation).label);
+                if (chaosLevel === 5) overlayImperfections.push(pickConditioned(filterPool(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name })), chaosLevel, recentPicks, coreLocation).label);
+                coreCameraAngle = pickConditioned(filterPool(getCameraAnglePool(true, !!backImage)), chaosLevel, recentPicks, coreLocation);
                 validateAndResample(
                     () => ({ look: coreFraming.label, location: coreLocation, activity: coreActivity.label, angle: coreCameraAngle.label, imperfections: overlayImperfections }),
                     (dim) => {
-                        if (dim === 'look') coreFraming = pickConditioned(freshPool(getStylePool(styleKey, !!backImage)), chaosLevel, recentPicks, coreLocation);
-                        else if (dim === 'activity') coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
-                        else if (dim === 'angle') coreCameraAngle = pickConditioned(getCameraAnglePool(true, !!backImage), chaosLevel, recentPicks, coreLocation);
-                        else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label; }
+                        if (dim === 'look') coreFraming = pickConditioned(filterPool(freshPool(getStylePool(styleKey, !!backImage))), chaosLevel, recentPicks, coreLocation);
+                        else if (dim === 'activity') coreActivity = pickConditioned(filterPool(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody)), chaosLevel, recentPicks, coreLocation);
+                        else if (dim === 'angle') coreCameraAngle = pickConditioned(filterPool(getCameraAnglePool(true, !!backImage)), chaosLevel, recentPicks, coreLocation);
+                        else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(filterPool(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name })), chaosLevel, recentPicks, coreLocation).label; }
                     });
 
                 const videoArtifacts = pickVideoArtifact(selectedLocationDesc, videoChaosLevel, recentPicks);
@@ -1552,23 +1668,23 @@ export const generateOutfitConcepts = async (
                 return { conceptNum, videoArtifacts, coreCameraAngle, selectedLocationDesc, promptBlock, lock: { look: coreFraming.label, location: coreLocation.name, activity: coreActivity.label, hasBackImage: !!backImage } };
             } else {
                 const styleKey = mapModelToStyleKey(modelType);
-                const { look: coreLook0, location: coreLocation } = pickLookAndLocation(freshPool(getStylePool(styleKey, !!backImage)), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
+                const { look: coreLook0, location: coreLocation } = pickLookAndLocation(filterPool(freshPool(getStylePool(styleKey, !!backImage))), POOL_HUMAN_LOCATION, chaosLevel, recentPicks, conceptNum);
                 let coreLook = coreLook0;
-                let coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
+                let coreActivity = pickConditioned(filterPool(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody)), chaosLevel, recentPicks, coreLocation);
                 const selectedLocationDesc = `${coreLocation.name} ${coreLocation.desc}`;
 
                 const overlayImperfections: string[] = [];
-                if (chaosLevel >= 2) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
-                if (chaosLevel >= 4) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
-                if (chaosLevel === 5) overlayImperfections.push(pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label);
-                coreCameraAngle = pickConditioned(getCameraAnglePool(false, !!backImage), chaosLevel, recentPicks, coreLocation);
+                if (chaosLevel >= 2) overlayImperfections.push(pickConditioned(filterPool(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name })), chaosLevel, recentPicks, coreLocation).label);
+                if (chaosLevel >= 4) overlayImperfections.push(pickConditioned(filterPool(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name })), chaosLevel, recentPicks, coreLocation).label);
+                if (chaosLevel === 5) overlayImperfections.push(pickConditioned(filterPool(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name })), chaosLevel, recentPicks, coreLocation).label);
+                coreCameraAngle = pickConditioned(filterPool(getCameraAnglePool(false, !!backImage)), chaosLevel, recentPicks, coreLocation);
                 validateAndResample(
                     () => ({ look: coreLook.label, location: coreLocation, activity: coreActivity.label, angle: coreCameraAngle.label, imperfections: overlayImperfections }),
                     (dim) => {
-                        if (dim === 'look') coreLook = pickConditioned(freshPool(getStylePool(styleKey, !!backImage)), chaosLevel, recentPicks, coreLocation);
-                        else if (dim === 'activity') coreActivity = pickConditioned(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody), chaosLevel, recentPicks, coreLocation);
-                        else if (dim === 'angle') coreCameraAngle = pickConditioned(getCameraAnglePool(false, !!backImage), chaosLevel, recentPicks, coreLocation);
-                        else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name }), chaosLevel, recentPicks, coreLocation).label; }
+                        if (dim === 'look') coreLook = pickConditioned(filterPool(freshPool(getStylePool(styleKey, !!backImage))), chaosLevel, recentPicks, coreLocation);
+                        else if (dim === 'activity') coreActivity = pickConditioned(filterPool(getHumanActivityPool(isWearable ?? true, !!backImage, isFacelessBody)), chaosLevel, recentPicks, coreLocation);
+                        else if (dim === 'angle') coreCameraAngle = pickConditioned(filterPool(getCameraAnglePool(false, !!backImage)), chaosLevel, recentPicks, coreLocation);
+                        else if (dim.startsWith('imperfection')) { const i = Number(dim.slice(12)); overlayImperfections[i] = pickConditioned(filterPool(getHumanImperfectionPool({ styleKey, locationName: coreLocation.name })), chaosLevel, recentPicks, coreLocation).label; }
                     });
 
                 const videoArtifacts = pickVideoArtifact(selectedLocationDesc, videoChaosLevel, recentPicks);
@@ -1596,7 +1712,7 @@ export const generateOutfitConcepts = async (
             sceneCount, chaosLevel, locationDesc: e.selectedLocationDesc,
             isFaceless: isFacelessBody, isHijab: /hijab/i.test(modelType),
             isHandsOnly: isProductOnly, recentPicks, lookDesc: e.lock.look,
-            hasBackImage: !!backImage,
+            hasBackImage: !!backImage, category: productCategory,
         }));
 
         if (backImage) negativePrompt = negativePrompt.replace('text, watermark, logo,', 'extra text beyond the referenced garment design, watermark, distorted lettering,');
@@ -1629,6 +1745,9 @@ export const generateOutfitConcepts = async (
         ${backImageContext}
 
         ${coreStyle}
+        >>> PRODUCT PROFILE (DARI ANALYZE FOTO, FAKTA TERKUNCI) <<<
+        Kategori produk: ${productCategory}. Motif: ${productProfile.motif || 'none'}. Label garment: ${productProfile.labelText || 'none'}.
+        Judul/strategi/caption/narasi WAJIB sesuai kategori ini dan area spot SCENE MATRIX tiap konsep; JANGAN menyebut tempat/sub-lokasi (padel, warteg, matcha bar, skatepark, fitting room, photobox, arcade, wisuda) yang tidak ada di daftar spot konsep itu. Watermark dan UI screenshot di foto referensi BUKAN desain: jangan disebut sebagai fitur produk.
 
         >>> STRICT DISTINCT VISUAL & POOL LOCKS (EACH CONCEPT MUST USE ITS ASSIGNED POOL) <<<
         PENTING: Setiap konsep (1, 2, 3) HARUS menggunakan pool visual, lokasi, aktivitas, dan vibe yang BERBEDA sesuai pembagian di bawah ini. JANGAN mencampuradukkan lokasi antar konsep!
@@ -1831,8 +1950,8 @@ export const generateOutfitConcepts = async (
         // Satu desain produk untuk semua konsep: ambil product_design
         // terkaya per sisi lintas konsep; bila masih plain/generik,
         // design scan khusus membaca ulang foto (regresi PR31).
-        let sharedDesign = pickBestProductDesign(data.concepts, !!backImage);
-        if (designTextMissing(sharedDesign)) {
+        let sharedDesign = mergeProductDesign(productProfile, pickBestProductDesign(data.concepts, !!backImage));
+        if (designTextMissing(sharedDesign) && !productProfile.front && !productProfile.back) {
             try {
                 sharedDesign = mergeProductDesign(sharedDesign,
                     await scanProductDesign(apiKey, base64Image, mimeType, backImage, baseUrl, preferredModel));
@@ -2051,12 +2170,16 @@ export const regenerateSingleConcept = async (
         specificPrompt = specificPrompt.split(videoArtifacts.label).join(replacement.label);
         videoArtifacts = replacement;
     }
+    let regenProfile: ProductDesign = { hasBackImage: !!backImage, category: 'unknown' };
+    try {
+        regenProfile = await scanProductDesign(apiKey, base64Image, mimeType, backImage, baseUrl, preferredModel);
+    } catch (e) { console.error('Product profile scan gagal, kategori unknown:', e); }
     const regenScenePlans = sampleSceneMatrix({
         sceneCount: options.sceneCount, chaosLevel, locationDesc: selectedLocationDesc,
         isFaceless: !!modelType && isFacelessModel(modelType),
         isHijab: !!modelType && /hijab/i.test(modelType),
         isHandsOnly: !!modelType && /hands|review/i.test(modelType), recentPicks, lookDesc: regenLock.look,
-        hasBackImage: !!backImage,
+        hasBackImage: !!backImage, category: regenProfile.category || 'unknown',
     });
     const requestContents = {
       parts: [
@@ -2120,8 +2243,8 @@ export const regenerateSingleConcept = async (
 
     const parsed = safeJsonParse(response.text || "{}");
     const concept = (parsed.concepts && Array.isArray(parsed.concepts) && parsed.concepts[0]) ? parsed.concepts[0] : parsed;
-    let regenDesign = pickBestProductDesign([concept], !!backImage);
-    if (designTextMissing(regenDesign)) {
+    let regenDesign = mergeProductDesign(regenProfile, pickBestProductDesign([concept], !!backImage));
+    if (designTextMissing(regenDesign) && !regenProfile.front && !regenProfile.back) {
         try {
             regenDesign = mergeProductDesign(regenDesign,
                 await scanProductDesign(apiKey, base64Image, mimeType, backImage, baseUrl, preferredModel));
