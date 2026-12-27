@@ -516,7 +516,7 @@ export const defaultExpressionFor = (look?: string, modelType?: string, conceptI
 // Trait wajah (makeup/blush/lip/brows/cheeks/skin wajah/ekspresi) tidak
 // terlihat dari belakang: klausanya dibuang dari lock scene back SAJA,
 // trait rambut/hijab/aksesori signature dipertahankan utuh.
-export const BACK_FACE_TRAIT_RE = /\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|lipstick|eyeliner|mascara|eyeshadow|foundation|brows?|cheeks?|acne patch|glitter on cheeks|freckles|dimples?|septum|nose piercing|forehead|chin|jawline|dewy (skin|cheekbones)|glazed donut skin|skin glow|flushed|smile|smiling|smirk|deadpan|gaze|glance|glancing|eyes|grin|wink|pout|expression|laugh\w*)\b/i;
+export const BACK_FACE_TRAIT_RE = /\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|lipstick|eyeliner|mascara|eyeshadow|foundation|brows?|cheeks?|acne patch|glitter on cheeks|freckles|dimples?|septum|nose piercing|forehead|chin|jawline|chewing gum|bubblegum|gum bubble|mouth|teeth|tongue|dewy (skin|cheekbones)|glazed donut skin|skin glow|flushed|smile|smiling|smirk|deadpan|gaze|glance|glancing|eyes|grin|wink|pout|expression|laugh\w*)\b/i;
 export const traitForSide = (look?: string, side?: string): string => {
     const trait = sanitizeCharacterTrait(look);
     if (!trait || side !== 'back') return trait;
@@ -526,7 +526,7 @@ export const traitForSide = (look?: string, side?: string): string => {
     // heavy eyeliner") dibuang per frasa, rambutnya dipertahankan.
     return kept.join(', ')
         .replace(/\bwith\s+(heavy\s+)?(eyeliner|mascara|blush|makeup|acne patch|septum piercing|glitter on cheeks)\b/gi, '')
-        .replace(/\b(heavy eyeliner|septum piercing|acne patch on (the )?cheek|glitter on cheeks)\b/gi, '')
+        .replace(/\b(heavy eyeliner|septum piercing|acne patch on (the )?cheek|glitter on cheeks|chewing gum|bubblegum bubble)\b/gi, '')
         .replace(/\s+([.!?])/g, '$1').replace(/,\s*,+/g, ',').replace(/\s{2,}/g, ' ').trim();
 };
 // Ekspresi eksplisit WAJIB di semua konsep scene depan: klausa
@@ -1047,6 +1047,8 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
           [/\bbench\b/i, /bench/i],
           [/\b(travel|traveling|travelling|liburan)\b/i, /travel|airport|terminal|station/i],
           [/\b(airplane|pesawat|flight)\b/i, /airplane|flight|boarding|departure/i],
+          [/\b(elevator|lift)\b/i, /elevator/i],
+          [/\b(mirror|cermin|glass window|jendela kaca)\b/i, /mirror|glass|window/i],
       ];
       const specificTitleMismatch = SPECIFIC_TITLE_TERMS.some(([term, spotRe]) =>
           term.test(rawTitle) && scenePlans.filter(pl => spotRe.test(pl.spot)).length < 2);
