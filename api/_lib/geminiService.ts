@@ -29,7 +29,7 @@ import {
     findHardConflicts,
     pickLookAndLocation
 } from "./entropyEngine.js";
-import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk, accessoryOk, scrubAccessoryText, artifactOkForArea, sanitizeVideoArtifact, seatSpotOk, CONTINUITY_RELOCATE_RE, CONTINUITY_NEW_ELEMENT_RE, CONTINUITY_NEW_PROP_RE, CONTINUITY_CAMERA_RE, NO_ADDED_PROP } from "./scenePlan.js";
+import { sampleSceneMatrix, sceneMatrixPromptBlock, ScenePlan, validateScenePlans, targetSemanticKey, cameraBase, areaKeyFor, locationAreaExplicit, scrubForeignLocationText, AREA_LABEL_ID, stripConditionalHood, spotContextOk, accessoryOk, scrubAccessoryText, artifactOkForArea, sanitizeVideoArtifact, seatSpotOk, CONTINUITY_RELOCATE_RE, CONTINUITY_NEW_ELEMENT_RE, CONTINUITY_NEW_PROP_RE, CONTINUITY_CAMERA_RE, NO_ADDED_PROP, BEAT2_GARMENT_ACTION_RE, scrubStrategyContradictions, STRATEGY_CONTRADICTION_RE } from "./scenePlan.js";
 
 // === 1. VISUAL DNA & NEGATIVE PROMPTS ===
 const HYPER_REALISM_BASE = `
@@ -356,21 +356,40 @@ export const sanitizeCharacterTrait = (look?: string): string => {
         .trim();
     return out;
 };
-export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiStrategy: any, area?: string): string => {
+export const deriveStrategyLabel = (lock: ConceptLockLabel | undefined, geminiStrategy: any, area?: string, plans?: ScenePlan[]): string => {
     const rawExplanation = typeof geminiStrategy === 'string' ? geminiStrategy.trim() : '';
-    const explanation = scrubAccessoryText(scrubForeignLocationText(rawExplanation, area), lock?.look);
-    if (!lock || (!lock.look && !lock.location)) return explanation;
+    const planArea = plans?.[0]?.area || area;
+    // Penjelasan Gemini dibersihkan dari lokasi asing DAN aktivitas yang
+    // melawan prompt final (prop/phone/tangan menutup desain).
+    const explanation = scrubStrategyContradictions(
+        scrubAccessoryText(scrubForeignLocationText(rawExplanation, planArea), lock?.look));
+    if (!lock || (!lock.look && !lock.location && !plans?.length)) return explanation;
     const parts: string[] = [];
-    if (lock.look) parts.push(`Look terkunci: ${sanitizeCharacterTrait(lock.look)}`);
-    if (lock.location) {
-        const lockArea = locationAreaExplicit(lock.location);
-        const locationLabel = area && lockArea && lockArea !== area
-            ? (AREA_LABEL_ID[area] || area)
-            : lock.location.toLowerCase();
-        parts.push(`lokasi ${locationLabel}`);
+    if (lock?.look) parts.push(`Look terkunci: ${sanitizeCharacterTrait(lock.look)}`);
+    if (plans?.length && planArea) {
+        // Lokasi strategi DARI PLAN: area spot yang benar-benar dipakai +
+        // spot berdekatan antar-scene, bukan nama lokasi lock/Gemini yang
+        // bisa mismatch dengan spot prompt.
+        const spots = [...new Set(plans.map(pl => pl.spot))];
+        parts.push(`lokasi ${AREA_LABEL_ID[planArea] || planArea} (spot berdekatan: ${spots.join('; ')})`);
+        // Aktivitas strategi DARI PLAN: satu gerakan di tempat per scene
+        // menuju target beat 4 plan, bukan aktivitas pool bebas yang bisa
+        // menjanjikan plastic bag/phone/hand-over-print.
+        const targets = plans.map(pl => pl.targetAction.replace(/,.*$/, ''));
+        parts.push(`aktivitas satu gerakan diteruskan di spot yang sama tiap scene, target: ${targets.join('; ')}`);
+    } else {
+        if (lock?.location) {
+            const lockArea = locationAreaExplicit(lock.location);
+            const locationLabel = area && lockArea && lockArea !== area
+                ? (AREA_LABEL_ID[area] || area)
+                : lock.location.toLowerCase();
+            parts.push(`lokasi ${locationLabel}`);
+        }
+        if (lock?.activity && accessoryOk(lock.activity, lock.look) && !STRATEGY_CONTRADICTION_RE.test(lock.activity)) {
+            parts.push(`aktivitas ${lock.activity.trim().toLowerCase()}`);
+        }
     }
-    if (lock.activity && accessoryOk(lock.activity, lock.look)) parts.push(`aktivitas ${lock.activity.trim().toLowerCase()}`);
-    if (lock.hasBackImage) parts.push('desain depan-belakang: scene depan dan belakang terpisah, tanpa berbalik');
+    if (lock?.hasBackImage) parts.push('desain depan-belakang: scene depan dan belakang terpisah, tanpa berbalik');
     const head = parts.join(' · ') + '.';
     return explanation ? `${head} ${explanation}` : head;
 };
@@ -431,15 +450,48 @@ const ARCHETYPE_EXPRESSION_DEFAULT: Record<string, string> = {
     VINTAGE_INDIE: 'contemplative relaxed expression with soft gaze',
     INDIE_SLEAZE_GRUNGE: 'deadpan nonchalant expression with direct gaze',
 };
+// Identitas archetype deterministik: subject prompt TIDAK lagi parafrase
+// bebas Gemini (identitas "Viral Cute Asian Girl" bisa hilang dan trait
+// ekstra karangan bisa inkonsisten antar scene). Subject dirakit sistem:
+// identitas archetype + trait terkunci yang sama persis dengan CHARACTER
+// LOCK, identik di foto dan video semua scene satu konsep.
+export const ARCHETYPE_IDENTITY: Record<string, string> = {
+    TIKTOK_GIRL: 'Viral Cute Asian Girl (TikTok Celeb aesthetic)',
+    KOREAN_SOFTBOY: 'Handsome Korean Guy (cool softboy aesthetic)',
+    HIJAB_MUSLIMAH: 'Hijab Muslimah Model (modest daily aesthetic)',
+    HIJAB_CREATOR: 'Hijab Fashion Creator (modern pashmina aesthetic)',
+    REALISTIC_STREET: 'Cool Gen-Z Boy (streetwear aesthetic)',
+    ELEGANT_POLISHED: 'Chindo Girl (luxury elegant aesthetic)',
+    CLEAN_GIRL: 'Clean Girl (minimalist glowing aesthetic)',
+    EDGY_Y2K: 'Edgy Y2K Girl (flash photography aesthetic)',
+    CORPORATE_SCBD: 'Corporate SCBD professional (smart casual aesthetic)',
+    ATHLEISURE_RUNNER: 'Athleisure Runner (sporty lifestyle aesthetic)',
+    VINTAGE_INDIE: 'Vintage Indie Blok M creative (retro chic aesthetic)',
+    INDIE_SLEAZE_GRUNGE: 'Asian Indie Sleaze (grungy candid flash aesthetic)',
+};
+export const archetypeIdentity = (modelType?: string): string =>
+    ARCHETYPE_IDENTITY[mapModelToStyleKey(modelType || '')] || ARCHETYPE_IDENTITY.TIKTOK_GIRL;
+const traitWithExpression = (look?: string, modelType?: string): string => {
+    const trait = sanitizeCharacterTrait(look);
+    if (!trait) return '';
+    return EXPLICIT_EXPRESSION_RE.test(trait)
+        ? trait
+        : `${trait.replace(/\.?\s*$/, '.')} Expression: ${ARCHETYPE_EXPRESSION_DEFAULT[mapModelToStyleKey(modelType || '')] || ARCHETYPE_EXPRESSION_DEFAULT.TIKTOK_GIRL}.`;
+};
+export const deterministicSubject = (look?: string, modelType?: string): string => {
+    const trait = traitWithExpression(look, modelType);
+    const identity = archetypeIdentity(modelType);
+    return trait
+        ? `${identity} with exactly the locked traits: ${trait} Authentic skin, natural texture, real lighting, wearing the product exactly as in the reference. No extra traits, accessories or hairstyle changes beyond the lock.`
+        : `${identity}, authentic skin, natural texture, real lighting, wearing the product exactly as in the reference.`;
+};
 export const characterLockBlock = (look?: string, modelType?: string): string => {
     const trait = sanitizeCharacterTrait(look);
     if (!trait || isFacelessModel(modelType) || isHandsOnlyModel(modelType)) return '';
     // Ekspresi wajib eksplisit: bila trait pool tidak mendefinisikannya,
     // pakai ekspresi default archetype agar generator tidak mengarang
     // ekspresi berbeda antar scene.
-    const withExpression = EXPLICIT_EXPRESSION_RE.test(trait)
-        ? trait
-        : `${trait.replace(/\.?\s*$/, '.')} Expression: ${ARCHETYPE_EXPRESSION_DEFAULT[mapModelToStyleKey(modelType || '')] || ARCHETYPE_EXPRESSION_DEFAULT.TIKTOK_GIRL}.`;
+    const withExpression = traitWithExpression(look, modelType);
     // Kalimat keep hanya menyebut dimensi yang benar-benar didefinisikan
     // trait terundi — alis bukan hairstyle, dan lock tidak boleh bilang
     // "makeup unchanged" bila makeup tidak pernah disebut.
@@ -483,7 +535,7 @@ const productLineFor = (side?: string): string => side === 'back'
     : GENERIC_PRODUCT;
 
 // Validator koherensi prompt final vs ScenePlan (sumber tunggal).
-export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string, characterLook?: string, design?: ProductDesign): string[] => {
+export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string, characterLook?: string, design?: ProductDesign, modelType?: string): string[] => {
     if (!plan) return [];
     const errs: string[] = [...validateScenePlans([plan], locationDesc)];
     const photoCore = imagePrompt.replace(/must NOT already perform it:[^.]*\./i, '');
@@ -554,6 +606,16 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (CONTINUITY_NEW_PROP_RE.test(beatSection)) errs.push('continuity-new-prop-final');
     if (CONTINUITY_CAMERA_RE.test(beatSection)) errs.push('continuity-camera-relocate-final');
     if (plan.prop !== NO_ADDED_PROP) errs.push('continuity-prop-added');
+    // Beat 2 kelanjutan gerakan yang sama, bukan aksi garment terpisah.
+    if (!/continuing the same/i.test(plan.beats[1]?.action || '')) errs.push('beat2-not-continuation');
+    if (BEAT2_GARMENT_ACTION_RE.test(plan.beats[1]?.action || '')) errs.push('beat2-garment-action');
+    // Subject identitas archetype + trait lock konsisten foto/video.
+    if (characterLook && modelType && !isFacelessModel(modelType) && !isHandsOnlyModel(modelType)) {
+        const expected = deterministicSubject(characterLook, modelType);
+        if (!imagePrompt.includes(expected)) errs.push('subject-identity-photo');
+        if (!videoPrompt.includes(expected)) errs.push('subject-identity-video');
+        if (!imagePrompt.includes(archetypeIdentity(modelType))) errs.push('subject-archetype-missing');
+    }
     return [...new Set(errs)];
 };
 
@@ -563,7 +625,9 @@ const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: bool
     // tetangga (sumber tunggal), bukan teks Gemini yang bisa menyebut spot
     // video / aksi tujuan / fitur produk karangan.
     const subjectRaw = scrubInventedProductFeatures(l.subject_desc, 'Authentic candid subject wearing the product exactly as in the reference');
-    const subject = plan ? subjectRaw.split(plan.spot).join(plan.photoSpot) : subjectRaw;
+    const subject = (!isFaceless && !isHandsOnlyModel(modelType) && (characterLook || modelType))
+        ? deterministicSubject(characterLook, modelType)
+        : plan ? subjectRaw.split(plan.spot).join(plan.photoSpot) : subjectRaw;
     const action = plan ? plan.photoAction : scrubInventedProductFeatures(sanitizeActionText(l.action_pose), 'Natural relaxed pose, product fully visible');
     const product = productLineFor(plan?.side);
     const designLock = productDesignLockBlock(design, plan?.side);
@@ -596,6 +660,8 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
     const l = logic || {};
     const subject = isFaceless
         ? sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')
+        : (!isHandsOnlyModel(modelType) && (characterLook || modelType))
+        ? deterministicSubject(characterLook, modelType)
         : scrubInventedProductFeatures(l.subject_desc || fallbackDesc, 'Authentic candid subject wearing the product exactly as in the reference');
     const movement = plan
         ? `Follow the 4 beats exactly in order as stages of one movement continued in place at the same spot; target action only in beat 4 (${plan.targetAction}); motion continues through the final frame without stopping before the closing beat ends`
@@ -745,10 +811,8 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
   // Judul Gemini tidak boleh mengarang lokasi area lain dari spot-nya.
   if (scenePlans?.length && typeof concept.title === 'string') {
       const titleArea = locationAreaExplicit(concept.title);
-      if (titleArea && titleArea !== scenePlans[0].area) {
-          concept.title = lock?.location
-              ? `${lock.location.toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())} Candid`
-              : `Candid di ${scenePlans[0].photoSpot}`;
+      if ((titleArea && titleArea !== scenePlans[0].area) || scrubForeignLocationText(concept.title, scenePlans[0].area) !== concept.title) {
+          concept.title = `Candid ${AREA_LABEL_ID[scenePlans[0].area] || scenePlans[0].area}`;
       }
   }
   const processedScenes = concept.scenes.map((scene: any, sceneIdx: number) => {
@@ -786,7 +850,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     if (plan) {
         // Narasi/deskripsi/label satu sumber: spot foto scene ini.
         for (const f of ['description', 'narration', 'title']) {
-            if (typeof scene[f] === 'string') scene[f] = scrubInventedProductFeatures(scene[f].split(plan.spot).join(plan.photoSpot), f === 'narration' ? `Produknya jelas terlihat di ${plan.photoSpot}, candid dan stylish.` : f === 'description' ? `Momen candid di ${plan.photoSpot}, produk terlihat jelas sebelum aksi tujuan video.` : scene[f]);
+            if (typeof scene[f] === 'string') scene[f] = scrubStrategyContradictions(scrubForeignLocationText(scrubInventedProductFeatures(scene[f].split(plan.spot).join(plan.photoSpot), f === 'narration' ? `Produknya jelas terlihat di ${plan.photoSpot}, candid dan stylish.` : f === 'description' ? `Momen candid di ${plan.photoSpot}, produk terlihat jelas sebelum aksi tujuan video.` : scene[f]), plan.area)) || (f === 'narration' ? `Produknya jelas terlihat di ${plan.photoSpot}, candid dan stylish.` : f === 'description' ? `Momen candid di ${plan.photoSpot}, produk terlihat jelas sebelum aksi tujuan video.` : scene[f]);
         }
     }
     const characterLook = (!isFaceless && !isHandsOnlyModel(modelType)) ? lock?.look : undefined;
@@ -812,7 +876,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     let compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan, characterLook, modelType, design);
     // Validator koherensi + resample deterministik: bila teks Gemini masih
     // bocor, rakit ulang tanpa logic Gemini (plan saja) sampai bersih.
-    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc, characterLook, design).length > 0) {
+    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc, characterLook, design, modelType).length > 0) {
         // Rakit ulang dari plan saja, TAPI subject_desc Gemini yang sudah
         // ter-scrub dipertahankan — ciri khas karakter tidak boleh hilang
         // hanya karena teks scene lain bocor.
@@ -839,7 +903,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
   const cleaned = dedupeCaptionHashtags(cleanedCaption || 'Candid stylish, produk terlihat jelas.', sanitizeHashtags(concept.hashtags, modelType));
   return {
       ...concept,
-      strategy: deriveStrategyLabel(lock, concept.strategy, conceptArea),
+      strategy: deriveStrategyLabel(lock, concept.strategy, conceptArea, scenePlans),
       viralCaption: cleaned.viralCaption,
       hashtags: cleaned.hashtags,
       scenes: processedScenes
