@@ -471,21 +471,29 @@ export const ARCHETYPE_IDENTITY: Record<string, string> = {
 };
 export const archetypeIdentity = (modelType?: string): string =>
     ARCHETYPE_IDENTITY[mapModelToStyleKey(modelType || '')] || ARCHETYPE_IDENTITY.TIKTOK_GIRL;
-// Varian ekspresi default per archetype: dipilih deterministik dari hash
-// look, jadi konsep dengan look berbeda tidak memakai ekspresi default
-// yang identik semua.
-const ARCHETYPE_EXPRESSION_VARIANTS: Record<string, string[]> = {
+// Varian ekspresi default per archetype (3 varian semua archetype).
+// Dipilih rotasi indeks konsep: konsep 0/1/2 dalam satu request pasti
+// memakai ekspresi default berbeda, deterministik, tidak bergantung
+// hash look yang bisa tabrakan antar konsep.
+export const ARCHETYPE_EXPRESSION_VARIANTS: Record<string, string[]> = {
     TIKTOK_GIRL: ['friendly candid smile with soft direct gaze', 'playful half-smile with a sideways glance at the camera', 'cheerful grin with relaxed direct eyes'],
-    EDGY_Y2K: ['deadpan confident expression with direct gaze', 'nonchalant smirk with a bored sideways glance', 'cool unimpressed stare straight into the lens'],
+    KOREAN_SOFTBOY: ['relaxed gentle gaze with a subtle smile', 'soft half-smile glancing slightly off-camera', 'calm warm expression with direct eyes'],
+    HIJAB_MUSLIMAH: ['warm gentle smile with calm gaze', 'soft cheerful smile with relaxed direct eyes', 'serene friendly expression glancing slightly off-camera'],
+    HIJAB_CREATOR: ['cheerful candid smile with bright gaze', 'playful grin with a sideways glance at the camera', 'warm relaxed smile with soft direct eyes'],
+    REALISTIC_STREET: ['relaxed candid smile with natural gaze', 'easy half-smile glancing off-camera', 'cheerful grin straight into the lens'],
+    ELEGANT_POLISHED: ['polished calm expression with confident gaze', 'soft poised smile with relaxed direct eyes', 'serene confident look glancing slightly off-camera'],
     CLEAN_GIRL: ['fresh soft smile with relaxed gaze', 'calm gentle smile glancing slightly off-camera', 'bright natural smile with soft direct eyes'],
+    EDGY_Y2K: ['deadpan confident expression with direct gaze', 'nonchalant smirk with a bored sideways glance', 'cool unimpressed stare straight into the lens'],
+    CORPORATE_SCBD: ['composed confident expression with a subtle smile', 'relaxed professional smile with direct gaze', 'calm assured look glancing slightly off-camera'],
+    ATHLEISURE_RUNNER: ['focused energetic expression with determined gaze', 'bright post-run grin with relaxed eyes', 'calm confident smile glancing off-camera'],
+    VINTAGE_INDIE: ['contemplative relaxed expression with soft gaze', 'gentle half-smile glancing off-camera', 'warm candid smile with direct eyes'],
+    INDIE_SLEAZE_GRUNGE: ['deadpan nonchalant expression with direct gaze', 'bored smirk with a sideways glance', 'cool tired stare straight into the lens'],
 };
-export const defaultExpressionFor = (look?: string, modelType?: string): string => {
+export const defaultExpressionFor = (look?: string, modelType?: string, conceptIndex: number = 0): string => {
     const key = mapModelToStyleKey(modelType || '');
-    const variants = ARCHETYPE_EXPRESSION_VARIANTS[key];
-    if (!variants?.length) return ARCHETYPE_EXPRESSION_DEFAULT[key] || ARCHETYPE_EXPRESSION_DEFAULT.TIKTOK_GIRL;
-    let h = 0; const seed = look || key;
-    for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-    return variants[h % variants.length];
+    const variants = ARCHETYPE_EXPRESSION_VARIANTS[key] || ARCHETYPE_EXPRESSION_VARIANTS.TIKTOK_GIRL;
+    const idx = ((conceptIndex % variants.length) + variants.length) % variants.length;
+    return variants[idx];
 };
 // Scene belakang: wajah membelakangi kamera, ekspresi/gaze tidak terlihat
 // dan tidak boleh dijanjikan (direct gaze di scene back = kontradiksi).
@@ -497,28 +505,28 @@ export const traitForSide = (look?: string, side?: string): string => {
         .replace(/[^.]*\b(smile|smiling|smirk|deadpan|gaze|glance|glancing|eyes|grin|wink|pout|expression)\b[^.]*\.?/gi, '')
         .replace(/\s{2,}/g, ' ').trim();
 };
-const traitWithExpression = (look?: string, modelType?: string, side?: string): string => {
+const traitWithExpression = (look?: string, modelType?: string, side?: string, conceptIndex: number = 0): string => {
     const trait = traitForSide(look, side);
     if (!trait) return '';
     if (side === 'back') return `${trait.replace(/\.?\s*$/, '.')} Posture: relaxed shoulders, head angled naturally away from the camera, face not visible.`;
     return EXPLICIT_EXPRESSION_RE.test(trait)
         ? trait
-        : `${trait.replace(/\.?\s*$/, '.')} Expression: ${defaultExpressionFor(look, modelType)}.`;
+        : `${trait.replace(/\.?\s*$/, '.')} Expression: ${defaultExpressionFor(look, modelType, conceptIndex)}.`;
 };
-export const deterministicSubject = (look?: string, modelType?: string, side?: string): string => {
-    const trait = traitWithExpression(look, modelType, side);
+export const deterministicSubject = (look?: string, modelType?: string, side?: string, conceptIndex: number = 0): string => {
+    const trait = traitWithExpression(look, modelType, side, conceptIndex);
     const identity = archetypeIdentity(modelType);
     return trait
         ? `${identity} with exactly the locked traits: ${trait} Authentic skin, natural texture, real lighting, wearing the product exactly as in the reference. No extra traits, accessories or hairstyle changes beyond the lock.`
         : `${identity}, authentic skin, natural texture, real lighting, wearing the product exactly as in the reference.`;
 };
-export const characterLockBlock = (look?: string, modelType?: string, side?: string): string => {
+export const characterLockBlock = (look?: string, modelType?: string, side?: string, conceptIndex: number = 0): string => {
     const trait = sanitizeCharacterTrait(look);
     if (!trait || isFacelessModel(modelType) || isHandsOnlyModel(modelType)) return '';
     // Ekspresi wajib eksplisit: bila trait pool tidak mendefinisikannya,
     // pakai ekspresi default archetype agar generator tidak mengarang
     // ekspresi berbeda antar scene.
-    const withExpression = traitWithExpression(look, modelType, side);
+    const withExpression = traitWithExpression(look, modelType, side, conceptIndex);
     // Kalimat keep hanya menyebut dimensi yang benar-benar didefinisikan
     // trait terundi — alis bukan hairstyle, dan lock tidak boleh bilang
     // "makeup unchanged" bila makeup tidak pernah disebut.
@@ -526,7 +534,7 @@ export const characterLockBlock = (look?: string, modelType?: string, side?: str
     if (hasDefinedHairstyle(withExpression)) dims.push('hairstyle');
     if (/\b(eye)?brows?\b/i.test(withExpression)) dims.push('brows');
     if (/\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|eyeliner|mascara|eyeshadow|foundation|glitter on cheeks|acne patch|kohl|lipstick)\b/i.test(withExpression)) dims.push('makeup');
-    if (EXPLICIT_EXPRESSION_RE.test(withExpression)) dims.push('expression');
+    if (side !== 'back' && EXPLICIT_EXPRESSION_RE.test(withExpression)) dims.push('expression'); // scene belakang wajah tidak terlihat: keep tidak menyebut expression
     if (/\b(headphones|earphones|earbuds|glasses|sunglasses|chains|earrings|necklace|bag|watch|ring|piercing|bracelet|choker|lanyard|camera|tote|clutch|brooch|hairpin|barrette|wristband|ear cuffs)\b/i.test(withExpression)) dims.push('signature accessory');
     const keep = dims.length
         ? `Keep this exact ${dims.join(', ').replace(/, ([^,]*)$/, ' and $1')} unchanged in photo and video; do not redesign the character.`
@@ -592,7 +600,7 @@ const productLineFor = (side?: string): string => side === 'back'
     : GENERIC_PRODUCT;
 
 // Validator koherensi prompt final vs ScenePlan (sumber tunggal).
-export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string, characterLook?: string, design?: ProductDesign, modelType?: string): string[] => {
+export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string, characterLook?: string, design?: ProductDesign, modelType?: string, conceptIndex: number = 0): string[] => {
     if (!plan) return [];
     const errs: string[] = [...validateScenePlans([plan], locationDesc)];
     const photoCore = imagePrompt.replace(/must NOT already perform it:[^.]*\./i, '');
@@ -617,6 +625,8 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
         if (!hasDefinedHairstyle(lockLine)) errs.push('character-lock-hairstyle-undefined');
         if (plan.side !== 'back' && !EXPLICIT_EXPRESSION_RE.test(lockLine)) errs.push('character-lock-expression-missing');
         if (plan.side === 'back' && /direct gaze|smile|smirk|deadpan/i.test(lockLine)) errs.push('back-expression-gaze');
+        if (plan.side === 'back' && /\bexpression\b/i.test(lockLine.split('Keep this exact')[1] || '')) errs.push('back-keep-expression');
+        if (plan.side === 'back' && /\b(glanc\w*|look\w*|peek\w*)[^.\n]*\bover (one|the) shoulder\b/i.test(stripNegativeSections(imagePrompt + '\n' + videoPrompt))) errs.push('back-glance-over-shoulder');
         if (/\bhairstyle\b/i.test(lockLine) && !hasDefinedHairstyle(lockLine)) errs.push('character-lock-keep-hairstyle-undefined');
         if (/\bbrows\b/i.test(lockLine.split('Keep this exact')[1] || '') && !/\b(eye)?brows?\b/i.test(lockLine.split('Keep this exact')[0])) errs.push('character-lock-keep-brows-undefined');
     }
@@ -679,7 +689,7 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (BEAT2_GARMENT_ACTION_RE.test(plan.beats[1]?.action || '')) errs.push('beat2-garment-action');
     // Subject identitas archetype + trait lock konsisten foto/video.
     if (characterLook && modelType && !isFacelessModel(modelType) && !isHandsOnlyModel(modelType)) {
-        const expected = deterministicSubject(characterLook, modelType, plan?.side);
+        const expected = deterministicSubject(characterLook, modelType, plan?.side, conceptIndex);
         if (!imagePrompt.includes(expected)) errs.push('subject-identity-photo');
         if (!videoPrompt.includes(expected)) errs.push('subject-identity-video');
         if (!imagePrompt.includes(archetypeIdentity(modelType))) errs.push('subject-archetype-missing');
@@ -687,14 +697,14 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     return [...new Set(errs)];
 };
 
-const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: boolean = false, plan?: ScenePlan, characterLook?: string, modelType?: string, design?: ProductDesign): string => {
+const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: boolean = false, plan?: ScenePlan, characterLook?: string, modelType?: string, design?: ProductDesign, conceptIndex: number = 0): string => {
     const l = logic || {};
     // Dengan ScenePlan: Action/Lighting/Angle deterministik dari spot FOTO
     // tetangga (sumber tunggal), bukan teks Gemini yang bisa menyebut spot
     // video / aksi tujuan / fitur produk karangan.
     const subjectRaw = scrubInventedProductFeatures(l.subject_desc, 'Authentic candid subject wearing the product exactly as in the reference');
     const subject = (!isFaceless && !isHandsOnlyModel(modelType) && (characterLook || modelType))
-        ? deterministicSubject(characterLook, modelType, plan?.side)
+        ? deterministicSubject(characterLook, modelType, plan?.side, conceptIndex)
         : plan ? subjectRaw.split(plan.spot).join(plan.photoSpot) : subjectRaw;
     const action = plan ? plan.photoAction : scrubInventedProductFeatures(sanitizeActionText(l.action_pose), 'Natural relaxed pose, product fully visible');
     const product = productLineFor(plan?.side);
@@ -712,7 +722,7 @@ Angle: ${sanitizeFacelessText(angle, 'Chest-level neck-down handheld snapshot, f
 ${FACELESS_LOCK}
 ${FACELESS_NEGATIVE}`.trim();
     }
-    const charLock = characterLockBlock(characterLook, modelType, plan?.side);
+    const charLock = characterLockBlock(characterLook, modelType, plan?.side, conceptIndex);
     return `${HYPER_REALISM_BASE}
 ${designLock ? designLock + '\n' : ''}${charLock ? charLock + '\n' : ''}Subject: ${subject}
 Action: ${action}
@@ -721,7 +731,7 @@ Lighting: ${lighting}
 Angle: ${angle}${planBlock}`.trim();
 };
 
-export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string, isFaceless: boolean = false, plan?: ScenePlan, characterLook?: string, modelType?: string, design?: ProductDesign): string => {
+export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinematic: boolean, fallbackDesc?: string, activeReference?: string, isFaceless: boolean = false, plan?: ScenePlan, characterLook?: string, modelType?: string, design?: ProductDesign, conceptIndex: number = 0): string => {
     // Artefak difilter per area spot: fluorescent outdoor / flicker yang
     // melawan "no flicker" diganti artefak aman deterministik.
     videoArtifacts = sanitizeVideoArtifact(videoArtifacts, plan?.area);
@@ -729,7 +739,7 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
     const subject = isFaceless
         ? sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')
         : (!isHandsOnlyModel(modelType) && (characterLook || modelType))
-        ? deterministicSubject(characterLook, modelType, plan?.side)
+        ? deterministicSubject(characterLook, modelType, plan?.side, conceptIndex)
         : scrubInventedProductFeatures(l.subject_desc || fallbackDesc, 'Authentic candid subject wearing the product exactly as in the reference');
     const movement = plan
         ? `Follow the 4 beats exactly in order as stages of one movement continued in place at the same spot; target action only in beat 4 (${plan.targetAction}); motion continues through the final frame without stopping before the closing beat ends`
@@ -771,7 +781,7 @@ CONTINUITY LOCK: same model, outfit, product, lighting, spot and background as t
 ${plan.beats.map((b, i) => `BEAT ${i + 1} (${b.time} ${b.role}): ${b.action}. Camera: ${b.camera}. Product: ${b.product}.`).join('\n')}
 Chain: ${plan.chain}. Prop: ${plan.prop}. Fabric: ${plan.fabric}.
 ` : '';
-    const charLock = characterLockBlock(characterLook, modelType, plan?.side);
+    const charLock = characterLockBlock(characterLook, modelType, plan?.side, conceptIndex);
     return `${HYPER_REALISM_VIDEO_BASE}
 
 ${designLock ? designLock + '\n\n' : ''}${charLock ? charLock + '\n\n' : ''}${beatBlock}SUBJECT:
@@ -853,7 +863,7 @@ export const dedupeCaptionHashtags = (caption: any, hashtags: string[]): { viral
     return { viralCaption: text, hashtags: hashtags.filter(t => !seen.has(t.toLowerCase())) };
 };
 
-export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string, lock?: ConceptLockLabel, scenePlans?: ScenePlan[], designOverride?: ProductDesign): UGCConcept => {
+export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string, lock?: ConceptLockLabel, scenePlans?: ScenePlan[], designOverride?: ProductDesign, conceptIndex: number = 0): UGCConcept => {
   if (!concept || !Array.isArray(concept.scenes)) {
       if (!concept) return { title: "", strategy: "", viralCaption: "", hashtags: [], scenes: [] };
       const area0 = locationDesc ? areaKeyFor(locationDesc) : undefined;
@@ -927,7 +937,7 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
         }
     }
     const characterLook = (!isFaceless && !isHandsOnlyModel(modelType)) ? lock?.look : undefined;
-    let compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless, plan, characterLook, modelType, design);
+    let compiledImagePrompt = assembleImagePrompt(visualLogic, scene.description || scene.title, isFaceless, plan, characterLook, modelType, design, conceptIndex);
 
     // Dynamically resolve camera motion per scene if not provided by Gemini, or use Gemini's if valid
     let sceneCamera = videoLogic?.camera_motion;
@@ -946,10 +956,10 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
     }
     const artifacts = videoArtifacts || "Slight motion blur";
     const activeRef = scene.active_reference || 'front';
-    let compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan, characterLook, modelType, design);
+    let compiledVideoPrompt = assembleVideoPrompt(videoLogic, artifacts, isCinematic, scene.description || scene.title, activeRef, isFaceless, plan, characterLook, modelType, design, conceptIndex);
     // Validator koherensi + resample deterministik: bila teks Gemini masih
     // bocor, rakit ulang tanpa logic Gemini (plan saja) sampai bersih.
-    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc, characterLook, design, modelType).length > 0) {
+    if (plan && validateCoherence(compiledImagePrompt, compiledVideoPrompt, plan, locationDesc, characterLook, design, modelType, conceptIndex).length > 0) {
         // Rakit ulang dari plan saja, TAPI subject_desc Gemini yang sudah
         // ter-scrub dipertahankan — ciri khas karakter tidak boleh hilang
         // hanya karena teks scene lain bocor.
@@ -957,8 +967,8 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
             scrubInventedProductFeatures(visualLogic?.subject_desc || videoLogic?.subject_desc, ''),
             lock?.look) || undefined;
         const keptLogic = keptSubject ? { subject_desc: keptSubject } : null;
-        compiledImagePrompt = assembleImagePrompt(keptLogic, undefined, isFaceless, plan, characterLook, modelType, design);
-        compiledVideoPrompt = assembleVideoPrompt(keptLogic, artifacts, false, undefined, activeRef, isFaceless, plan, characterLook, modelType, design);
+        compiledImagePrompt = assembleImagePrompt(keptLogic, undefined, isFaceless, plan, characterLook, modelType, design, conceptIndex);
+        compiledVideoPrompt = assembleVideoPrompt(keptLogic, artifacts, false, undefined, activeRef, isFaceless, plan, characterLook, modelType, design, conceptIndex);
     }
 
     const newScene = {
@@ -1778,7 +1788,7 @@ export const generateOutfitConcepts = async (
         }
         data.concepts = data.concepts.map((c, idx) => {
             const entropy = conceptEntropies[idx] || conceptEntropies[0];
-            return processConcept(c, options, entropy.videoArtifacts.label, entropy.selectedLocationDesc, videoChaosLevel, modelType, entropy.lock, conceptScenePlans[idx], sharedDesign);
+            return processConcept(c, options, entropy.videoArtifacts.label, entropy.selectedLocationDesc, videoChaosLevel, modelType, entropy.lock, conceptScenePlans[idx], sharedDesign, idx);
         });
 
         return data;

@@ -377,7 +377,7 @@ const DETAIL_FRONT_DESIGN = [
   'front design surface catches light as the fabric moves, artwork stays readable',
 ];
 const CLOSE_BACK = combo([
-  'glances over one shoulder at camera, back design still fully readable',
+  'settles into a still back pose, head angled away from camera, back design fully readable',
   'does a tiny shoulder dance with the back to camera, back design bouncing readable',
   'sways side to side, back design swinging but readable to the last frame',
   'points a thumb over the shoulder toward the back design then drops the hand',
@@ -390,7 +390,7 @@ const PHOTO_ACTIONS_BACK = [
   'standing at the spot with the back three-quarter to camera, back design fully visible and unobstructed, movement not yet started',
   'standing at the spot with the back to camera, back design centered and readable, about to begin the movement',
   'leaning lightly at the spot with the back to camera, design flat and clear, movement not yet started',
-  'glancing over one shoulder at the spot, back design still fully readable, movement not yet started',
+  'standing at the spot with head angled away from camera, back design fully readable, movement not yet started',
   'relaxed candid stand back-to-camera at the spot, back panel drape settled, movement not yet started',
 ];
 // Kuota sisi deterministik bila ada foto belakang. TANPA turn-reveal:
@@ -468,6 +468,9 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
     // terreferensi foto belakang; entry mundur tetap dilarang di semua sisi.
     if (/\bbacks? into (the )?frame\b|\benters? backwards\b|\bback[- ]first\b|\brear[- ]facing entry\b/i.test(all)) errs.push(`perspective-risk-back-entry:${p.index}`);
     if ((p.side || 'front') === 'front' && /\bback to (the )?camera\b|\bback design\b/i.test(all)) errs.push(`front-scene-back-leak:${p.index}`);
+    // Scene belakang: glance/look over shoulder memutar torso dan
+    // menampilkan wajah, melawan face-not-visible + risiko torso turn.
+    if ((p.side || 'front') === 'back' && /\b(glanc\w*|look\w*|peek\w*|turn\w* (her|his|their|the)? ?(head|face))[^|]*\bover (one|the) shoulder\b/i.test(all)) errs.push(`back-glance-over-shoulder:${p.index}`);
     if (/180[- ]degree turn|turn[- ]reveal|turns? (her|his|their|the) back to/i.test(all)) errs.push(`turn-reveal-forbidden:${p.index}`);
     if (!spotContextOk(p.spot, p.area, locationDesc) || !spotContextOk(p.photoSpot, p.area, locationDesc)) errs.push(`spot-context:${p.index}`);
     if (/against the (chest|product)|strap across|covering the product/.test(p.prop)) errs.push(`prop-covers:${p.index}`);
