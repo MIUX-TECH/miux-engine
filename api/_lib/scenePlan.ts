@@ -307,8 +307,12 @@ export const spotContextOk = (spot: string, area: string, locationDesc?: string)
   }
   return true;
 };
+// Spot kaca/jendela/cermin = risiko pantulan menampilkan sisi depan/
+// wajah dan duplikat refleksi di generator i2i, di SEMUA produk/sisi
+// (bukan hanya back/faceless): spot seperti itu tidak pernah diundi.
+export const GLASS_WINDOW_SPOT_RE = /\b(mirror|glass|reflection|window)\b/i;
 export const contextSpots = (area: string, locationDesc?: string): string[] =>
-  (SPOT_AREAS[area] || []).filter(sp => spotContextOk(sp, area, locationDesc));
+  (SPOT_AREAS[area] || []).filter(sp => spotContextOk(sp, area, locationDesc) && !GLASS_WINDOW_SPOT_RE.test(sp));
 // Jarak rute antar spot dalam daftar spot yang lolos konteks lokasi.
 // Kontinuitas per scene menuntut jarak spot foto-video = 0 (spot sama);
 // jarak antar-scene dipakai untuk klaster berdekatan.
@@ -679,12 +683,13 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
     // terreferensi foto belakang; entry mundur tetap dilarang di semua sisi.
     if (/\bbacks? into (the )?frame\b|\benters? backwards\b|\bback[- ]first\b|\brear[- ]facing entry\b/i.test(all)) errs.push(`perspective-risk-back-entry:${p.index}`);
     if ((p.side || 'front') === 'front' && /\bback to (the )?camera\b|\bback design\b/i.test(all)) errs.push(`front-scene-back-leak:${p.index}`);
+    if ((p.side || 'front') === 'back' && /facing camera|front (design )?(fully )?visible|front facing|product front/i.test(p.photoAction)) errs.push(`back-photo-front-action:${p.index}`);
     // Scene belakang: glance/look over shoulder memutar torso dan
     // menampilkan wajah, melawan face-not-visible + risiko torso turn.
     if ((p.side || 'front') === 'back' && /\b(glanc\w*|look\w*|peek\w*|turn\w* (her|his|their|the)? ?(head|face))[^|]*\bover (one|the) shoulder\b/i.test(all)) errs.push(`back-glance-over-shoulder:${p.index}`);
     // Spot cermin di scene belakang: pantulan menampilkan sisi depan/
     // wajah, melawan back perspective + face-not-visible.
-    if (((p.side || 'front') === 'back' || vopts.isFaceless) && /\b(mirror|glass|reflection)\b/i.test(p.spot)) errs.push(`back-faceless-glass-spot:${p.index}`);
+    if (GLASS_WINDOW_SPOT_RE.test(p.spot) || GLASS_WINDOW_SPOT_RE.test(p.photoSpot)) errs.push(`glass-window-spot:${p.index}`);
     if (/180[- ]degree turn|turn[- ]reveal|turns? (her|his|their|the) back to/i.test(all)) errs.push(`turn-reveal-forbidden:${p.index}`);
     if (!spotContextOk(p.spot, p.area, locationDesc) || !spotContextOk(p.photoSpot, p.area, locationDesc)) errs.push(`spot-context:${p.index}`);
     if (/against the (chest|product)|strap across|covering the product/.test(p.prop)) errs.push(`prop-covers:${p.index}`);
@@ -811,8 +816,8 @@ export const validateConceptSet = (sets: ScenePlan[][]): string[] => {
     // Pool efektif bisa menyusut (Faceless tanpa spot kaca/refleksi):
     // batas overlap dihitung dari pool yang benar-benar boleh diundi,
     // bukan pool area penuh yang mustahil dicapai.
-    const effective = sets.every(set => set.every(pl => !/\b(mirror|glass|reflection)\b/i.test(pl.spot)))
-      ? context.filter(sp => !/\b(mirror|glass|reflection)\b/i.test(sp)).length : context.length;
+    const effective = sets.every(set => set.every(pl => !GLASS_WINDOW_SPOT_RE.test(pl.spot)))
+      ? context.filter(sp => !GLASS_WINDOW_SPOT_RE.test(sp)).length : context.length;
     const areaCount = effective || 12;
     const sameArea = sets.filter(x => x[0]?.area === sets[i][0].area);
     const denom = Math.max(1, sameArea.length - 1);
@@ -851,7 +856,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   const prevUnions = [...recent].filter(k => k.startsWith(`__prevunion:${area}:`))
     .map(k => new Set(k.slice(`__prevunion:${area}:`.length).split('|')));
   const spots: string[] = [];
-  const candidates = shuffle(opts.isFaceless ? areaSpots.filter(sp => !/\b(mirror|glass|reflection)\b/i.test(sp)) : areaSpots);
+  const candidates = shuffle(areaSpots.filter(sp => !GLASS_WINDOW_SPOT_RE.test(sp)));
   while (spots.length < n && candidates.length) {
     let best = candidates[0], bestScore: number[] | null = null;
     for (const cand of candidates) {
@@ -868,11 +873,11 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   // di indeks belakang dengan spot non-cermin scene depan (set spot dan
   // urutan rute tidak berubah, hanya penugasan sisi yang diselaraskan).
   for (let i = 0; i < spots.length; i++) {
-    if (sides[i] === 'back' && /\b(mirror|glass|reflection)\b/i.test(spots[i])) {
-      const j = spots.findIndex((sp, k) => sides[k] === 'front' && !/\b(mirror|glass|reflection)\b/i.test(sp));
+    if (sides[i] === 'back' && GLASS_WINDOW_SPOT_RE.test(spots[i])) {
+      const j = spots.findIndex((sp, k) => sides[k] === 'front' && !GLASS_WINDOW_SPOT_RE.test(sp));
       if (j >= 0) { [spots[i], spots[j]] = [spots[j], spots[i]]; }
       else {
-        const alt = areaSpots.find(sp => !spots.includes(sp) && !/\b(mirror|glass|reflection)\b/i.test(sp));
+        const alt = areaSpots.find(sp => !spots.includes(sp) && !GLASS_WINDOW_SPOT_RE.test(sp));
         if (alt) spots[i] = alt;
       }
     }
@@ -964,7 +969,12 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     const ok = (a: string) => !/seated or perched/i.test(a) || seatSpotOk(photoSpots[i]);
     const catCands = sides[i] === 'back' ? [] : shuffle(photoActionCatPool.filter(a => ok(a) && !photoActions.includes(a) && !recent.has(a)));
     const cands = [...catCands, ...shuffle(pool.filter(a => ok(a) && !photoActions.includes(a) && !recent.has(a)))];
-    const fallback = [...shuffle(photoActionCatPool.filter(a => ok(a) && !photoActions.includes(a))), ...shuffle(pool.filter(a => ok(a) && !photoActions.includes(a)))];
+    // Fallback scene back TIDAK BOLEH jatuh ke pool kategori/depan
+    // (facing camera/front visible): pool back hanya 5 entri dan habis
+    // lintas konsep via recent, fallback lama mengundi aksi depan.
+    const fallback = sides[i] === 'back'
+      ? shuffle(pool.filter(a => ok(a) && !photoActions.includes(a)))
+      : [...shuffle(photoActionCatPool.filter(a => ok(a) && !photoActions.includes(a))), ...shuffle(pool.filter(a => ok(a) && !photoActions.includes(a)))];
     const pick = cands[0] || fallback[0] || pool.find(ok) || pool[0];
     photoActions.push(pick); recent.add(pick);
   }
