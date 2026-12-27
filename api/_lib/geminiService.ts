@@ -159,8 +159,8 @@ const conceptProperties = {
     type: Type.OBJECT,
     description: "Garment design read from the reference photos. Transcribe clearly legible garment text EXACTLY; ignore watermarks, screenshot UI and background text. If text is not legible, describe placement/size/color only, never invent words.",
     properties: {
-      front_design: { type: Type.STRING, description: "Front design in English: placement, size, color, artwork and exact legible text. 'Plain front, no visible design' if none." },
-      back_design: { type: Type.STRING, description: "Back design in English from the back reference, same rules. 'No back reference supplied' if there is no back photo." }
+      front_design: { type: Type.STRING, description: "Front design in English: garment color, placement, size, artwork color and EXACT legible text in single quotes. Inspect the chest closely: small lettering still counts. Only say 'Plain front, no visible design' if the front truly has no text, logo or artwork at all." },
+      back_design: { type: Type.STRING, description: "Back design in English from the back reference: placement, size, artwork color and EXACT legible text in single quotes, every line. Generic wording like 'large text on the back' without the transcribed words is a failure. 'No back reference supplied' only if there is no back photo." }
     },
     required: ["front_design", "back_design"]
   },
@@ -471,27 +471,54 @@ export const ARCHETYPE_IDENTITY: Record<string, string> = {
 };
 export const archetypeIdentity = (modelType?: string): string =>
     ARCHETYPE_IDENTITY[mapModelToStyleKey(modelType || '')] || ARCHETYPE_IDENTITY.TIKTOK_GIRL;
-const traitWithExpression = (look?: string, modelType?: string): string => {
+// Varian ekspresi default per archetype: dipilih deterministik dari hash
+// look, jadi konsep dengan look berbeda tidak memakai ekspresi default
+// yang identik semua.
+const ARCHETYPE_EXPRESSION_VARIANTS: Record<string, string[]> = {
+    TIKTOK_GIRL: ['friendly candid smile with soft direct gaze', 'playful half-smile with a sideways glance at the camera', 'cheerful grin with relaxed direct eyes'],
+    EDGY_Y2K: ['deadpan confident expression with direct gaze', 'nonchalant smirk with a bored sideways glance', 'cool unimpressed stare straight into the lens'],
+    CLEAN_GIRL: ['fresh soft smile with relaxed gaze', 'calm gentle smile glancing slightly off-camera', 'bright natural smile with soft direct eyes'],
+};
+export const defaultExpressionFor = (look?: string, modelType?: string): string => {
+    const key = mapModelToStyleKey(modelType || '');
+    const variants = ARCHETYPE_EXPRESSION_VARIANTS[key];
+    if (!variants?.length) return ARCHETYPE_EXPRESSION_DEFAULT[key] || ARCHETYPE_EXPRESSION_DEFAULT.TIKTOK_GIRL;
+    let h = 0; const seed = look || key;
+    for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+    return variants[h % variants.length];
+};
+// Scene belakang: wajah membelakangi kamera, ekspresi/gaze tidak terlihat
+// dan tidak boleh dijanjikan (direct gaze di scene back = kontradiksi).
+// Klausa ekspresi dibuang dari trait khusus sisi back, diganti postur.
+export const traitForSide = (look?: string, side?: string): string => {
     const trait = sanitizeCharacterTrait(look);
+    if (!trait || side !== 'back') return trait;
+    return trait
+        .replace(/[^.]*\b(smile|smiling|smirk|deadpan|gaze|glance|glancing|eyes|grin|wink|pout|expression)\b[^.]*\.?/gi, '')
+        .replace(/\s{2,}/g, ' ').trim();
+};
+const traitWithExpression = (look?: string, modelType?: string, side?: string): string => {
+    const trait = traitForSide(look, side);
     if (!trait) return '';
+    if (side === 'back') return `${trait.replace(/\.?\s*$/, '.')} Posture: relaxed shoulders, head angled naturally away from the camera, face not visible.`;
     return EXPLICIT_EXPRESSION_RE.test(trait)
         ? trait
-        : `${trait.replace(/\.?\s*$/, '.')} Expression: ${ARCHETYPE_EXPRESSION_DEFAULT[mapModelToStyleKey(modelType || '')] || ARCHETYPE_EXPRESSION_DEFAULT.TIKTOK_GIRL}.`;
+        : `${trait.replace(/\.?\s*$/, '.')} Expression: ${defaultExpressionFor(look, modelType)}.`;
 };
-export const deterministicSubject = (look?: string, modelType?: string): string => {
-    const trait = traitWithExpression(look, modelType);
+export const deterministicSubject = (look?: string, modelType?: string, side?: string): string => {
+    const trait = traitWithExpression(look, modelType, side);
     const identity = archetypeIdentity(modelType);
     return trait
         ? `${identity} with exactly the locked traits: ${trait} Authentic skin, natural texture, real lighting, wearing the product exactly as in the reference. No extra traits, accessories or hairstyle changes beyond the lock.`
         : `${identity}, authentic skin, natural texture, real lighting, wearing the product exactly as in the reference.`;
 };
-export const characterLockBlock = (look?: string, modelType?: string): string => {
+export const characterLockBlock = (look?: string, modelType?: string, side?: string): string => {
     const trait = sanitizeCharacterTrait(look);
     if (!trait || isFacelessModel(modelType) || isHandsOnlyModel(modelType)) return '';
     // Ekspresi wajib eksplisit: bila trait pool tidak mendefinisikannya,
     // pakai ekspresi default archetype agar generator tidak mengarang
     // ekspresi berbeda antar scene.
-    const withExpression = traitWithExpression(look, modelType);
+    const withExpression = traitWithExpression(look, modelType, side);
     // Kalimat keep hanya menyebut dimensi yang benar-benar didefinisikan
     // trait terundi — alis bukan hairstyle, dan lock tidak boleh bilang
     // "makeup unchanged" bila makeup tidak pernah disebut.
@@ -512,12 +539,42 @@ export const characterLockBlock = (look?: string, modelType?: string): string =>
 // deterministik ke prompt final. Bila analyze kosong/generik, fallback
 // generik terverifikasi: desain persis foto referensi masing-masing sisi,
 // tanpa mengarang kata/artwork. Watermark/UI screenshot bukan desain.
-export interface ProductDesign { front?: string; back?: string; hasBackImage?: boolean }
-const sanitizeDesignText = (raw: any): string => {
+export interface ProductDesign { front?: string; back?: string; hasBackImage?: boolean; frontConfirmedPlain?: boolean; backConfirmedPlain?: boolean }
+// Regresi PR31: Gemini kadang mengembalikan "Plain front, no visible
+// design" / back generik padahal desain berteks jelas. Wording kosong/
+// generik itu BUKAN desain: diperlakukan hilang agar memicu design scan
+// khusus dan validator design-text-missing, bukan ditempel ke prompt.
+export const DESIGN_EMPTY_RE = /^(plain( front| back)?[, ]*(no visible design|no design|nothing)?|no visible design|no design|no back reference( supplied)?|not supplied|unknown|generic|large (white )?text( layout)? on the back|text on the (front|back))\.?$/i;
+export const sanitizeDesignText = (raw: any): string => {
     const text = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
-    if (!text || /no back reference|not supplied|unknown/i.test(text)) return '';
-    const kept = text.split(/(?<=[.!?])\s+/).filter(c => !/watermark|screenshot|ketemut/i.test(c));
-    return kept.join(' ').slice(0, 280).trim();
+    if (!text || /no back reference|not supplied/i.test(text) || DESIGN_EMPTY_RE.test(text)) return '';
+    const kept = text.split(/(?<=[.!?])\s+/).filter(c => !/watermark|screenshot|ketemut/i.test(c) && !DESIGN_EMPTY_RE.test(c.trim()));
+    const out = kept.join(' ').trim();
+    // Deskripsi generik tanpa teks terquote dan tanpa detail artwork
+    // (mis. "large text on the back") juga dianggap hilang.
+    if (!/['"\u2018\u2019]/.test(out) && /^(large|big|small)? ?(white|black|colored)? ?(text|typography|lettering|print|graphic)( layout)?( on the (front|back|chest))?\.?$/i.test(out)) return '';
+    return out.slice(0, 400).trim();
+};
+// Kekayaan desain: teks terquote persis menang atas deskripsi generik.
+export const designRichness = (raw: any): number => {
+    const t = sanitizeDesignText(raw);
+    if (!t) return 0;
+    const quoted = (t.match(/'[^']{2,}'/g) || []).join('').length;
+    return quoted * 3 + t.length;
+};
+// product_design diulang tiap konsep: ambil yang terkaya per sisi dari
+// semua konsep, satu desain produk yang sama untuk semua konsep.
+export const pickBestProductDesign = (concepts: any[], hasBackImage: boolean): ProductDesign => {
+    const best = (field: string) => (concepts || [])
+        .map(c => c?.product_design?.[field])
+        .sort((a, b) => designRichness(b) - designRichness(a))[0];
+    return { front: best('front_design'), back: best('back_design'), hasBackImage };
+};
+export const designTextMissing = (design?: ProductDesign): boolean => {
+    if (!design) return false;
+    if (!sanitizeDesignText(design.front) && !design.frontConfirmedPlain) return true;
+    if (design.hasBackImage && !sanitizeDesignText(design.back) && !design.backConfirmedPlain) return true;
+    return false;
 };
 export const productDesignLockBlock = (design: ProductDesign | undefined, side?: string): string => {
     if (!design?.hasBackImage && !sanitizeDesignText(design?.front)) return '';
@@ -547,7 +604,7 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (INVENTED_FEATURE_RE.test(stripConditionalHood(stripNegativeSections(photoCore)))) errs.push('photo-invented-feature');
     if (INVENTED_FEATURE_RE.test(stripConditionalHood(stripNegativeSections(videoPrompt)))) errs.push('video-invented-feature');
     // Ciri khas terkunci wajib hadir verbatim di kedua prompt final.
-    const trait = sanitizeCharacterTrait(characterLook);
+    const trait = traitForSide(characterLook, plan.side);
     if (trait) {
         if (!imagePrompt.includes('CHARACTER LOCK') || !imagePrompt.includes(trait)) errs.push('trait-missing-photo');
         if (!videoPrompt.includes('CHARACTER LOCK') || !videoPrompt.includes(trait)) errs.push('trait-missing-video');
@@ -558,14 +615,25 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
         if (/\b(oversized tee|tee energy|oversized shirt|oversized graphic streetwear)\b/i.test(lockLine)) errs.push('character-lock-outfit-contradiction');
         if (/\bmakeup\b/i.test(lockLine) && !/\b(makeup|blush|lip tint|lip gloss|lip oil|lip balm|eyeliner|mascara|brows|eyeshadow|foundation|glitter on cheeks|acne patch)\b/i.test(trait)) errs.push('character-lock-undefined-makeup');
         if (!hasDefinedHairstyle(lockLine)) errs.push('character-lock-hairstyle-undefined');
-        if (!EXPLICIT_EXPRESSION_RE.test(lockLine)) errs.push('character-lock-expression-missing');
+        if (plan.side !== 'back' && !EXPLICIT_EXPRESSION_RE.test(lockLine)) errs.push('character-lock-expression-missing');
+        if (plan.side === 'back' && /direct gaze|smile|smirk|deadpan/i.test(lockLine)) errs.push('back-expression-gaze');
         if (/\bhairstyle\b/i.test(lockLine) && !hasDefinedHairstyle(lockLine)) errs.push('character-lock-keep-hairstyle-undefined');
         if (/\bbrows\b/i.test(lockLine.split('Keep this exact')[1] || '') && !/\b(eye)?brows?\b/i.test(lockLine.split('Keep this exact')[0])) errs.push('character-lock-keep-brows-undefined');
     }
     // Desain depan-belakang: lock wajib hadir bila ada foto belakang,
     // sisi scene wajib konsisten dengan perspective/design lock.
-    if (design?.hasBackImage) {
+    if (design?.hasBackImage || sanitizeDesignText(design?.front)) {
         if (!imagePrompt.includes('PRODUCT DESIGN LOCK') || !videoPrompt.includes('PRODUCT DESIGN LOCK')) errs.push('design-lock-missing');
+        // Teks desain persis wajib hadir; plain/generik = hilang.
+        if (designTextMissing(design)) errs.push('design-text-missing');
+        if (/plain front, no visible design|no visible design/i.test(imagePrompt + videoPrompt)) errs.push('design-text-missing');
+        for (const sideText of [sanitizeDesignText(design?.front), sanitizeDesignText(design?.back)]) {
+            for (const q of sideText.match(/'[^']{2,}'/g) || []) {
+                if (!imagePrompt.includes(q) || !videoPrompt.includes(q)) errs.push('design-text-missing');
+            }
+        }
+    }
+    if (design?.hasBackImage) {
         if (plan.side === 'back' && !/BACK|REAR/.test(videoPrompt)) errs.push('back-perspective-missing');
         // Turn-reveal dimatikan (keputusan Tzep, risiko morph putaran):
         // wording putaran 180 positif di prompt final = error. Baris
@@ -611,7 +679,7 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (BEAT2_GARMENT_ACTION_RE.test(plan.beats[1]?.action || '')) errs.push('beat2-garment-action');
     // Subject identitas archetype + trait lock konsisten foto/video.
     if (characterLook && modelType && !isFacelessModel(modelType) && !isHandsOnlyModel(modelType)) {
-        const expected = deterministicSubject(characterLook, modelType);
+        const expected = deterministicSubject(characterLook, modelType, plan?.side);
         if (!imagePrompt.includes(expected)) errs.push('subject-identity-photo');
         if (!videoPrompt.includes(expected)) errs.push('subject-identity-video');
         if (!imagePrompt.includes(archetypeIdentity(modelType))) errs.push('subject-archetype-missing');
@@ -626,7 +694,7 @@ const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: bool
     // video / aksi tujuan / fitur produk karangan.
     const subjectRaw = scrubInventedProductFeatures(l.subject_desc, 'Authentic candid subject wearing the product exactly as in the reference');
     const subject = (!isFaceless && !isHandsOnlyModel(modelType) && (characterLook || modelType))
-        ? deterministicSubject(characterLook, modelType)
+        ? deterministicSubject(characterLook, modelType, plan?.side)
         : plan ? subjectRaw.split(plan.spot).join(plan.photoSpot) : subjectRaw;
     const action = plan ? plan.photoAction : scrubInventedProductFeatures(sanitizeActionText(l.action_pose), 'Natural relaxed pose, product fully visible');
     const product = productLineFor(plan?.side);
@@ -644,7 +712,7 @@ Angle: ${sanitizeFacelessText(angle, 'Chest-level neck-down handheld snapshot, f
 ${FACELESS_LOCK}
 ${FACELESS_NEGATIVE}`.trim();
     }
-    const charLock = characterLockBlock(characterLook, modelType);
+    const charLock = characterLockBlock(characterLook, modelType, plan?.side);
     return `${HYPER_REALISM_BASE}
 ${designLock ? designLock + '\n' : ''}${charLock ? charLock + '\n' : ''}Subject: ${subject}
 Action: ${action}
@@ -661,7 +729,7 @@ export const assembleVideoPrompt = (logic: any, videoArtifacts: string, isCinema
     const subject = isFaceless
         ? sanitizeFacelessText(l.subject_desc, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')
         : (!isHandsOnlyModel(modelType) && (characterLook || modelType))
-        ? deterministicSubject(characterLook, modelType)
+        ? deterministicSubject(characterLook, modelType, plan?.side)
         : scrubInventedProductFeatures(l.subject_desc || fallbackDesc, 'Authentic candid subject wearing the product exactly as in the reference');
     const movement = plan
         ? `Follow the 4 beats exactly in order as stages of one movement continued in place at the same spot; target action only in beat 4 (${plan.targetAction}); motion continues through the final frame without stopping before the closing beat ends`
@@ -703,7 +771,7 @@ CONTINUITY LOCK: same model, outfit, product, lighting, spot and background as t
 ${plan.beats.map((b, i) => `BEAT ${i + 1} (${b.time} ${b.role}): ${b.action}. Camera: ${b.camera}. Product: ${b.product}.`).join('\n')}
 Chain: ${plan.chain}. Prop: ${plan.prop}. Fabric: ${plan.fabric}.
 ` : '';
-    const charLock = characterLockBlock(characterLook, modelType);
+    const charLock = characterLockBlock(characterLook, modelType, plan?.side);
     return `${HYPER_REALISM_VIDEO_BASE}
 
 ${designLock ? designLock + '\n\n' : ''}${charLock ? charLock + '\n\n' : ''}${beatBlock}SUBJECT:
@@ -785,7 +853,7 @@ export const dedupeCaptionHashtags = (caption: any, hashtags: string[]): { viral
     return { viralCaption: text, hashtags: hashtags.filter(t => !seen.has(t.toLowerCase())) };
 };
 
-export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string, lock?: ConceptLockLabel, scenePlans?: ScenePlan[]): UGCConcept => {
+export const processConcept = (concept: any, options: GenerationOptions, videoArtifacts?: string, locationDesc?: string, chaosLevel: number = 3, modelType?: string, lock?: ConceptLockLabel, scenePlans?: ScenePlan[], designOverride?: ProductDesign): UGCConcept => {
   if (!concept || !Array.isArray(concept.scenes)) {
       if (!concept) return { title: "", strategy: "", viralCaption: "", hashtags: [], scenes: [] };
       const area0 = locationDesc ? areaKeyFor(locationDesc) : undefined;
@@ -803,16 +871,21 @@ export const processConcept = (concept: any, options: GenerationOptions, videoAr
           hasBackImage: !!lock?.hasBackImage,
       });
   }
-  const design: ProductDesign = {
+  const design: ProductDesign = designOverride || {
       front: concept.product_design?.front_design,
       back: concept.product_design?.back_design,
       hasBackImage: !!lock?.hasBackImage,
   };
-  // Judul Gemini tidak boleh mengarang lokasi area lain dari spot-nya.
-  if (scenePlans?.length && typeof concept.title === 'string') {
-      const titleArea = locationAreaExplicit(concept.title);
-      if ((titleArea && titleArea !== scenePlans[0].area) || scrubForeignLocationText(concept.title, scenePlans[0].area) !== concept.title) {
-          concept.title = `Candid ${AREA_LABEL_ID[scenePlans[0].area] || scenePlans[0].area}`;
+  // Judul tema konsep wajib selaras lokasi/spot plan: judul berlokasi
+  // asing diganti, judul tanpa penanda area diberi penanda area spot.
+  if (scenePlans?.length) {
+      const areaLabel = AREA_LABEL_ID[scenePlans[0].area] || scenePlans[0].area;
+      const rawTitle = typeof concept.title === 'string' ? concept.title.trim() : '';
+      const titleArea = rawTitle ? locationAreaExplicit(rawTitle) : undefined;
+      if (!rawTitle || (titleArea && titleArea !== scenePlans[0].area) || scrubForeignLocationText(rawTitle, scenePlans[0].area) !== rawTitle) {
+          concept.title = `Candid ${areaLabel}`;
+      } else if (!rawTitle.toLowerCase().includes(areaLabel.split('/')[0].toLowerCase()) && titleArea !== scenePlans[0].area) {
+          concept.title = `${rawTitle.replace(/\s+di\s+\S+$/i, '')} di ${areaLabel}`;
       }
   }
   const processedScenes = concept.scenes.map((scene: any, sceneIdx: number) => {
@@ -1249,6 +1322,49 @@ export const analyzeProductImageOnly = async (
 /**
  * GENERATE OUTFIT CONCEPTS (UPDATED WITH ENTROPY ENGINE)
  */
+const designScanSchema: Schema = {
+    type: Type.OBJECT,
+    properties: {
+        front_design: { type: Type.STRING, description: "Front garment design: color, placement, size, artwork color, EXACT legible text in single quotes. Small chest lettering counts." },
+        back_design: { type: Type.STRING, description: "Back garment design from second image if supplied: placement, size, artwork color, EXACT legible text in single quotes, every line." },
+        front_has_visible_design: { type: Type.BOOLEAN, description: "True if front has any text, logo or artwork, however small." },
+        back_has_visible_design: { type: Type.BOOLEAN, description: "True if back has any text, logo or artwork." },
+    },
+    required: ["front_design", "back_design", "front_has_visible_design", "back_has_visible_design"],
+};
+// Design scan khusus: dipanggil hanya bila product_design dari respons
+// konsep hilang/plain/generik (regresi PR31). Satu tugas sempit membaca
+// desain garment dari foto, tanpa beban copywriting/scene.
+export const scanProductDesign = async (
+    apiKey: string | undefined, base64Image: string, mimeType: string,
+    backImage?: UploadedImage | null, baseUrl?: string, preferredModel?: string,
+): Promise<ProductDesign> => {
+    const parts: any[] = [{ inlineData: { mimeType, data: base64Image } }];
+    if (backImage) parts.push({ inlineData: { mimeType: backImage.mimeType, data: backImage.base64 } });
+    parts.push({ text: `Read ONLY the garment design from the reference photo(s). ${backImage ? 'First image = FRONT of the garment, second image = BACK.' : 'The image shows the FRONT.'}
+For each side: garment color, design placement, size, artwork/text color, and transcribe EVERY legible word of garment lettering EXACTLY inside single quotes, preserving capitalization and line order. Look closely: small chest lettering is a design. Never answer plain/no design if any lettering, logo or artwork is visible. Ignore watermarks, screenshot UI and background text. If a word is truly illegible, describe its placement without inventing the word. Generic answers without the transcribed words are a failure.` });
+    const response: GenerateContentResponse = await executeWithKeyPool(apiKey, async (ai, model) => {
+        return await ai.models.generateContent({
+            model, contents: { parts },
+            config: { responseMimeType: "application/json", responseSchema: designScanSchema },
+        });
+    }, { baseUrl, preferredModel });
+    const parsed = safeJsonParse(response.text || "{}");
+    return {
+        front: parsed.front_design, back: parsed.back_design, hasBackImage: !!backImage,
+        frontConfirmedPlain: parsed.front_has_visible_design === false && !sanitizeDesignText(parsed.front_design),
+        backConfirmedPlain: parsed.back_has_visible_design === false && !sanitizeDesignText(parsed.back_design),
+    };
+};
+// Gabung dua hasil desain: per sisi ambil yang terkaya (teks persis menang).
+export const mergeProductDesign = (a: ProductDesign, b: ProductDesign): ProductDesign => ({
+    front: designRichness(b.front) > designRichness(a.front) ? b.front : a.front,
+    back: designRichness(b.back) > designRichness(a.back) ? b.back : a.back,
+    hasBackImage: a.hasBackImage || b.hasBackImage,
+    frontConfirmedPlain: !!(a.frontConfirmedPlain || b.frontConfirmedPlain) && !sanitizeDesignText(designRichness(b.front) > designRichness(a.front) ? b.front : a.front),
+    backConfirmedPlain: !!(a.backConfirmedPlain || b.backConfirmedPlain) && !sanitizeDesignText(designRichness(b.back) > designRichness(a.back) ? b.back : a.back),
+});
+
 export const generateOutfitConcepts = async (
     apiKey: string,
     base64Image: string,
@@ -1439,7 +1555,7 @@ export const generateOutfitConcepts = async (
             parts.push({ inlineData: { mimeType: backImage.mimeType, data: backImage.base64 } });
             backImageContext = `
             - PENTING (DUAL IMAGE REFERENCE): Anda menerima 2 gambar referensi. Gambar pertama adalah tampak DEPAN ('front'), gambar kedua adalah tampak BELAKANG ('back'). Kedua sisi terreferensi, jadi scene tampak belakang DIIZINKAN dan WAJIB ada sesuai kuota matriks, terpisah dari scene depan.
-            - ANALYZE DESAIN: isi 'product_design' tiap konsep dari kedua foto: front_design dan back_design (penempatan, ukuran, warna, artwork, dan teks garment yang terbaca jelas ditranskrip PERSIS). Abaikan watermark, UI screenshot, dan teks latar. Bila teks tidak terbaca, jelaskan penempatan saja, JANGAN mengarang kata.
+            - ANALYZE DESAIN (PRIORITAS PERTAMA, sebelum copywriting): isi 'product_design' tiap konsep dari kedua foto: front_design dan back_design (warna garment, penempatan, ukuran, warna artwork, dan teks garment ditranskrip PERSIS dalam tanda kutip tunggal, semua baris). Periksa dada dari dekat: tulisan kecil tetap desain, DILARANG menjawab plain/no visible design bila ada tulisan/logo/artwork apa pun. Back generik tanpa kata tertranskrip = gagal. Abaikan watermark, UI screenshot, dan teks latar. Bila kata benar-benar tidak terbaca, jelaskan penempatan saja, JANGAN mengarang kata.
             - KUOTA SISI DETERMINISTIK dari SCENE MATRIX: tiap scene punya side=front/back. Isi 'active_reference' PERSIS mengikuti side itu. Scene back: deskripsi/narasi menyebut desain belakang terlihat, foto dan video tampak belakang dari awal sampai akhir. TIDAK ADA turn-reveal: model tidak pernah berbalik dalam satu scene.
             - PERSPECTIVE LOCK: dilarang memutar kamera/model 180°/360° di scene mana pun atau menampilkan sisi yang tidak ada foto referensinya.
             `;
@@ -1520,6 +1636,7 @@ export const generateOutfitConcepts = async (
           "concepts": [
             {
               "title": "Konsep 1: Judul Konsep Pertama (Bahasa Indonesia)",
+              "product_design": { "front_design": "Black tee, small white text 'EXACT FRONT WORDS' on the chest", "back_design": "Large white text 'EXACT BACK WORDS' centered on the back" },
               "strategy": "Penjelasan singkat strategi & angle marketing konsep 1 (Bahasa Indonesia, 1-2 kalimat)",
               "viralCaption": "Caption media sosial konsep 1 yang engaging",
               "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
@@ -1551,6 +1668,7 @@ export const generateOutfitConcepts = async (
             },
             {
               "title": "Konsep 2: Judul Konsep Kedua (Bahasa Indonesia)",
+              "product_design": { "front_design": "Same exact front design as concept 1", "back_design": "Same exact back design as concept 1" },
               "strategy": "Penjelasan singkat strategi & angle marketing konsep 2 (Bahasa Indonesia, 1-2 kalimat)",
               "viralCaption": "Caption media sosial konsep 2 yang engaging",
               "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
@@ -1582,6 +1700,7 @@ export const generateOutfitConcepts = async (
             },
             {
               "title": "Konsep 3: Judul Konsep Ketiga (Bahasa Indonesia)",
+              "product_design": { "front_design": "Same exact front design as concept 1", "back_design": "Same exact back design as concept 1" },
               "strategy": "Penjelasan singkat strategi & angle marketing konsep 3 (Bahasa Indonesia, 1-2 kalimat)",
               "viralCaption": "Caption media sosial konsep 3 yang engaging",
               "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
@@ -1647,10 +1766,19 @@ export const generateOutfitConcepts = async (
 
         const options: GenerationOptions = { textOverlayMode: 'none', narrationMode: 'none', narrationStyle: narrationStyle, sceneCount };
 
-        // Pass each concept's respective selectedLocationDesc and videoArtifacts to processConcept
+        // Satu desain produk untuk semua konsep: ambil product_design
+        // terkaya per sisi lintas konsep; bila masih plain/generik,
+        // design scan khusus membaca ulang foto (regresi PR31).
+        let sharedDesign = pickBestProductDesign(data.concepts, !!backImage);
+        if (designTextMissing(sharedDesign)) {
+            try {
+                sharedDesign = mergeProductDesign(sharedDesign,
+                    await scanProductDesign(apiKey, base64Image, mimeType, backImage, baseUrl, preferredModel));
+            } catch (e) { console.error('Design scan gagal, pakai desain konsep:', e); }
+        }
         data.concepts = data.concepts.map((c, idx) => {
             const entropy = conceptEntropies[idx] || conceptEntropies[0];
-            return processConcept(c, options, entropy.videoArtifacts.label, entropy.selectedLocationDesc, videoChaosLevel, modelType, entropy.lock, conceptScenePlans[idx]);
+            return processConcept(c, options, entropy.videoArtifacts.label, entropy.selectedLocationDesc, videoChaosLevel, modelType, entropy.lock, conceptScenePlans[idx], sharedDesign);
         });
 
         return data;
@@ -1882,6 +2010,7 @@ export const regenerateSingleConcept = async (
           OUTPUT FORMAT (STRICT RAW JSON ONLY):
           {
             "title": "Judul Konsep Singkat & Menarik (Bahasa Indonesia)",
+            "product_design": { "front_design": "Black tee, small white text 'EXACT FRONT WORDS' on the chest", "back_design": "Large white text 'EXACT BACK WORDS' centered on the back" },
             "strategy": "Penjelasan singkat strategi & angle marketing (Bahasa Indonesia, 1-2 kalimat)",
             "viralCaption": "Caption media sosial yang engaging",
             "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
@@ -1929,7 +2058,14 @@ export const regenerateSingleConcept = async (
 
     const parsed = safeJsonParse(response.text || "{}");
     const concept = (parsed.concepts && Array.isArray(parsed.concepts) && parsed.concepts[0]) ? parsed.concepts[0] : parsed;
-    return processConcept(concept, options, videoArtifacts.label, selectedLocationDesc, videoChaosLevel, modelType, regenLock, regenScenePlans);
+    let regenDesign = pickBestProductDesign([concept], !!backImage);
+    if (designTextMissing(regenDesign)) {
+        try {
+            regenDesign = mergeProductDesign(regenDesign,
+                await scanProductDesign(apiKey, base64Image, mimeType, backImage, baseUrl, preferredModel));
+        } catch (e) { console.error('Design scan gagal, pakai desain konsep:', e); }
+    }
+    return processConcept(concept, options, videoArtifacts.label, selectedLocationDesc, videoChaosLevel, modelType, regenLock, regenScenePlans, regenDesign);
 
   } catch (error) {
     throw error;
