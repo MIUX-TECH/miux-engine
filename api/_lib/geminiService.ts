@@ -707,6 +707,18 @@ const productLineFor = (side?: string, design?: ProductDesign): string => {
     }
 };
 
+// MIRROR LOCK: saringan cermin dilonggarkan (keputusan Tzep 2026-12-29),
+// jadi scene mirror/reflection wajib membawa kunci pantulan deterministik:
+// satu orang saja, pantulan orang yang sama, tulisan desain terbaca
+// normal kiri-ke-kanan seperti referensi (bukan terbalik cermin).
+const MIRROR_SCENE_RE = /\b(mirror|reflection)\b/i;
+export const mirrorLockBlock = (plan?: ScenePlan): string => {
+    if (!plan || plan.side === 'back') return '';
+    const text = [plan.spot, plan.photoSpot, plan.photoAction, plan.targetAction, plan.shot].join(' ');
+    if (!MIRROR_SCENE_RE.test(text)) return '';
+    return 'MIRROR LOCK (MANDATORY): one person only; the reflection is the same person, no second person and no duplicated face in the mirror. Garment artwork and lettering must read normally left-to-right exactly as in the reference photo, never mirror-reversed. The phone stays at chest height and must not cover the design.';
+};
+
 // Validator koherensi prompt final vs ScenePlan (sumber tunggal).
 export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan?: ScenePlan, locationDesc?: string, characterLook?: string, design?: ProductDesign, modelType?: string, conceptIndex: number = 0, chaosLevel: number = 3): string[] => {
     if (!plan) return [];
@@ -800,6 +812,8 @@ export const validateCoherence = (imagePrompt: string, videoPrompt: string, plan
     if (plan.spot !== plan.photoSpot) errs.push('continuity-photo-video-spot');
     if (!videoPrompt.includes('CONTINUITY LOCK') || !videoPrompt.includes(plan.spot)) errs.push('continuity-lock-missing');
     if (!imagePrompt.includes('same spot')) errs.push('continuity-photo-spot-missing');
+    if (mirrorLockBlock(plan) && (!imagePrompt.includes('MIRROR LOCK') || !videoPrompt.includes('MIRROR LOCK'))) errs.push('mirror-lock-missing');
+    if (plan.side === 'back' && /\b(mirror|reflection)\b/i.test(plan.spot + ' ' + plan.photoSpot)) errs.push('mirror-spot-back');
     const beatSection = videoPrompt.split('BEAT 1')[1]?.split('Chain:')[0] || '';
     if (CONTINUITY_RELOCATE_RE.test(beatSection)) errs.push('continuity-relocate-final');
     if (CONTINUITY_NEW_ELEMENT_RE.test(stripNegativeSections(videoPrompt))) errs.push('continuity-new-element-final');
@@ -847,7 +861,7 @@ const assembleImagePrompt = (logic: any, fallbackDesc?: string, isFaceless: bool
     const angle = plan ? `${plan.shot}, at ${plan.photoSpot}` : scrubInventedProductFeatures(l.camera_angle, 'Eye-level handheld snapshot');
     const planBlock = plan ? `\nSCENE PLAN (PHOTO COMPANION): spot (same spot as the video, fixed for the whole scene): ${plan.spot}; shot: ${plan.shot}; composition: ${plan.composition}; action: ${plan.photoAction}. Product always clearly visible and unobstructed. Only accessories already visible in this photo may appear in the video; no added prop. This photo is the starting pose at the same spot, moments BEFORE the video target action, and must NOT already perform it: ${plan.targetAction}.` : '';
     if (isFaceless) {
-        return `${HYPER_REALISM_BASE_FACELESS}${designLock ? '\n' + designLock : ''}
+        return `${HYPER_REALISM_BASE_FACELESS}${designLock ? '\n' + designLock : ''}${mirrorLockBlock(plan) ? '\n' + mirrorLockBlock(plan) : ''}
 Subject: ${sanitizeFacelessText(subject, 'Neck-down torso wearing the product, garment drape and fabric texture in focus')}
 Action: ${sanitizeFacelessText(action, 'Natural relaxed torso pose, hands resting naturally')}
 Product: ${product}
@@ -858,7 +872,7 @@ ${FACELESS_NEGATIVE}`.trim();
     }
     const charLock = characterLockBlock(characterLook, modelType, plan?.side, conceptIndex);
     return `${plan?.side === 'back' ? HYPER_REALISM_BASE_BACK : HYPER_REALISM_BASE}
-${designLock ? designLock + '\n' : ''}${charLock ? charLock + '\n' : ''}Subject: ${subject}
+${designLock ? designLock + '\n' : ''}${mirrorLockBlock(plan) ? mirrorLockBlock(plan) + '\n' : ''}${charLock ? charLock + '\n' : ''}Subject: ${subject}
 Action: ${action}
 Product: ${product}
 Lighting: ${lighting}
@@ -918,7 +932,7 @@ Chain: ${plan.chain}. Prop: ${plan.prop}. Fabric: ${plan.fabric}.
     const charLock = characterLockBlock(characterLook, modelType, plan?.side, conceptIndex);
     return `${HYPER_REALISM_VIDEO_BASE}
 
-${designLock ? designLock + '\n\n' : ''}${charLock ? charLock + '\n\n' : ''}${beatBlock}SUBJECT:
+${designLock ? designLock + '\n\n' : ''}${mirrorLockBlock(plan) ? mirrorLockBlock(plan) + '\n\n' : ''}${charLock ? charLock + '\n\n' : ''}${beatBlock}SUBJECT:
 ${subject}
 
 ACTION & KINETIC DYNAMICS:
