@@ -86,10 +86,10 @@ const SPOT_AREAS: Record<string, string[]> = {
   minimarket: ['drinks fridge door glow', 'snack aisle end cap', 'checkout queue side', 'entrance mat by the glass door', 'instant noodle shelf row', 'freezer chest edge', 'promo stand corner', 'window poster backdrop', 'coffee machine corner', 'parking line outside the glass', 'basket stack beside the door', 'bright aisle vanishing point'],
   campus: ['stairwell landing window', 'corridor pillar shadow', 'classroom doorway frame', 'notice board wall', 'library steps edge', 'canteen bench end', 'courtyard tree shade', 'vending machine glow', 'lecture hall side door', 'shuttle stop bench', 'bike rack row', 'open field fence line'],
   transit: ['platform yellow line edge', 'train door side panel', 'station stair mid-landing', 'ticket gate side', 'bench row under the sign', 'pillar with route map', 'escalator side glass', 'waiting area window light', 'footbridge railing', 'exit tunnel entrance', 'vending corner of the station', 'platform end open sky'],
-  home: ['bedroom door frame', 'wardrobe door side', 'bookshelf aisle gap', 'desk chair spun sideways', 'window curtain light edge', 'balcony railing view', 'sofa arm perch', 'floor cushion corner', 'kitchen counter corner', 'laundry rack backdrop', 'staircase bottom step', 'front porch step'],
+  home: ['bedroom door frame', 'wardrobe door side', 'bookshelf aisle gap', 'desk chair spun sideways', 'window curtain light edge', 'balcony railing view', 'sofa arm perch', 'floor cushion corner', 'kitchen counter corner', 'laundry rack backdrop', 'staircase bottom step', 'front porch step', 'bedroom mirror selfie corner'],
   market: ['stall awning shade edge', 'produce crate stack side', 'narrow aisle passing point', 'hanging lamp row', 'scale counter corner', 'plastic stool cluster', 'tarpaulin color backdrop', 'ice box beside the stall', 'alley between stalls', 'motorbike parking fringe', 'banner pole base', 'wet concrete sheen patch'],
-  mall: ['escalator landing glass', 'storefront window glow', 'food court table edge', 'atrium railing overlook', 'elevator lobby pillar', 'promo booth corner', 'cinema poster wall', 'parking basement pillar', 'skylight pool on tiles', 'bench by the fountain', 'fitting room corridor entrance', 'rooftop garden door'],
-  gym: ['rack row aisle', 'gym wall padding side', 'bench press end', 'treadmill window line', 'locker corridor corner', 'mat area edge', 'cable machine frame', 'water station side', 'entrance turnstile', 'stretching corner light', 'dumbbell rack foreground', 'studio door glass', 'padel court glass side', 'padel court bench edge'],
+  mall: ['escalator landing glass', 'storefront window glow', 'food court table edge', 'atrium railing overlook', 'elevator lobby pillar', 'promo booth corner', 'cinema poster wall', 'parking basement pillar', 'skylight pool on tiles', 'bench by the fountain', 'fitting room corridor entrance', 'rooftop garden door', 'fitting room mirror selfie'],
+  gym: ['rack row aisle', 'gym wall padding side', 'bench press end', 'treadmill window line', 'locker corridor corner', 'mat area edge', 'cable machine frame', 'water station side', 'entrance turnstile', 'stretching corner light', 'dumbbell rack foreground', 'studio door glass', 'padel court glass side', 'padel court bench edge', 'gym mirror selfie wall'],
   nature: ['mangrove boardwalk rail', 'beach rock perch', 'park bench under banyan shade', 'riverbank stone step', 'hill viewpoint fence', 'bamboo grove gap', 'waterfall mist edge', 'rice field path bund', 'lake pier end', 'forest trail bend', 'sunset field fence', 'garden stone lantern side'],
   laundry: ['laundromat entrance glass door', 'payment kiosk side', 'plastic basket stack', 'washer row drum doors', 'detergent vending corner', 'folding counter edge', 'dryer wall warm vent', 'waiting bench row', 'front window seat glass', 'tile floor sheen patch', 'lost-and-found shelf', 'laundry bag pile corner'],
   coastal: ['promenade palm shade', 'pier entrance gate', 'mooring post row', 'harbor railing overlook', 'wooden pier plank stretch', 'boat rope coil side', 'canal stone embankment', 'beach rock perch', 'lifeguard tower base', 'seaside bench row', 'sunset viewpoint fence', 'harbor lamp pool of light'],
@@ -100,7 +100,7 @@ const SPOT_AREAS: Record<string, string[]> = {
   airport: ['departure hall glass wall', 'check-in counter row side', 'luggage carousel edge', 'boarding gate seating row', 'terminal pillar with flight board', 'security queue barrier side', 'duty-free storefront glow', 'arrival hall railing', 'terminal escalator glass', 'passport control counter side', 'waiting bench by the window', 'baggage trolley row'],
   parking: ['basement parking pillar', 'concrete ramp edge', 'parked car row gap', 'fluorescent tube pool of light', 'painted parking line corner', 'ventilation duct shadow', 'ticket machine side', 'concrete wall pipe run', 'stairwell door of the basement', 'motorbike parking row end', 'speed bump crossing point', 'exit sign glow corner'],
   library: ['bookshelf stack aisle', 'reading table lamp row', 'window seat between stacks', 'catalog shelf end', 'quiet corner carrel', 'staircase between floors', 'book return counter side', 'tall shelf ladder side', 'reading amphitheater step', 'archive shelf gap', 'study table partition edge', 'library entrance glass door'],
-  interior: ['doorway threshold frame', 'wall panel edge', 'window light corner', 'seat edge by the wall', 'curtain backdrop side', 'desk corner glow', 'wardrobe door side', 'sofa arm perch', 'floor cushion corner', 'balcony door glass', 'hallway pillar shadow', 'staircase bottom step'],
+  interior: ['doorway threshold frame', 'wall panel edge', 'window light corner', 'seat edge by the wall', 'curtain backdrop side', 'desk corner glow', 'wardrobe door side', 'sofa arm perch', 'floor cushion corner', 'balcony door glass', 'hallway pillar shadow', 'staircase bottom step', 'full-length mirror selfie wall'],
 };
 export const POOL_SPOT = Object.values(SPOT_AREAS).flat(); // 250
 
@@ -307,12 +307,14 @@ export const spotContextOk = (spot: string, area: string, locationDesc?: string)
   }
   return true;
 };
-// Spot kaca/jendela/cermin = risiko pantulan menampilkan sisi depan/
-// wajah dan duplikat refleksi di generator i2i, di SEMUA produk/sisi
-// (bukan hanya back/faceless): spot seperti itu tidak pernah diundi.
+// Keputusan Tzep 2026-12-29: saringan cermin dilonggarkan untuk semua
+// generate. Spot mirror/glass/reflection/window boleh kembali diundi;
+// perlindungan yang tetap: spot cermin hanya scene depan (pantulan tidak
+// menampilkan desain depan di scene belakang) + MIRROR LOCK di prompt
+// final (satu orang, tulisan terbaca normal tidak terbalik cermin).
 export const GLASS_WINDOW_SPOT_RE = /\b(mirror|glass|reflection|window)\b/i;
 export const contextSpots = (area: string, locationDesc?: string): string[] =>
-  (SPOT_AREAS[area] || []).filter(sp => spotContextOk(sp, area, locationDesc) && !GLASS_WINDOW_SPOT_RE.test(sp));
+  (SPOT_AREAS[area] || []).filter(sp => spotContextOk(sp, area, locationDesc));
 // Jarak rute antar spot dalam daftar spot yang lolos konteks lokasi.
 // Kontinuitas per scene menuntut jarak spot foto-video = 0 (spot sama);
 // jarak antar-scene dipakai untuk klaster berdekatan.
@@ -606,7 +608,7 @@ export const categoryTextOk = (text: string, category: ProductCategory = 'unknow
   if (/leg line|waistband to hem|side leg panel/.test(t) && category !== 'bottom') return false;
   if (/pleat/.test(t) && !['skirt', 'bottom', 'dress'].includes(category)) return false;
   // Arah tubuh melawan lock: profil samping/twist/pantulan/cermin.
-  if (/side[- ]profile|profile view|window reflection|mirror reflection|mirror selfie|reflection double|twists? (shoulders|torso|body)|three-quarter then returns/.test(t)) return false;
+  if (/side[- ]profile|profile view|reflection double|twists? (shoulders|torso|body)|three-quarter then returns/.test(t)) return false;
   if (/lip balm.*phone|phone screen as mirror|delivery parcel|outfit on hanger|drink between knees|holding outfit/.test(t)) return false;
   // Prop tangan yang mengancam kontinuitas.
   if (/holding (a |the )?(phone|coffee|cup|bag|drink)|mask under|checks? (the )?phone|sips? (a |the )?drink/.test(t)) return false;
@@ -687,9 +689,10 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
     // Scene belakang: glance/look over shoulder memutar torso dan
     // menampilkan wajah, melawan face-not-visible + risiko torso turn.
     if ((p.side || 'front') === 'back' && /\b(glanc\w*|look\w*|peek\w*|turn\w* (her|his|their|the)? ?(head|face))[^|]*\bover (one|the) shoulder\b/i.test(all)) errs.push(`back-glance-over-shoulder:${p.index}`);
-    // Spot cermin di scene belakang: pantulan menampilkan sisi depan/
-    // wajah, melawan back perspective + face-not-visible.
-    if (GLASS_WINDOW_SPOT_RE.test(p.spot) || GLASS_WINDOW_SPOT_RE.test(p.photoSpot)) errs.push(`glass-window-spot:${p.index}`);
+    // Spot cermin dilonggarkan untuk scene depan semua generate;
+    // scene belakang tetap tanpa cermin/kaca agar pantulan tidak
+    // menampilkan sisi depan/wajah melawan back perspective.
+    if ((p.side || 'front') === 'back' && (GLASS_WINDOW_SPOT_RE.test(p.spot) || GLASS_WINDOW_SPOT_RE.test(p.photoSpot))) errs.push(`glass-window-spot-back:${p.index}`);
     if (/180[- ]degree turn|turn[- ]reveal|turns? (her|his|their|the) back to/i.test(all)) errs.push(`turn-reveal-forbidden:${p.index}`);
     if (!spotContextOk(p.spot, p.area, locationDesc) || !spotContextOk(p.photoSpot, p.area, locationDesc)) errs.push(`spot-context:${p.index}`);
     if (/against the (chest|product)|strap across|covering the product/.test(p.prop)) errs.push(`prop-covers:${p.index}`);
@@ -717,7 +720,7 @@ export const validateScenePlans = (plans: ScenePlan[], locationDesc?: string, lo
     const planText = [p.photoAction, p.targetAction, p.fabric, p.shot, ...p.beats.map(b => `${b.action} ${b.camera} ${b.product}`)].join(' | ');
     if (!categoryTextOk(planText, category, chaosLevel)) errs.push(`category-residue:${p.index}`);
     if (HOP_RE.test(p.targetAction) && (chaosLevel < 4 || ['skirt', 'dress', 'jacket', 'outer'].includes(category))) errs.push(`hop-chaos-category:${p.index}`);
-    if (/side[- ]profile|window reflection|mirror reflection|twists? (shoulders|torso|body)/i.test(planText)) errs.push(`perspective-profile-twist:${p.index}`);
+    if (/side[- ]profile|twists? (shoulders|torso|body)/i.test(planText)) errs.push(`perspective-profile-twist:${p.index}`);
     if (/\b(seated|perched|sitting)\b/i.test(p.photoAction) && /\b(standing|heel|sway|bounce|dance|march|hop)/i.test(p.targetAction)) errs.push(`seated-standing-conflict:${p.index}`);
     if (['bottom', 'skirt', 'dress'].includes(category) && /^(medium shot|medium close shot|waist-up shot)/i.test(p.shot)) errs.push(`shot-crops-hem:${p.index}`);
     if (vopts.isFaceless && (/^wide full shot/i.test(p.shot) || /eye[- ]level/i.test(planText))) errs.push(`faceless-framing:${p.index}`);
@@ -816,8 +819,7 @@ export const validateConceptSet = (sets: ScenePlan[][]): string[] => {
     // Pool efektif bisa menyusut (Faceless tanpa spot kaca/refleksi):
     // batas overlap dihitung dari pool yang benar-benar boleh diundi,
     // bukan pool area penuh yang mustahil dicapai.
-    const effective = sets.every(set => set.every(pl => !GLASS_WINDOW_SPOT_RE.test(pl.spot)))
-      ? context.filter(sp => !GLASS_WINDOW_SPOT_RE.test(sp)).length : context.length;
+    const effective = context.length;
     const areaCount = effective || 12;
     const sameArea = sets.filter(x => x[0]?.area === sets[i][0].area);
     const denom = Math.max(1, sameArea.length - 1);
@@ -856,7 +858,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
   const prevUnions = [...recent].filter(k => k.startsWith(`__prevunion:${area}:`))
     .map(k => new Set(k.slice(`__prevunion:${area}:`.length).split('|')));
   const spots: string[] = [];
-  const candidates = shuffle(areaSpots.filter(sp => !GLASS_WINDOW_SPOT_RE.test(sp)));
+  const candidates = shuffle([...areaSpots]);
   while (spots.length < n && candidates.length) {
     let best = candidates[0], bestScore: number[] | null = null;
     for (const cand of candidates) {
