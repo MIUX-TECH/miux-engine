@@ -20,6 +20,10 @@ interface OutfitStudioProps {
   apiKey: string;
   initialImage?: UploadedImage | null;
   initialBackImage?: UploadedImage | null;
+  initialModelType?: string;
+  initialSceneCount?: number;
+  initialChaosLevel?: number;
+  initialNarrationStyle?: NarrationStyle;
   onClearImage?: () => void;
   onOpenApiKeyModal?: () => void;
   onGenerateFloatChange?: (visible: boolean) => void;
@@ -90,6 +94,10 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
   apiKey,
   initialImage,
   initialBackImage,
+  initialModelType,
+  initialSceneCount,
+  initialChaosLevel,
+  initialNarrationStyle,
   onClearImage,
   onOpenApiKeyModal,
   onGenerateFloatChange,
@@ -97,11 +105,11 @@ const OutfitStudio: React.FC<OutfitStudioProps> = ({
 }) => {
   const [productImg, setProductImg] = useState<UploadedImage | null>(initialImage || null);
   const [productImgBack, setProductImgBack] = useState<UploadedImage | null>(initialBackImage || null);
-  const [modelType, setModelType] = useState<string>('Viral Cute Asian Girl (TikTok Celeb Aesthetic)');
+  const [modelType, setModelType] = useState<string>(initialModelType || 'Viral Cute Asian Girl (TikTok Celeb Aesthetic)');
   const [localLoading, setLocalLoading] = useState(false);
-  const [sceneCount, setSceneCount] = useState<number>(5);
-  const [chaosLevel, setChaosLevel] = useState<number>(3);
-  const [narrationStyle, setNarrationStyle] = useState<NarrationStyle>('monolog');
+  const [sceneCount, setSceneCount] = useState<number>(initialSceneCount ?? 5);
+  const [chaosLevel, setChaosLevel] = useState<number>(initialChaosLevel ?? 3);
+  const [narrationStyle, setNarrationStyle] = useState<NarrationStyle>(initialNarrationStyle || 'monolog');
   const summaryRef = useRef<HTMLElement>(null);
   const [summaryVisible, setSummaryVisible] = useState(false);
 

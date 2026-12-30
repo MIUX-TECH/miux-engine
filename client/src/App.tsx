@@ -353,6 +353,10 @@ const App: React.FC = () => {
                             isLoading={isLoading}
                             initialImage={image}
                             initialBackImage={backImage}
+                            initialModelType={lastModelType}
+                            initialSceneCount={currentSceneCount}
+                            initialChaosLevel={currentChaosLevel}
+                            initialNarrationStyle={currentNarrationStyle}
                             onClearImage={handleClearImage}
                             onOpenApiKeyModal={() => setShowApiKeyModal(true)}
                             onGenerateFloatChange={setGenerateFloating}
