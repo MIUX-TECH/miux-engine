@@ -39,10 +39,10 @@ export interface ScenePlan {
 const combo = (a: string[], b: string[], joiner = ', '): string[] =>
   a.flatMap(x => b.map(y => `${x}${joiner}${y}`));
 
-// --- Pool beat (mulai-di-spot 60, reveal 70, detail 50, penutup 190)
+// --- Pool beat (mulai-di-spot 60, reveal 70, detail 50, penutup 200)
 // Beat 1 BUKAN masuk frame: karakter sudah berada di spot sejak frame
 // pertama (sama seperti foto pendamping) dan mulai gerakan yang sama.
-const START_A = ['already standing at the spot, begins shifting weight side to side in place', 'already at the spot, settles shoulders and starts a loose in-place sway', 'already in frame at the spot, breathes in and lets the fabric settle', 'already standing at the spot, begins rocking weight heel to toe without leaving the spot', 'already at the spot, starts loosening both shoulders in place', 'already in frame at the spot, begins a small bounce on both heels in place', 'already standing at the spot, starts swaying hips gently in place', 'already at the spot, begins rolling both wrists low beside the hips', 'already in frame at the spot, starts tapping one heel in place to an imaginary beat', 'already standing at the spot, begins a slow shoulder roll in place', 'already at the spot, starts shifting posture three-quarter then back, feet staying planted', 'already in frame at the spot, begins nodding along to an imaginary beat, feet staying planted'];
+const START_A = ['already standing at the spot, begins shifting weight side to side in place', 'already at the spot, settles shoulders and starts a loose in-place sway', 'already in frame at the spot, breathes in and lets the fabric settle', 'already standing at the spot, begins straightening posture in place', 'already at the spot, begins settling both hands low beside the hips', 'already in frame at the spot, begins shifting weight onto one leg in place', 'already standing at the spot, begins rocking weight heel to toe without leaving the spot', 'already at the spot, starts loosening both shoulders in place', 'already standing at the spot, starts swaying hips gently in place', 'already at the spot, begins rolling both wrists low beside the hips', 'already standing at the spot, begins a slow shoulder roll in place', 'already at the spot, starts shifting posture three-quarter then back, feet staying planted'];
 const START_B = ['product catching the first flash', 'shoulders loose, candid energy', 'fabric settling naturally', 'same spot and background as the companion photo', 'caught mid-moment, nothing new entering the frame'];
 export const POOL_BEAT_START = combo(START_A, START_B); // 60
 // Alias lama dipertahankan untuk kompatibilitas impor; isinya kini
@@ -53,7 +53,7 @@ export const POOL_BEAT_ENTER = POOL_BEAT_START;
 // gerakan baru yang memutus kontinuitas dan tangan menutup desain).
 // Beat 2 adalah kelanjutan gerakan yang sama dari beat 1: postur/sway
 // yang sama diteruskan sampai produk terbaca, tangan menjauh dari desain.
-const REVEAL_A = ['the same sway continues as the shoulders settle back and the chest opens to camera', 'the same weight shift continues three-quarter in place, feet staying planted, product drape swinging into view', 'the same bounce continues softer as both hands drop low away from the product', 'the same shoulder roll continues and settles, product front fully uncovered', 'the same heel-to-toe rock continues, torso upright so the product reads clearly', 'the same in-place sway continues with arms relaxed low at the sides', 'the same movement continues as the posture straightens and the drape settles naturally', 'the same loose bounce continues, hands staying low beside the hips, product centered', 'the same weight shift continues back to frontal, product front clear of hands and straps', 'the same sway continues slower, silhouette edgy against the spot, product sharp'];
+const REVEAL_A = ['the same sway continues as the shoulders settle back and the chest opens to camera', 'the same weight shift continues three-quarter in place, feet staying planted, product drape swinging into view', 'the same shoulder roll continues and settles, product front fully uncovered', 'the same posture straightening continues, product front settling flat and readable', 'the same weight shift settles onto one leg, hands low away from the product', 'the same heel-to-toe rock continues, torso upright so the product reads clearly', 'the same in-place sway continues with arms relaxed low at the sides', 'the same movement continues as the posture straightens and the drape settles naturally', 'the same weight shift continues back to frontal, product front clear of hands and straps', 'the same sway continues slower, silhouette edgy against the spot, product sharp'];
 const REVEAL_B = ['product centered and sharp', 'product front exactly as in the reference, fully readable for a beat', 'fabric drape doing the talking', 'product front clear of hands and straps', 'silhouette edgy against the spot', 'texture catching the ambient light', 'fit shown without posing'];
 export const POOL_BEAT_REVEAL = combo(REVEAL_A, REVEAL_B); // 70
 // Aksi garment terpisah di beat 2 = error kontinuitas.
@@ -63,13 +63,13 @@ const DETAIL_A = ['fingertips trace the fabric edge', 'camera pushes to the seam
 const DETAIL_B = ['while the same in-place movement continues', 'with handheld micro-shake', 'product still the hero', 'background melting into bokeh', 'candid, not a studio macro'];
 export const POOL_BEAT_DETAIL = combo(DETAIL_A, DETAIL_B); // 50
 
-const CLOSE_A = ['leans too close into the lens grinning', 'fixes hair with both hands, product still centered', 'throws a casual peace sign past the chest', 'adjusts the cap brim with one hand', 'covers a laugh with the sleeve cuff', 'points toward the product then at camera', 'shrugs with palms up, still moving candidly', 'tucks hair behind the ear smiling', 'waves off-camera mid-laugh',
+const CLOSE_A = ['leans too close into the lens grinning', 'fixes hair with both hands, product still centered', 'throws a casual peace sign past the chest', 'adjusts the cap brim with one hand', 'covers a laugh with the sleeve cuff', 'points toward the product then at camera', 'shrugs with palms up, still moving candidly', 'tucks hair behind the ear smiling', 'waves off-camera mid-laugh', 'settles both hands low beside the hips, product centered', 'turns both palms outward low beside the hips, product still centered', 'presses both palms together low in front of the thighs, product readable', 'interlaces fingers low beside the hips, product centered', 'crosses ankles casually in place, product still readable', 'uncrosses ankles and settles both feet in place, product centered', 'shifts weight onto one leg in place, product drape settling', 'straightens posture in place, product front flat and readable', 'leans torso slightly forward in place, product still centered', 'drops both shoulders and relaxes, product settling naturally', 'lifts both shoulders once then drops them loose, product centered', 'slides one foot slightly forward in place, product readable', 'draws the front foot back beside the other, product centered', 'rests fingertips lightly on both thighs, product readable', 'adjusts posture with hands low beside the hips, product centered', 'lets both arms hang relaxed at the sides, product still readable', 'turns torso slightly left then returns center, product drape settling', 'turns torso slightly right then returns center, product drape settling',
   // Aksi penutup tambahan semantik berbeda & aman Faceless/Hijab (tanpa
   // wajah/rambut/aksesori) agar target bisa unik lintas 3 konsep.
-  'bounces on both heels twice, product bouncing with the motion', 'does a tiny shoulder dance in place', 'snaps fingers to an imaginary beat beside the hip', 'stretches both arms overhead then drops them loose', 'fist-pumps the air once beside the shoulder', 'rolls both shoulders back confidently', 'shuffles both feet in place then settles, staying at the same spot', 'sways hips to an imaginary beat, product swinging', 'claps hands low twice in rhythm', 'taps one heel side to side in rhythm', 'waves one hand overhead at someone off-camera', 'gives a thumbs-up toward camera beside the chest', 'does playful jazz hands low beside the hips', 'dips into a playful half-bow, product still centered', 'marches in place for two candid steps without leaving the spot', 'leans side to side in a loose sway', 'twists shoulders three-quarter then returns front, drape swinging', 'shakes both shoulders loose with a bounce', 'hops once in place then settles, staying at the same spot', 'taps the product front twice with fingertips then drops the hand',
-  'adjusts the sleeve cuff over the knuckles then shakes the hand loose', 'brushes dust off the product front lightly with one palm', 'pats the hem flat twice then sways in place', 'rotates both wrists in a loose circle beside the hips', 'taps one foot twice in place candidly, staying at the same spot', 'lifts one knee in a playful in-place step, product swinging', 'rocks weight heel to toe in place, product swinging gently', 'wiggles fingers low beside the hips to an imaginary beat', 'taps both thighs twice in rhythm, staying at the same spot', 'raises both hands low with open palms then drops them loose', 'bounces both shoulders twice in place, product bouncing with the motion'];
+  'rolls both shoulders back confidently', 'waves one hand overhead at someone off-camera', 'gives a thumbs-up toward camera beside the chest', 'leans side to side in a loose sway', 'twists shoulders three-quarter then returns front, drape swinging', 'taps the product front twice with fingertips then drops the hand',
+  'adjusts the sleeve cuff over the knuckles then shakes the hand loose', 'brushes dust off the product front lightly with one palm', 'pats the hem flat twice then sways in place', 'rotates both wrists in a loose circle beside the hips', 'taps one foot twice in place candidly, staying at the same spot', 'rocks weight heel to toe in place, product swinging gently', 'raises both hands low with open palms then drops them loose'];
 const CLOSE_B = ['flash blowout, raw snapshot', 'motion blur on the hands only', 'product readable through the gesture', 'edgy candid motion continuing to the last frame', 'loop-ready back to the starting pose at the same spot'];
-export const POOL_BEAT_CLOSING = combo(CLOSE_A, CLOSE_B); // 190
+export const POOL_BEAT_CLOSING = combo(CLOSE_A, CLOSE_B); // 200
 
 // --- Rantai kontinuitas satu gerakan (tahapan gerakan yang sama, satu spot)
 export const POOL_CHAIN = combo(
@@ -188,8 +188,7 @@ const AREA_RULES: [RegExp, string][] = [
   [/bedroom|\bkos\b|boarding room|\bhome\b|house|apartment|dapur|kitchen|balcony|messy bedroom|residential/, 'home'],
   [/car interior|elevator|bathroom|flight cabin|rideshare|backseat|office cubicle|capsule hotel|fitting room|stairwell/, 'interior'],
   [/beach|park bench|forest|mangrove|nature|botanical|garden|rice field|river|lake|waterfall|bamboo/, 'nature'],
-  [/street|alley|sidewalk|crossing|scbd|parking|gas station|skatepark|plaza|cobblestone|boulevard|curbside|running track/, 'street'],
-];
+  [/street|alley|sidewalk|crossing|scbd|parking|gas station|skatepark|plaza|cobblestone|boulevard|curbside|running track/, 'street']];
 export const locationAreaExplicit = (locationDesc: string): string | null => {
   const t = (locationDesc || '').toLowerCase();
   for (const [re, key] of AREA_RULES) if (re.test(t)) return key;
@@ -255,8 +254,7 @@ const ACCESSORY_FAMILIES: [RegExp, RegExp][] = [
   [/\bbeanie\b/i, /\bbeanie\b/i],
   [/\bsunglasses\b/i, /\b(sunglasses|glasses|shades)\b/i],
   [/\bhelmet\b/i, /\bhelmet\b/i],
-  [/\bbandana\b/i, /\bbandana\b/i],
-];
+  [/\bbandana\b/i, /\bbandana\b/i]];
 // Look bandana: rambut terikat/tertutup bandana, aksi fix/tuck hair tidak
 // masuk akal dan harus disaring dari target/pool/teks Gemini.
 const HAIR_ACTION_RE = /\b(fixes?|fixing|tucks?|tucking|adjusts?|adjusting|smooths?|smoothing|brushes?|brushing|runs? (a |her |his )?hand through)\b[^,.;]*\bhair\b|\bhair\b[^,.;]*\bbehind (the |her |his )?ear\b/i;
@@ -376,8 +374,7 @@ const PHOTO_ACTIONS = [
   'glancing off-camera at the spot, candid still moment, product clear, movement not yet started',
   'standing at the spot adjusting stance, hands away from the product front, movement not yet started',
   'standing in the light at the spot, product front facing camera, about to begin the movement',
-  'relaxed candid stand at the spot, fabric drape settled and readable, movement not yet started',
-];
+  'relaxed candid stand at the spot, fabric drape settled and readable, movement not yet started'];
 
 // Pool khusus sisi belakang: aksi/reveal/detail/target yang memang
 // menampilkan desain belakang, bukan aksi depan yang dipaksa membelakangi
@@ -387,48 +384,37 @@ const START_BACK = [
   'already at the spot back to camera, settles shoulders so the back design is fully readable',
   'already in frame at the spot back three-quarter, begins a loose in-place sway, design readable',
   'already standing at the spot with the back to camera, begins rocking weight heel to toe in place, design centered',
-  'already at the spot back three-quarter, begins rolling both shoulders in place, back design emerging into light',
-  'already in frame at the spot, begins a small bounce on both heels in place, back design readable',
-];
+  'already at the spot back three-quarter, begins rolling both shoulders in place, back design emerging into light', 'already standing at the spot back to camera, begins straightening posture in place, back design readable'];
 const REVEAL_BACK = [
   'continuing the same in-place movement, the shoulders settle back so the back design stretches flat and readable',
   'continuing the same sway, weight shifts side to side and the back drape settles, design placement staying readable',
-  'continuing the same bounce softer, both hands drop low away from the back design',
-  'continuing the same shoulder roll, the back panel settles naturally and the design centers itself',
+    'continuing the same shoulder roll, the back panel settles naturally and the design centers itself', 'continuing the same posture straightening, the back panel settles flat and the design stays readable',
   'continuing the same heel-to-toe rock, torso upright so the back design reads clearly',
-  'continuing the same movement, arms relaxed low at the sides, back design unobstructed and sharp',
-];
+  'continuing the same movement, arms relaxed low at the sides, back design unobstructed and sharp'];
 const DETAIL_BACK = [
   'camera pushes into the back design artwork and lettering, every line readable',
   'back typography fills the frame under candid flash, texture sharp',
   'fingertips trace the edge of the back design without covering it',
   'back design surface catches light as the fabric moves, lettering stays readable',
   'macro on the back artwork placement, seam and fabric texture around it',
-  'back panel creases fold and release around the design, artwork never warps',
-];
+  'back panel creases fold and release around the design, artwork never warps'];
 const DETAIL_FRONT_DESIGN = [
   'camera pushes into the front design detail exactly as in the front reference, artwork readable',
   'front chest design fills the frame under candid flash, lettering sharp',
   'fingertips trace beside the front design without covering it',
-  'front design surface catches light as the fabric moves, artwork stays readable',
-];
+  'front design surface catches light as the fabric moves, artwork stays readable'];
 const CLOSE_BACK = combo([
   'settles into a still back pose, head angled away from camera, back design fully readable',
-  'does a tiny shoulder dance with the back to camera, back design bouncing readable',
-  'sways side to side, back design swinging but readable to the last frame',
+    'sways side to side, back design swinging but readable to the last frame',
   'points a thumb over the shoulder toward the back design then drops the hand',
-  'bounces on both heels twice, back design bouncing with the motion',
-  'hops once in place then settles, back design recentered and readable, staying at the same spot',
-  'rolls both shoulders back, back panel flat and back design sharp',
-  'taps the back design twice with fingertips over the shoulder then drops the hand',
-], ['flash blowout, raw snapshot', 'motion blur on the hands only', 'back design readable through the gesture', 'edgy candid motion continuing to the last frame', 'loop-ready back to the starting pose at the same spot']); // 40
+      'rolls both shoulders back, back panel flat and back design sharp', 'shifts weight onto one leg in place, back design settling flat and readable', 'straightens posture with back to camera, back design centered and sharp', 'settles both hands low beside the hips, back design fully unobstructed',
+  'taps the back design twice with fingertips over the shoulder then drops the hand'], ['flash blowout, raw snapshot', 'motion blur on the hands only', 'back design readable through the gesture', 'edgy candid motion continuing to the last frame', 'loop-ready back to the starting pose at the same spot']); // 40
 const PHOTO_ACTIONS_BACK = [
   'standing at the spot with the back three-quarter to camera, back design fully visible and unobstructed, movement not yet started',
   'standing at the spot with the back to camera, back design centered and readable, about to begin the movement',
   'leaning lightly at the spot with the back to camera, design flat and clear, movement not yet started',
   'standing at the spot with head angled away from camera, back design fully readable, movement not yet started',
-  'relaxed candid stand back-to-camera at the spot, back panel drape settled, movement not yet started',
-];
+  'relaxed candid stand back-to-camera at the spot, back panel drape settled, movement not yet started'];
 // Kuota sisi deterministik bila ada foto belakang. TANPA turn-reveal:
 // scene depan dan belakang terpisah, model tidak pernah berbalik dalam
 // satu scene (risiko halusinasi morph putaran di generator i2i).
@@ -468,56 +454,56 @@ export const CATEGORY_POOLS: Record<ProductCategory, CategoryPools> = {
   top: {
     photo: ['standing at the spot facing camera, front design fully visible, hands low away from the design, movement not yet started', 'standing three-quarter at the spot, torso upright, front design readable, movement not yet started'],
     detail: ['camera pushes into the front design detail exactly as in the front reference, artwork readable', 'front fabric texture and design surface catch light as it moves, lettering sharp', 'fingertips trace beside the front design without covering it, texture in focus'],
-    target: ['shrugs with palms up, front design still readable', 'does a tiny shoulder dance in place, front design bouncing readable', 'points a thumb toward the front design then drops the hand', 'bounces on both heels twice, front design bouncing with the motion'],
+    target: ['shrugs with palms up, front design still readable', 'points a thumb toward the front design then drops the hand'],
     fabric: ['front panel creases fold and release under gravity, design never warps', 'hem sways gently with the in-place movement then settles, design readable'],
     reveal: ['continuing the same sway, shoulders settle back so the front design reads flat and clear', 'continuing the same movement, hands drop low away from the front design'],
   },
   hoodie: {
     photo: ['standing at the spot facing camera, drawstring neckline and front panel fully visible, hands low, movement not yet started', 'standing three-quarter at the spot, relaxed drape and ribbed texture readable, movement not yet started', 'standing at the spot with arms relaxed low, front panel unobstructed, movement not yet started'],
     detail: ['camera pushes into the drawstring and ribbed knit texture, front panel sharp', 'ribbed cuff texture fills the lower frame while the same movement continues', 'front panel fabric creases fold and release, texture readable under flash', 'drawstrings sway gently against the front panel, detail in focus'],
-    target: ['sways side to side, drawstrings swinging with the motion', 'rolls both shoulders back, front panel settling flat and readable', 'bounces on both heels twice, drawstrings bouncing with the motion', 'does a tiny shoulder dance in place, ribbed texture catching light', 'shakes both shoulders loose, drape swinging then settling', 'leans side to side in a loose sway, front panel centered'],
+    target: ['sways side to side, drawstrings swinging with the motion', 'rolls both shoulders back, front panel settling flat and readable', 'shakes both shoulders loose, drape swinging then settling', 'leans side to side in a loose sway, front panel centered'],
     fabric: ['drawstrings swing with the in-place movement then settle, front panel never warps', 'ribbed fabric ripples as the arms move in place, texture stays sharp', 'front panel drape bounces softly with the movement, realistic gravity'],
     reveal: ['continuing the same sway, shoulders settle so the drawstring neckline and front panel read clearly', 'continuing the same movement, hands drop low and the drape settles naturally'],
   },
   jacket: {
     photo: ['standing at the spot facing camera, jacket front structure and pattern fully visible, hands low, movement not yet started', 'standing three-quarter at the spot, shoulder line and front panels readable, movement not yet started', 'standing at the spot with torso upright, jacket front unobstructed, movement not yet started'],
     detail: ['camera pushes into the metal clasp and pattern alignment on the jacket front, detail sharp', 'pattern weave and front panel texture fill the frame while the same movement continues', 'shoulder structure and sleeve drape in close view, fabric texture readable', 'front panel edge and fastening detail catch light as it moves'],
-    target: ['rolls both shoulders back confidently, jacket front settling flat', 'does a tiny shoulder dance in place, pattern swinging readable', 'sways side to side, jacket panels moving with the motion', 'adjusts stance with hands low, jacket front centered and sharp', 'leans side to side in a loose sway, shoulder line readable', 'bounces both shoulders twice in place, jacket bouncing with the motion'],
+    target: ['rolls both shoulders back confidently, jacket front settling flat', 'sways side to side, jacket panels moving with the motion', 'adjusts stance with hands low, jacket front centered and sharp', 'leans side to side in a loose sway, shoulder line readable'],
     fabric: ['jacket panels swing gently with the in-place sway then settle, pattern never warps', 'sleeve fabric ripples as the arms move in place, texture stays sharp', 'front panel creases fold under gravity, fastenings stay exactly as referenced'],
     reveal: ['continuing the same movement, shoulders settle back so the jacket front structure reads clearly', 'continuing the same sway, hands drop low away from the jacket front'],
   },
   outer: {
     photo: ['standing at the spot facing camera, open outer drape and motif fully visible over the inner layer, movement not yet started', 'standing three-quarter at the spot, outer panels falling naturally, motif readable, movement not yet started', 'standing at the spot with arms relaxed low, outer drape unobstructed, movement not yet started'],
     detail: ['camera pushes into the outer motif and border pattern, artwork readable', 'outer panel fringe and border detail fill the frame while the same movement continues', 'motif surface catches light as the drape moves, pattern never warps', 'open front edge and inner layer contrast in close view, texture sharp'],
-    target: ['sways side to side, outer panels swinging gently with the motif readable', 'rolls both shoulders back, drape settling over the shoulders', 'leans side to side in a loose sway, outer panels flowing', 'does a tiny shoulder dance in place, motif bouncing readable', 'bounces on both heels twice, drape bouncing with the motion', 'raises both hands low with open palms then drops them, panels settling'],
+    target: ['sways side to side, outer panels swinging gently with the motif readable', 'rolls both shoulders back, drape settling over the shoulders', 'leans side to side in a loose sway, outer panels flowing', 'raises both hands low with open palms then drops them, panels settling'],
     fabric: ['outer panels flow with the in-place sway then settle, motif never warps', 'drape swings gently under gravity, border detail stays sharp', 'open front panels ripple as the arms move in place'],
     reveal: ['continuing the same sway, shoulders settle so the open drape and motif read clearly', 'continuing the same movement, hands drop low and the panels settle naturally'],
   },
   bottom: {
     photo: ['standing at the spot facing camera, full leg line and hem fully visible, hands beside the thighs, movement not yet started', 'standing three-quarter at the spot, waistband to hem readable in frame, movement not yet started', 'standing at the spot with weight shifted casually, both legs and hem unobstructed, movement not yet started', 'standing at the spot with one heel lightly raised, hem detail readable, movement not yet started'],
     detail: ['camera pushes into the hem detail and leg panel texture, detail sharp', 'side leg panel detail fills the frame while the same movement continues', 'waistband and front seam detail in close view, fabric texture readable', 'hem edge swings in close view, stitching and detail readable', 'leg fabric creases fold and release, panel detail never warps'],
-    target: ['shifts weight side to side, hem swaying and leg line readable', 'taps one heel in place, hem detail bouncing readable', 'sways hips gently in place, leg panels swinging with the motion', 'does a small step in place then settles, full leg line visible', 'rocks weight heel to toe in place, hem swinging gently', 'bounces on both heels twice, hem bouncing with the motion', 'taps one toe twice in place, hem detail catching light', 'leans side to side in a loose sway, waistband to hem readable'],
+    target: ['shifts weight side to side, hem swaying and leg line readable', 'taps one heel in place, hem detail bouncing readable', 'sways hips gently in place, leg panels swinging with the motion', 'does a small step in place then settles, full leg line visible', 'rocks weight heel to toe in place, hem swinging gently', 'taps one toe twice in place, hem detail catching light', 'leans side to side in a loose sway, waistband to hem readable'],
     fabric: ['hem sways gently with the in-place movement then settles, leg line readable', 'leg fabric creases fold under gravity, panel detail never warps', 'drape swings gently with the hip sway, texture stays sharp'],
     reveal: ['continuing the same weight shift, posture straightens so the full leg line and hem read clearly', 'continuing the same sway, hands stay beside the thighs away from the leg panels'],
   },
   skirt: {
     photo: ['standing at the spot facing camera, full skirt drape and hem fully visible, hands low, movement not yet started', 'standing three-quarter at the spot, pleats and hem readable in frame, movement not yet started', 'standing at the spot with weight shifted casually, skirt falling naturally, movement not yet started'],
     detail: ['camera pushes into the pleat folds and hem detail, texture sharp', 'hem edge and fabric flow fill the frame while the same movement continues', 'waistband and pleat detail in close view, drape readable', 'skirt fabric creases fold and release, hem never warps'],
-    target: ['sways side to side, skirt drape flowing and hem swinging gently', 'shifts weight side to side, pleats opening and settling readable', 'rocks weight heel to toe in place, hem arc swinging softly', 'does a tiny shoulder dance in place, skirt drape bouncing gently', 'leans side to side in a loose sway, full hem visible', 'taps one heel in place, hem detail bouncing readable'],
+    target: ['sways side to side, skirt drape flowing and hem swinging gently', 'shifts weight side to side, pleats opening and settling readable', 'rocks weight heel to toe in place, hem arc swinging softly', 'leans side to side in a loose sway, full hem visible', 'taps one heel in place, hem detail bouncing readable'],
     fabric: ['skirt drape flows with the in-place sway then settles, pleats readable', 'hem swings gently under gravity, fabric texture stays sharp', 'pleat folds crease and release with the movement, never warping'],
     reveal: ['continuing the same sway, posture straightens so the full skirt drape and hem read clearly', 'continuing the same movement, hands drop low away from the pleats'],
   },
   dress: {
     photo: ['standing at the spot facing camera, full dress silhouette and hem fully visible, movement not yet started', 'standing three-quarter at the spot, waist drape and skirt flow readable, movement not yet started', 'standing at the spot with arms relaxed low, dress unobstructed, movement not yet started'],
     detail: ['camera pushes into the waist drape and fabric texture, detail sharp', 'hem flow and fabric surface fill the frame while the same movement continues', 'neckline and front panel texture in close view, readable under flash'],
-    target: ['sways side to side, dress drape flowing and hem swinging gently', 'rolls both shoulders back, silhouette settling readable', 'shifts weight side to side, skirt flow opening and settling', 'does a tiny shoulder dance in place, drape bouncing gently', 'leans side to side in a loose sway, full silhouette visible'],
+    target: ['sways side to side, dress drape flowing and hem swinging gently', 'rolls both shoulders back, silhouette settling readable', 'shifts weight side to side, skirt flow opening and settling', 'leans side to side in a loose sway, full silhouette visible'],
     fabric: ['dress drape flows with the in-place sway then settles, silhouette readable', 'hem swings gently under gravity, texture stays sharp'],
     reveal: ['continuing the same sway, posture straightens so the full silhouette reads clearly', 'continuing the same movement, hands drop low and the drape settles'],
   },
   unknown: {
     photo: ['standing at the spot facing camera, product fully visible and unobstructed, movement not yet started', 'standing three-quarter at the spot, product readable in frame, movement not yet started'],
     detail: ['camera pushes into the product surface detail exactly as referenced, texture sharp', 'product fabric detail fills the frame while the same movement continues'],
-    target: ['sways side to side in place, product swinging gently readable', 'rolls both shoulders back, product settling centered', 'shifts weight side to side, product drape readable', 'does a tiny shoulder dance in place, product bouncing readable'],
+    target: ['sways side to side in place, product swinging gently readable', 'rolls both shoulders back, product settling centered', 'shifts weight side to side, product drape readable'],
     fabric: ['product drape moves with the in-place sway then settles, never warping', 'fabric creases fold under gravity, texture stays sharp'],
     reveal: ['continuing the same sway, posture straightens so the product reads clearly', 'continuing the same movement, hands drop low away from the product'],
   },
@@ -527,44 +513,44 @@ export const CATEGORY_POOLS: Record<ProductCategory, CategoryPools> = {
 const CATEGORY_POOL_EXTRA: Record<ProductCategory, CategoryPools> = {
   top: { photo: ['standing at the spot with shoulders relaxed, front design centered, movement not yet started','standing three-quarter at the spot, hands low, design readable, movement not yet started'],
     detail: ['front design edge and fabric grain in macro, artwork sharp','sleeve drape and front panel texture catch light together'],
-    target: ['waves one hand overhead, front design still centered','claps hands low twice, design bouncing readable','snaps fingers beside the hip, front design sharp','leans side to side, design swinging readable'],
+    target: ['waves one hand overhead, front design still centered','leans side to side, design swinging readable','straightens posture, front design settling flat and readable','settles both hands low beside the hips, front design unobstructed'],
     fabric: ['sleeve fabric ripples with the arm movement, design never warps'],
-    reveal: ['continuing the same bounce softer, front design settling readable'] },
+    reveal: [] },
   hoodie: { photo: ['standing at the spot with hands low beside the hips, drawstrings hanging naturally, movement not yet started','standing three-quarter at the spot, ribbed texture readable, movement not yet started'],
     detail: ['drawstring tips and neckline ribbing in macro, texture sharp','front pouch panel seam detail fills the frame, fabric readable'],
-    target: ['wiggles fingers low beside the hips, drawstrings swaying','taps one heel in place, front panel bouncing gently','raises both hands low then drops them, drape settling','snaps fingers to an imaginary beat, ribbed texture catching light'],
+    target: ['taps one heel in place, front panel settling gently','raises both hands low then drops them, drape settling','straightens posture, drawstrings settling against the front panel','settles both hands low beside the hips, front panel readable'],
     fabric: ['back drape behind the shoulders moves softly with the sway, front panel readable'],
     reveal: ['continuing the same shoulder roll, drawstrings settling against the front panel'] },
   jacket: { photo: ['standing at the spot with hands low, pattern alignment readable, movement not yet started','standing three-quarter at the spot, sleeve drape natural, movement not yet started'],
     detail: ['pattern matching across the front panels in close view, weave sharp','cuff and sleeve seam texture fill the frame, jacket detail readable'],
-    target: ['snaps fingers beside the hip, jacket front sharp','claps hands low twice, panels bouncing readable','waves one hand overhead, shoulder line readable','taps one heel in place, pattern swinging gently'],
+    target: ['waves one hand overhead, shoulder line readable','taps one heel in place, pattern swinging gently','straightens posture, jacket front settling flat and readable','settles both hands low beside the hips, jacket front unobstructed'],
     fabric: ['shoulder structure holds its shape through the sway, pattern never warps'],
-    reveal: ['continuing the same bounce softer, jacket front settling flat'] },
+    reveal: [] },
   outer: { photo: ['standing at the spot with panels falling open naturally, motif centered, movement not yet started','standing three-quarter at the spot, border detail readable, movement not yet started'],
     detail: ['border pattern and fringe ends in macro, motif sharp','inner layer contrast against the motif panel in close view'],
-    target: ['wiggles fingers low beside the hips, panels flowing','taps one heel in place, motif bouncing readable','snaps fingers beside the hip, drape swinging gently','claps hands low twice, border detail catching light'],
+    target: ['taps one heel in place, motif settling readable','straightens posture, outer panels settling with motif readable','settles both hands low beside the hips, motif unobstructed'],
     fabric: ['fringe ends sway with the movement then settle, motif readable'],
-    reveal: ['continuing the same bounce softer, panels settling over the shoulders'] },
+    reveal: [] },
   bottom: { photo: ['standing at the spot with feet apart casually, hem detail readable, movement not yet started','standing three-quarter at the spot, side panel line visible, movement not yet started'],
     detail: ['hem stitching and panel detail in macro, texture sharp','front seam and waistband detail in close view, fabric readable'],
-    target: ['wiggles fingers low beside the thighs, hem swaying','snaps fingers beside the hip, leg line readable','claps hands low twice, hem bouncing gently','shuffles both feet in place then settles, hem detail visible'],
+    target: ['straightens posture, waistband to hem settling readable','settles both hands beside the thighs, leg line unobstructed'],
     fabric: ['side panel detail catches light through the sway, never warping'],
     reveal: ['continuing the same heel-to-toe rock, hem settling readable'] },
   skirt: { photo: ['standing at the spot with hands low, pleats falling naturally, movement not yet started','standing three-quarter at the spot, hem arc readable, movement not yet started'],
     detail: ['pleat fold shadows and hem stitching in macro, texture sharp','waistband seam and pleat tops in close view, drape readable'],
-    target: ['wiggles fingers low beside the hips, pleats swaying','snaps fingers beside the hip, hem arc swinging','claps hands low twice, drape bouncing gently','shuffles both feet in place then settles, hem visible'],
+    target: ['straightens posture, pleats settling and hem readable','settles both hands low beside the hips, skirt drape unobstructed'],
     fabric: ['pleat folds open and close softly with the sway, hem readable'],
-    reveal: ['continuing the same bounce softer, pleats settling naturally'] },
+    reveal: [] },
   dress: { photo: ['standing at the spot with hands low, silhouette centered, movement not yet started','standing three-quarter at the spot, waist drape readable, movement not yet started'],
     detail: ['waist seam and fabric grain in macro, texture sharp','hem stitching and drape flow in close view'],
-    target: ['wiggles fingers low beside the hips, drape flowing','snaps fingers beside the hip, silhouette readable','claps hands low twice, hem bouncing gently','taps one heel in place, skirt flow swinging'],
+    target: ['taps one heel in place, skirt flow swinging','straightens posture, dress silhouette settling readable','settles both hands low beside the hips, dress drape unobstructed'],
     fabric: ['waist drape creases fold softly through the sway, silhouette readable'],
-    reveal: ['continuing the same bounce softer, silhouette settling naturally'] },
+    reveal: [] },
   unknown: { photo: ['standing at the spot with hands low, product centered, movement not yet started'],
     detail: ['product edge and surface grain in macro, texture sharp'],
-    target: ['snaps fingers beside the hip, product readable','claps hands low twice, product bouncing gently'],
+    target: ['straightens posture, product settling centered and readable','settles both hands low beside the hips, product unobstructed'],
     fabric: ['product surface catches light through the sway, never warping'],
-    reveal: ['continuing the same bounce softer, product settling readable'] },
+    reveal: [] },
 };
 for (const cat of Object.keys(CATEGORY_POOLS) as ProductCategory[]) {
   const base = CATEGORY_POOLS[cat], extra = CATEGORY_POOL_EXTRA[cat];
@@ -780,8 +766,7 @@ const PLACE_TERMS: [RegExp, string[]][] = [
   [/\b(festival|konser|gig)\b/i, ['venue']],
   [/\b(airplane|pesawat|flight|terbang)\b/i, ['airport']],
   [/\b(travel|traveling|travelling|liburan|wisata)\b/i, ['airport', 'transit', 'coastal', 'nature']],
-  [/\b(drive|driving|road trip|nyetir|berkendara)\b/i, ['street', 'parking', 'transit']],
-];
+  [/\b(drive|driving|road trip|nyetir|berkendara)\b/i, ['street', 'parking', 'transit']]];
 // Aktivitas/strategi tidak boleh menjanjikan prop atau tangan menutup
 // desain yang dilarang prompt final (plastic bag, phone, hand over print).
 export const STRATEGY_CONTRADICTION_RE = /\b(mask under (the )?chin|masker di dagu|holding (a )?(coffee|cup of coffee)|pegang kopi|muddy festival|festival lumpur|night run|lari malam|formal evening guest|tamu formal|plastic bag|kantong plastik|shopping bag|paper bag|tote bag|hand over (the )?(print|design|logo|chest)|tangan menutup|menutupi (print|desain|logo|dada)|holding (a |the )?(phone|bag|drink|cup)|checks? (the |her |his )?phone|main (hp|ponsel)|pegang (hp|ponsel|kantong)|sips? (a |the )?drink|iced tea)\b/i;
@@ -910,8 +895,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
       shotPool.filter(s => s.startsWith(want) && !recent.has(s) && quotaOk(s)),
       shotPool.filter(s => s.startsWith(want) && quotaOk(s)),
       shotPool.filter(s => !recent.has(s) && quotaOk(s)),
-      shotPool.filter(quotaOk),
-    ];
+      shotPool.filter(quotaOk)];
     const cands = tiers.find(t => t.length) || shotPool;
     const pick = cands[Math.floor(Math.random() * cands.length)];
     shots.push(pick); recent.add(pick);
@@ -928,7 +912,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
     const pick = cands[0] || fallback[0] || pool[0];
     starts.push(pick); recent.add(pick);
   }
-  const reveals = pickBiased(clean(catPools.reveal.map(r => r.replace(/^continuing the same [^,]+, /, ''))), clean(POOL_BEAT_REVEAL), n, recent);
+  const reveals = pickBiased(clean(catPools.reveal.map(r => r.replace(/^continuing the same [^]+, /, ''))), clean(POOL_BEAT_REVEAL), n, recent);
   const revealsBack = pickDistinct(clean(REVEAL_BACK), n, recent);
   const details = pickBiased(clean(catPools.detail), clean(POOL_BEAT_DETAIL), n, recent);
   const detailsBack = pickDistinct(clean(DETAIL_BACK), n, recent);
@@ -1029,8 +1013,7 @@ const sampleOnce = (opts: SceneMatrixOptions, recent: Set<string>): ScenePlan[] 
       { time: '0.0-2.0s', role: 'hook-start', action: starts[i], camera: sideCams[0], product: side === 'back' ? 'back design clearly visible from the first frame at the same spot, never covered' : 'product clearly visible from the first frame at the same spot, never covered' },
       { time: '2.0-4.5s', role: 'product-reveal', action: side === 'back' ? revealsBack[i] : `continuing the same in-place movement, ${reveals[i]}`, camera: sideCams[1], product: side === 'back' ? 'back design is the hero, exactly as in the back reference and fully readable' : 'product is the hero, front exactly as in the front reference and drape readable' },
       { time: '4.5-7.0s', role: 'detail-texture', action: `${detailAction}; ${fabrics[i]}`, camera: sideCams[2], product: side === 'back' ? 'back design artwork and lettering in sharp focus, readable, no invented design features' : isDetailShot ? 'product detail exactly as referenced in sharp focus, readable, no invented design features' : 'fabric texture and product detail in focus, no invented product features' },
-      { time: '7.0-10.0s', role: 'target-candid', action: target, camera: sideCams[3], product: side === 'back' ? 'back design stays clearly visible, uncovered and readable through the target action, motion continues to the final frame' : 'product stays clearly visible and uncovered through the target action, motion continues to the final frame' },
-    ];
+      { time: '7.0-10.0s', role: 'target-candid', action: target, camera: sideCams[3], product: side === 'back' ? 'back design stays clearly visible, uncovered and readable through the target action, motion continues to the final frame' : 'product stays clearly visible and uncovered through the target action, motion continues to the final frame' }];
     const photoAction = side === 'back'
       ? `${photoActions[i]} at ${photoSpots[i]}; moments before the video target action, not yet performing it; back design fully visible, unobstructed and readable, stylish edgy candid`
       : `${photoActions[i]} at ${photoSpots[i]}; moments before the video target action, not yet performing it; product fully visible, unobstructed, stylish edgy candid`;
